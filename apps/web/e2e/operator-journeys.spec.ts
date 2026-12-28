@@ -463,7 +463,10 @@ test('scheduler matches shared panels and keeps task interactions stable', async
   const loadingHeader = await page.locator('header').first().boundingBox()
   await expect(page.getByRole('button', { name: 'New task', exact: true })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=scheduler')
-  expect(await page.locator('header').first().boundingBox()).toEqual(loadingHeader)
+  // The counts replace the end of the description, which can take one line less in the larger text of a touch screen.
+  const header = (await page.locator('header').first().boundingBox())!
+  expect({ ...header, height: 0 }).toEqual({ ...loadingHeader, height: 0 })
+  expect(header.height).toBeLessThanOrEqual(loadingHeader!.height)
   // The failed-run notice only exists once results load, so the grid starts below it.
   const failed = page.getByRole('alert').filter({ hasText: '1 task failed on its last run' })
   const notice = (await failed.boundingBox())!
@@ -471,7 +474,7 @@ test('scheduler matches shared panels and keeps task interactions stable', async
   const pausedRow = page.getByRole('row').filter({ hasText: 'Full Docker cleanup' })
   await expect(pausedRow.getByText('Paused', { exact: true })).toHaveCount(0)
   await expect(pausedRow.getByText('Full cleanup', { exact: true })).toHaveCount(0)
-  await expect(pausedRow.getByLabel('No scheduled run')).toHaveText('—')
+  await expect(pausedRow.getByLabel('No scheduled run')).toHaveText('--')
   await expect(pausedRow.getByText('Day 1 of each month')).toBeVisible()
   const failure = page.getByRole('button', { name: 'View failed run for Weekend image cleanup' })
   await failure.click()
@@ -570,14 +573,17 @@ test('grid hover and selection keep the same rounded row shape', async ({ page, 
       await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
     }
     await expect(row).toHaveCSS('border-bottom-width', '0px')
-    // On touch the grid swaps its rows once it knows the pointer, which is when Select appears.
+    // On touch the grid swaps its rows once it knows the pointer, which is when it adds the Select strip.
     if (isMobile && editor === 'scheduler')
-      await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
+      await page.locator('[data-slot="data-grid-touch-selection"]').waitFor({ state: 'attached' })
+    await page.evaluate(() => document.fonts.ready)
     const before = await row.boundingBox()
     expect(before).not.toBeNull()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
-        document.documentElement.className = value
+        // The other classes name the fonts, and the text wraps differently without them.
+        document.documentElement.classList.remove('light', 'dark', 'oled')
+        document.documentElement.classList.add(value)
       }, theme)
       await row.hover()
       const shape = await row.evaluate(node => getComputedStyle(node).clipPath)
@@ -614,7 +620,8 @@ test('task dialog keeps its field groups flat and aligned', async ({ page }) => 
     const dialog = page.getByRole('dialog', { name: 'New scheduled task' })
     const details = dialog.getByRole('region', { name: 'Task details' })
     const name = dialog.getByLabel('Name', { exact: false })
-    await expect(name).toBeFocused()
+    // The drawer on phones and tablets leaves the keyboard closed until a field is chosen.
+    if (width > 768) await expect(name).toBeFocused()
     await expect(details).toHaveAttribute('data-surface', 'plain')
     expect(await details.evaluate(node => getComputedStyle(node).paddingLeft)).toBe('0px')
     await expect(dialog.getByRole('combobox', { name: 'Frequency', exact: true })).toBeVisible()

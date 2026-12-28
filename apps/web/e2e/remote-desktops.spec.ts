@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const session = '/console/remote/sessions/c1d2e3f4-0a1b-4c2d-8e3f-4a5b6c7d8e9f'
 
@@ -22,7 +22,12 @@ test('the form of a remote desktop fills in what it can and checks the rest', as
   await page.screenshot({ path: testInfo.outputPath('form.png'), fullPage: true })
 })
 
-test('a click connects, and what is typed goes over the socket only', async ({ page }, testInfo) => {
+/** A phone keeps the screen behind its own button, beside the sections of the page. */
+const openScreen = async (page: Page, isMobile: boolean) => {
+  if (isMobile) await page.getByRole('button', { name: 'Screen', exact: true }).click()
+}
+
+test('a click connects, and what is typed goes over the socket only', async ({ page, isMobile }, testInfo) => {
   const requests: string[] = []
   page.on('request', request => requests.push(`${request.url()} ${request.postData() ?? ''}`))
   let minted = 0
@@ -52,6 +57,7 @@ test('a click connects, and what is typed goes over the socket only', async ({ p
 
   await page.goto('/skeleton-contract-test?editor=remote-desktop')
   await expect(page.getByRole('heading', { name: 'Office PC', level: 1 })).toBeVisible()
+  await openScreen(page, isMobile)
   const connect = page.getByRole('button', { name: 'Connect', exact: true })
   await expect(connect).toBeVisible()
   expect(minted).toBe(0)
@@ -73,7 +79,8 @@ test('a click connects, and what is typed goes over the socket only', async ({ p
   await page.screenshot({ path: testInfo.outputPath('connected.png') })
 })
 
-test('the screen stays in its place when the page follows its skeleton', async ({ page }) => {
+test('the screen stays in its place when the page follows its skeleton', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone opens the screen on request.')
   await page.goto('/skeleton-contract-test?editor=remote-desktop-loading')
   const before = (await page.locator('[data-slot="console-player-skeleton"]').boundingBox())!
   await page.goto('/skeleton-contract-test?editor=remote-desktop')
@@ -81,9 +88,10 @@ test('the screen stays in its place when the page follows its skeleton', async (
   for (const side of ['x', 'y', 'width', 'height'] as const) expect(after[side]).toBeCloseTo(before[side], 0)
 })
 
-test('without the stream relay the page says so and keeps its details', async ({ page }) => {
+test('without the stream relay the page says so and keeps its details', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=remote-desktop-relay-missing')
+  await expect(page.getByRole('region', { name: 'Details' })).toContainText('office.example.com:22')
+  await openScreen(page, isMobile)
   await expect(page.getByText('This remote desktop cannot be opened')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Details' })).toContainText('office.example.com:22')
 })

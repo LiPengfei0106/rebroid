@@ -19,6 +19,9 @@ const geometry = (page: Page, selector: string) =>
     })
   )
 
+// A touch list hides its checkbox column once the browser knows the pointer.
+const settled = (page: Page) => page.waitForLoadState('networkidle')
+
 for (const [ready, loading, kind] of pairs) {
   test(`${ready} loading retains the current page geometry`, async ({ page }) => {
     const errors: string[] = []
@@ -28,9 +31,11 @@ for (const [ready, loading, kind] of pairs) {
       await page.goto(`/skeleton-contract-test?editor=${loading}`)
       const selector = kind === 'grid' ? 'thead th' : '[data-slot="form-field"]'
       await expect(page.locator(`${selector}:visible`).first()).toBeVisible()
+      await settled(page)
       const before = await geometry(page, selector)
       await page.goto(`/skeleton-contract-test?editor=${ready}`)
       await expect(page.locator(`${selector}:visible`).first()).toBeVisible()
+      await settled(page)
       const after = await geometry(page, selector)
       expect(after.length).toBe(before.length)
       for (let index = 0; index < before.length; index++) {

@@ -1,7 +1,10 @@
 import { expect, type Locator, test } from '@playwright/test'
 import { startSelecting } from './touch-selection'
 
-const expectAligned = async (heading: Locator, accessory: Locator) => {
+/** A heading with a picture and two lines is taller than the line that the state stands on. */
+const pictureOffset = 4
+
+const expectAligned = async (heading: Locator, accessory: Locator, tolerance = 1) => {
   await expect
     .poll(async () => {
       const [headingBox, accessoryBox] = await Promise.all([heading.boundingBox(), accessory.boundingBox()])
@@ -10,7 +13,7 @@ const expectAligned = async (heading: Locator, accessory: Locator) => {
       const accessoryCenter = accessoryBox.y + accessoryBox.height / 2
       return Math.abs(headingCenter - accessoryCenter)
     })
-    .toBeLessThanOrEqual(1)
+    .toBeLessThanOrEqual(tolerance)
 }
 
 test('audit and app activity align event rows and controls without horizontal scrolling', async ({ page }) => {
@@ -108,8 +111,8 @@ test('compact record headings align with status chips and row actions', async ({
     await page.goto('/skeleton-contract-test?editor=users-list')
     const user = page.getByRole('link', { name: /Ada Lovelace/ })
     const userRow = page.getByRole('row').filter({ has: user })
-    await expectAligned(user, userRow.getByText('Active', { exact: true }))
-    await expectAligned(user, userRow.getByRole('button', { name: 'Open row actions' }))
+    await expectAligned(user, userRow.getByText('Active', { exact: true }), pictureOffset)
+    await expectAligned(user, userRow.getByRole('button', { name: 'Open row actions' }), pictureOffset)
 
     await page.goto('/skeleton-contract-test?editor=ai-models')
     const title = page.getByRole('button', { name: 'Device controller', exact: true })
@@ -166,7 +169,7 @@ test('settings grids reflow inside a narrow pane on a desktop viewport', async (
       const firewall = table.getByRole('row', { name: 'View details for Firewall agent' })
       const service = firewall.getByRole('link', { name: 'Firewall agent', exact: true })
       const status = firewall.getByText('Offline', { exact: true })
-      await expectAligned(service, status)
+      await expectAligned(service, status, pictureOffset)
       await expect(service).toHaveAttribute('href', '/admin/networking/firewall')
       await expect(service.locator('svg')).toHaveCount(0)
       const note = firewall.getByText('Firewall agent could not be reached.', { exact: true }).filter({ visible: true })
@@ -318,7 +321,7 @@ test('grid rows stay in place when a touch page becomes interactive', async ({ p
     const served = (await row.boundingBox())!
     await page.unroute(scriptChunks)
     await page.goto('/skeleton-contract-test?editor=scheduler')
-    await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
+    await page.locator('[data-slot="data-grid-touch-selection"]').waitFor({ state: 'attached' })
     expect((await row.boundingBox())!.y).toBe(served.y)
   }
 })

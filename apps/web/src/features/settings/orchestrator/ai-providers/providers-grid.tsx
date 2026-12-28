@@ -103,11 +103,7 @@ export const ProvidersGrid = ({
         header: t('columns.status'),
         size: 140,
         meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
-        cell: ({ row }) => (
-          <div className='flex min-h-10 items-center'>
-            <ProviderStatusBadge enabled={row.original.enabled} />
-          </div>
-        )
+        cell: ({ row }) => <ProviderStatusBadge enabled={row.original.enabled} />
       },
       {
         id: 'health',

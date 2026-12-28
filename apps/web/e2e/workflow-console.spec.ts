@@ -77,7 +77,7 @@ test('chooses a device for a saved workflow before visiting its run form', async
     })
   )
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const launch = page.getByRole('button', { name: 'Run' })
+  const launch = page.getByRole('button', { name: 'Run', exact: true })
   await expect(launch).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 320 : 1440)
   await launch.click()
@@ -126,7 +126,7 @@ test('runs a virtual machine workflow on the machines of its type only', async (
     })
   )
   await page.goto('/skeleton-contract-test?editor=workflow')
-  await page.getByRole('button', { name: 'Run' }).click()
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Run workflow' })
   await dialog.getByRole('combobox', { name: /Machine/ }).click()
   await expect(page.getByRole('option', { name: /Build server/ })).toBeVisible()
@@ -452,14 +452,11 @@ test('workflow details opens from the keyboard and closes back to the menu butto
   await expect(actions).toBeFocused()
 })
 
-test('scheduled targets link to the corresponding managed app or external device', async ({ page }) => {
+test('scheduled targets link to the first machine and name the others', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=workflows')
   await expect(page.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'External lab phone' })).toHaveAttribute(
-    'href',
-    '/machines/external/preview-phone'
-  )
+  await expect(page.getByRole('button', { name: '1 more: External lab phone' })).toBeVisible()
   await expect(page.locator('tbody a[href="/machines/android/preview-app"]')).toHaveCount(1)
 })
 

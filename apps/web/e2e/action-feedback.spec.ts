@@ -80,13 +80,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   })
 }
 
-test('app header keeps Start and device actions compact', async ({ page }) => {
+test('app header keeps Start and device actions compact', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=action-feedback')
   const reference = await page.getByTestId('button-sizing-md').getByRole('button').first().boundingBox()
   await page.goto('/skeleton-contract-test?editor=app-resource')
   const start = page.getByRole('button', { name: 'Start', exact: true })
   const primary = await start.boundingBox()
-  expect(primary!.width).toBe(reference!.width)
+  // A phone shows only the icon.
+  expect(primary!.width).toBe(isMobile ? primary!.height : reference!.width)
   expect(primary!.height).toBe(reference!.height)
   await expect(page.getByRole('button', { name: 'Device actions', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)

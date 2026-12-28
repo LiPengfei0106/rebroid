@@ -49,8 +49,8 @@ test('Back dismisses viewer settings and returns from Device without leaving the
   const sections = page.getByRole('navigation', { name: 'App sections' })
   const device = sections.getByRole('button', { name: 'Device', exact: true })
   const sectionsBox = (await sections.boundingBox())!
-  const iconBox = (await device.locator('svg').boundingBox())!
-  expect(Math.abs(iconBox.x - sectionsBox.x)).toBeLessThanOrEqual(1)
+  const deviceBox = (await device.boundingBox())!
+  expect(Math.abs(deviceBox.x - sectionsBox.x)).toBeLessThanOrEqual(1)
   await device.click()
   const settings = page.getByRole('button', { name: 'Streaming settings' })
   await settings.click()

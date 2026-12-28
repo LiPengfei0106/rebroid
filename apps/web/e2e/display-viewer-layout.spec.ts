@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
+import { hitArea } from './touch-target'
 import type { Page } from '@playwright/test'
 
 const openVirtualDisplay = (page: Page, orientation: 'portrait' | 'landscape') =>
@@ -169,7 +170,10 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const [homeBounds, deviceBounds] = await Promise.all([home.boundingBox(), device.boundingBox()])
   expect(deviceBounds!.y).toBeGreaterThanOrEqual(homeBounds!.y)
   expect(homeBounds!.height).toBeGreaterThanOrEqual(44)
-  expect(deviceBounds!.height).toBeGreaterThanOrEqual(44)
+  // A mouse needs no 44px target; touch screens extend the pill.
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
+    expect((await hitArea(device)).height).toBeGreaterThanOrEqual(44)
+  else expect(deviceBounds!.height).toBe(36)
   expect(homeBounds!.y).toBeLessThan(16)
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(mobileNavigation).toBeVisible()

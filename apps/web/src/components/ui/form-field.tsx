@@ -204,10 +204,26 @@ export const FormField = (props: FormFieldProps) => {
             id={hintId}
             className='mt-2 text-xs leading-4 text-foreground-muted touch:text-sm/5'
           >
-            {showHintSkeleton ? <Skeleton className='my-0.5 h-3 w-24 touch:my-1' /> : hint}
+            {showHintSkeleton ? <HintSkeleton hint={loading ? hint : undefined} /> : hint}
           </div>
         ) : null}
       </div>
     </div>
   )
 }
+
+/** Copy that is known already keeps its room, so that a hint of two lines does not move the page when it appears. */
+const HintSkeleton = ({ hint }: { hint: React.ReactNode }) =>
+  typeof hint === 'string' ? (
+    <span className='relative block'>
+      <span
+        className='invisible'
+        aria-hidden
+      >
+        {hint}
+      </span>
+      <Skeleton className='absolute inset-y-0.5 start-0 w-24' />
+    </span>
+  ) : (
+    <Skeleton className='my-0.5 h-3 w-24 touch:my-1' />
+  )

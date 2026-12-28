@@ -31,12 +31,11 @@ test('an app is found by its purpose and starts from its card', async ({ page, i
   await expect(start).toBeVisible()
 })
 
-test('asks only about the files where that is up to the user', async ({ page }, testInfo) => {
+test('offers to leave out the files only where the app keeps them', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=new-container')
-  await page.getByRole('button', { name: 'Start Debian desktop' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Keep your files in Debian desktop?' })
-  await expect(dialog.getByRole('radio', { name: 'Keep files' })).toBeChecked()
-  await expect(dialog.getByRole('textbox')).toHaveCount(0)
-  await expect(dialog.getByRole('button', { name: 'Start', exact: true })).toBeInViewport({ ratio: 0.99 })
+  await expect(page.getByRole('button', { name: 'Start Debian desktop' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More ways to start Debian desktop' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'More ways to start LibreOffice' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Start without saving files' })).toBeInViewport({ ratio: 0.99 })
   await page.screenshot({ path: testInfo.outputPath('files.png') })
 })

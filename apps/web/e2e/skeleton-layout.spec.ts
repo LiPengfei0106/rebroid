@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { startSelecting, stopSelecting } from './touch-selection'
 
 type Box = { height: number; width: number; x: number; y: number }
 
@@ -117,7 +116,6 @@ test('row selection floats its actions at the bottom without moving the grid', a
   const grid = page.getByTestId('contract-grid')
   for (const width of [390, 768, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
-    await startSelecting(page, grid)
     const checkbox = grid.locator('tbody').getByRole('checkbox').first()
     await checkbox.scrollIntoViewIfNeeded()
     const table = grid.getByRole('table')
@@ -134,7 +132,6 @@ test('row selection floats its actions at the bottom without moving the grid', a
     await checkbox.click()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeHidden()
     expect(await table.boundingBox()).toEqual(before)
-    await stopSelecting(page, grid)
   }
 })
 
