@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('the illustration and its accent appear together after loading, without moving the heading', async ({ page }) => {
   let release!: () => void

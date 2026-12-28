@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 import { hitArea } from './touch-target'
 
 test('APK library has one upload action and confirms the audience before transferring files', async ({

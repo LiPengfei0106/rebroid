@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('remaining inventories show one failure without dependent controls or requests', async ({ page }) => {
   for (const [editor, title] of [

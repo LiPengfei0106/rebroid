@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('the navigation bar immediately follows the selected accent', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=general')

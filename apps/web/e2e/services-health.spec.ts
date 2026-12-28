@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { dockerOperationLimitsSchema } from '@rebroid/core/contracts/settings-forms'
 import { defaultOrchestratorUiSettings } from '../src/shared/model/settings/orchestrator-ui-settings'
 import { filterGrid } from './filter-grid'
+import { test } from './test'
 
 test('Firewall shows the connection above network policies and saves connection settings separately', async ({
   page
@@ -188,8 +189,8 @@ test('Docker diagnostics retain timestamped data when a refresh fails', async ({
   await expect(chart.getByText('Collecting samples…')).toBeVisible()
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
   await refresh.click()
-  await expect(chart.getByText('Errors', { exact: true })).toBeVisible()
-  await expect(chart.getByText('Timeouts', { exact: true })).toBeVisible()
+  await expect(chart.getByRole('listitem').filter({ hasText: 'Errors' })).toHaveText('Errors1')
+  await expect(chart.getByRole('listitem').filter({ hasText: 'Timeouts' })).toHaveText('Timeouts0')
   const aggregates = page.getByRole('region', { name: 'Operations', exact: true })
   await expect(aggregates.getByRole('columnheader', { name: 'Problems' })).toBeVisible()
   await expect(aggregates.getByRole('cell', { name: '1 error · 4 timeouts · 2 retries · 1 slow' })).toBeVisible()

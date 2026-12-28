@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`edited markers preserve geometry and errors expand naturally (${reducedMotion})`, async ({ page }) => {

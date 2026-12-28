@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('mobile Back protects a schedule draft and returns to the previous page after dismissal', async ({
   page,

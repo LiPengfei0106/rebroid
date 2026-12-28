@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import { test } from './test'
 import { startSelecting, stopSelecting } from './touch-selection'
 import { hitArea } from './touch-target'
 

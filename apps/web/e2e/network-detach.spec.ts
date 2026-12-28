@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { rowAction } from './row-action'
+import { test } from './test'
 
 const openPreview = async (page: Page, view: 'network' | 'container') => {
   await page.route('**/api/bff/shell/recent-devices', route =>

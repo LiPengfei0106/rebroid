@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 import { hitArea } from './touch-target'
 
 test('an app is found by its purpose and starts from its card', async ({ page, isMobile }, testInfo) => {

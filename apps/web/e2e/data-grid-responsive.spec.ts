@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
+import { test } from './test'
 import { startSelecting } from './touch-selection'
 
 /** A heading with a picture and two lines is taller than the line that the state stands on. */
@@ -316,7 +317,7 @@ test('grid rows stay in place when a touch page becomes interactive', async ({ p
     await page.setViewportSize({ width, height: 900 })
     const row = page.locator('tbody tr:has(> td)').first()
     await page.route(scriptChunks, route => route.abort())
-    await page.goto('/skeleton-contract-test?editor=scheduler')
+    await page.goto('/skeleton-contract-test?editor=scheduler', { waitUntil: 'load' })
     await expect(row).toBeVisible()
     const served = (await row.boundingBox())!
     await page.unroute(scriptChunks)

@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import { test } from './test'
 test('the inventory shows every device in one gallery and keeps header controls apart', async ({
   page,
   isMobile

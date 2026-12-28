@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './test'
 
 const sha256 = 'ab'.repeat(32)
 const definition = (name = 'Signal') => `apiVersion: rebroid.io/device/v1

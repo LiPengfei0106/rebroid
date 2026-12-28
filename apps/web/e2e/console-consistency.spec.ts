@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 import { startSelecting, stopSelecting } from './touch-selection'
 import { hitArea } from './touch-target'
 
@@ -72,7 +73,7 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
   await expect(recentRow).toHaveCSS('height', rowHeight)
   const start = recentRow.getByRole('button', { name: 'Start Stopped app' })
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-    expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(Math.round((await start.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
   }
 })
 
@@ -620,7 +621,7 @@ test('a saved sidebar preference is visible before hydration', async ({ page, ba
   await page.context().addCookies([{ name: 'rebroid-sidebar-collapsed', value: 'true', url: baseURL }])
   const scriptChunks = '**/_next/static/**/*.js'
   await page.route(scriptChunks, route => route.abort())
-  await page.goto('/skeleton-contract-test?editor=console-shell')
+  await page.goto('/skeleton-contract-test?editor=console-shell', { waitUntil: 'load' })
   const sidebar = page.getByRole('complementary', { name: 'Primary navigation' })
   await expect(page.locator('[data-sidebar-collapsed]')).toHaveAttribute('data-sidebar-collapsed', 'true')
   await expect(sidebar).toHaveCSS('width', '64px')

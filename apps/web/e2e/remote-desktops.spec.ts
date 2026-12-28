@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './test'
 
 const session = '/console/remote/sessions/c1d2e3f4-0a1b-4c2d-8e3f-4a5b6c7d8e9f'
 

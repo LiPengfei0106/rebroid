@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('the desktop account menu links directly to Preferences and Security', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

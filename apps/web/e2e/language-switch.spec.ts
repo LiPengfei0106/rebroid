@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 // Needs a running stack with a real account: set E2E_USERNAME and E2E_PASSWORD. Without them the
 // test is skipped, so no credentials live in the repository.

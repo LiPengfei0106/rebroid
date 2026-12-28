@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 for (const width of [390, 768, 1440, 2048]) {
   test(`AI provider pages and dialogs stay readable at ${width}px`, async ({ page }) => {

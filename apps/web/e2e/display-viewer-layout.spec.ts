@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
+import { test } from './test'
 import { hitArea } from './touch-target'
 import type { Page } from '@playwright/test'
 

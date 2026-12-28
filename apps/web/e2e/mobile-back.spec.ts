@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 const previous = '/skeleton-contract-test?editor=console-shell&workflows=1'
 const shell = '/skeleton-contract-test?editor=console-shell'
@@ -80,14 +81,15 @@ test('updates the current page behind an open viewer sheet', async ({ page }) =>
   await expect(sheet).toBeVisible()
   await page.evaluate(href => window.history.replaceState(null, '', href), updatedApp)
   await expect(page).toHaveURL(updatedApp)
+  // The sheet's own entry steps back to the page to rename it and comes again, so wait for that entry at the new URL.
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const state = window.history.state as { rebroidBackLayer?: { href: string } } | null
-        return state?.rebroidBackLayer?.href === window.location.href
+        const state = window.history.state as { rebroidBackLayer?: { href: string; part: string } } | null
+        return state?.rebroidBackLayer?.part === 'layer' && state.rebroidBackLayer.href
       })
     )
-    .toBe(true)
+    .toBe(new URL(updatedApp, page.url()).href)
   await expect(sheet).toBeVisible()
 
   await page.goBack()

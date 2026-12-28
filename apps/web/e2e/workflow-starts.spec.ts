@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { filterGrid } from './filter-grid'
+import { test } from './test'
 import type { Page } from '@playwright/test'
 
 /** How the workflow starts, its inputs and its last run open from the Start node on the canvas. */

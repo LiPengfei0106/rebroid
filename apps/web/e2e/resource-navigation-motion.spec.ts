@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { test } from './test'
 
 const expectAligned = async (container: Locator, selected: Locator) => {
   const indicator = container.locator('[data-slot="resource-navigation-indicator"]')

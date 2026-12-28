@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
+import { test } from './test'
 import type { Page, WebSocketRoute } from '@playwright/test'
 
 // Below 48rem of content the viewer stacks above the tab instead of squeezing beside it (see use-side-viewer-fits).

@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import { filterGrid } from './filter-grid'
 import { rowAction } from './row-action'
+import { test } from './test'
 import { startSelecting, stopSelecting } from './touch-selection'
 
 test('long app names ellipsize without shifting Start or the configuration menu', async ({ page }) => {

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 test('effective arguments use the shared code viewer without overflowing the runtime section', async ({ page }) => {
   for (const width of [390, 768, 1440, 2048]) {

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './test'
 
 const openVolumes = async (page: Page, view: string) => {
   await page.route('**/api/bff/shell/recent-devices', route =>

@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
+import { test } from './test'
 
 const recentApps = [
   { id: 'recent-2', name: 'Warehouse scanner', openedAt: 200, status: 'stopped' },

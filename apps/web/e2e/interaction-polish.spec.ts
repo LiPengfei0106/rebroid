@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { rowAction } from './row-action'
+import { test } from './test'
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`copy and row actions preserve geometry with ${reducedMotion} motion`, async ({ page }) => {

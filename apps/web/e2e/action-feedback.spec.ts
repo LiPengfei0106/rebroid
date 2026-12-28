@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`action feedback keeps compact controls and respects ${reducedMotion} motion`, async ({ page }) => {

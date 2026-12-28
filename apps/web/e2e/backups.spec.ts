@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { rowAction } from './row-action'
+import { test } from './test'
 
 const GiB = 1024 ** 3
 const ok = (data: unknown) => ({ ok: true, data, requestId: 'backups-preview' })

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './test'
 
 const previewUrl = '/skeleton-contract-test?editor=console-player'
 const guest = { width: 800, height: 600 }

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`refresh confirms success without changing geometry (${reducedMotion})`, async ({ page }) => {

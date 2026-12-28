@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './test'
 
 // Text of pages that sign-in never shows, so it can only be in the HTML when a whole catalogue is.
 const otherPages = { en: 'The libvirt socket was not found.', pl: 'Nie znaleziono gniazda libvirt.' }

@@ -1,7 +1,8 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { galleryPreviewApplications } from '../src/features/applications/list/apps-gallery-preview-data'
 import { actionOk } from '../src/shared/actions/action-result'
 import { rowAction } from './row-action'
+import { test } from './test'
 
 const expectActionsSideBySide = async (first: Locator, second: Locator) => {
   await expect(first).toBeInViewport({ ratio: 1 })

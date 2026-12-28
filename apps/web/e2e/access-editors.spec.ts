@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { permissionDefinitions } from '../src/shared/permissions/permissions'
+import { test } from './test'
 
 for (const editor of ['user', 'group']) {
   for (const width of [390, 768, 1440, 2048]) {
