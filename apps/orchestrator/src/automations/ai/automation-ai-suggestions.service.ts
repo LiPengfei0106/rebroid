@@ -1,15 +1,20 @@
+import type {
+  AiPromptSuggestion,
+  SuggestAdHocAiPrompts,
+} from '@rebroid/core/contracts/automation-ai';
 import { asRecord } from '../../common/object-record';
 import { Injectable, Logger } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
+import { cutText } from '@rebroid/core/text/cut-text';
+import {
+  offersAll,
+  type WorkflowTargetOffer,
+} from '@rebroid/core/automation/target-capabilities';
 import type { ChatMessage } from '../../ai-provider/ai-provider-request';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';
-import type {
-  AiPromptSuggestionDto,
-  SuggestAdHocAiPromptsDto,
-} from '../dto/automation-ai-run.dto';
 
 @Injectable()
 export class AutomationAiSuggestionsService {
@@ -18,15 +23,20 @@ export class AutomationAiSuggestionsService {
   constructor(
     private readonly providers: AutomationAiProviderService,
     private readonly chatClient: AutomationAiChatClientService,
+    private readonly registry: AutomationCommandRegistryService,
   ) {}
 
-  async suggest(dto: SuggestAdHocAiPromptsDto, external = false) {
-    dto = external
-      ? {
-          ...dto,
-          allowedTools: dto.allowedTools?.filter(externalAutomationCapability),
-        }
-      : dto;
+  async suggest(
+    { allowedTools, ...request }: SuggestAdHocAiPrompts,
+    offer: WorkflowTargetOffer,
+  ) {
+    const external = offer === 'external-device';
+    const dto = {
+      ...request,
+      allowedTools: allowedTools?.filter((uses) =>
+        offersAll(offer, this.registry.needsOf(uses)),
+      ),
+    };
     const fallback = external
       ? [
           {
@@ -65,7 +75,7 @@ export class AutomationAiSuggestionsService {
 }
 
 const suggestionMessages = (
-  dto: SuggestAdHocAiPromptsDto,
+  dto: SuggestAdHocAiPrompts,
   external: boolean,
 ): ChatMessage[] => [
   {
@@ -102,7 +112,7 @@ const suggestionMessages = (
   },
 ];
 
-const parseSuggestions = (text: string): AiPromptSuggestionDto[] => {
+const parseSuggestions = (text: string): AiPromptSuggestion[] => {
   const parsed = parseJsonObject(extractJsonObject(text));
   const record = asRecord(parsed) ?? {};
   const rawSuggestions = Array.isArray(record.suggestions)
@@ -128,8 +138,8 @@ const parseSuggestions = (text: string): AiPromptSuggestionDto[] => {
 };
 
 const fallbackSuggestions = (
-  dto: Pick<SuggestAdHocAiPromptsDto, 'appName'>,
-): AiPromptSuggestionDto[] => [
+  dto: Pick<SuggestAdHocAiPrompts, 'appName'>,
+): AiPromptSuggestion[] => [
   {
     id: 'inspect-screen',
     label: 'Inspect screen',
@@ -173,7 +183,7 @@ const sanitizeSuggestionLabel = (value: unknown, index: number) => {
   const fallback = `Suggestion ${index + 1}`;
   const normalized = label || fallback;
   return normalized.length > 36
-    ? `${normalized.slice(0, 35).trimEnd()}…`
+    ? `${cutText(normalized, 35).trimEnd()}…`
     : normalized;
 };
 
@@ -185,7 +195,7 @@ const suggestionId = (label: string, index: number) => {
   return id || `suggestion-${index + 1}`;
 };
 
-const dedupeSuggestions = (suggestions: AiPromptSuggestionDto[]) => {
+const dedupeSuggestions = (suggestions: AiPromptSuggestion[]) => {
   const seen = new Set<string>();
   return suggestions.filter((suggestion) => {
     const key = suggestion.prompt.toLowerCase();

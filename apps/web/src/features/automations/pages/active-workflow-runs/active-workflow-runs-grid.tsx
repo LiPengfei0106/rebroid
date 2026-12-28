@@ -2,16 +2,17 @@
 
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { RunMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
+import type { WorkflowMachine } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
@@ -21,12 +22,13 @@ export const ActiveWorkflowRunsGrid = ({
   loading
 }: {
   runs: ActiveWorkflowRun[]
-  targets: Record<string, string>
+  targets: WorkflowMachine[]
   loading: boolean
 }) => {
   const t = useTranslations('automationPages.activeRuns')
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
+  const machines = useMemo(() => workflowMachineLookup(targets), [targets])
   const columns = useMemo<DataGridColumnDef<ActiveWorkflowRun>[]>(
     () => [
       {
@@ -37,10 +39,13 @@ export const ActiveWorkflowRunsGrid = ({
         meta: { label: t('columns.workflow'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: run } }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
-            <ResourceLink href={workflowTraceHref(run.automationId, run.id)}>
+            <ResourceLink
+              href={workflowTraceHref(run.automationId, run.id)}
+              className='truncate'
+            >
               {run.workflowName ?? t('viewRun')}
             </ResourceLink>
-            <span className='text-xs text-foreground-muted'>{t('runId', { id: run.id.slice(0, 8) })}</span>
+            <span className='truncate text-xs text-foreground-muted'>{t('runId', { id: run.id.slice(0, 8) })}</span>
           </div>
         )
       },
@@ -50,15 +55,11 @@ export const ActiveWorkflowRunsGrid = ({
         size: 200,
         meta: { label: t('columns.target'), compactSlot: 'details', skeleton: { kind: 'text' } },
         cell: ({ row: { original: run } }) => (
-          <ResourceLink
-            href={
-              run.targetKind === 'external'
-                ? externalDeviceHref(run.targetDeviceId)
-                : appResourceHref(run.targetDeviceId)
-            }
-          >
-            {targets[run.targetDeviceId] ?? t('openDevice')}
-          </ResourceLink>
+          <RunMachineLink
+            run={run}
+            machines={machines.byKey}
+            fallback={t('openMachine')}
+          />
         )
       },
       {
@@ -82,13 +83,11 @@ export const ActiveWorkflowRunsGrid = ({
         cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
       }
     ],
-    [targets, t]
+    [machines, t]
   )
   const query = appliedSearch.trim().toLowerCase()
   const matches = runs.filter(run =>
-    [run.workflowName ?? '', run.id, targets[run.targetDeviceId] ?? run.targetDeviceId].some(value =>
-      value.toLowerCase().includes(query)
-    )
+    [run.workflowName ?? '', run.id, machines.nameOf(run)].some(value => value.toLowerCase().includes(query))
   )
 
   return (
@@ -103,7 +102,7 @@ export const ActiveWorkflowRunsGrid = ({
             key: run.id,
             title: run.workflowName ?? t('runId', { id: run.id }),
             detail: t('searchDetail', {
-              target: targets[run.targetDeviceId] ?? run.targetDeviceId,
+              target: machines.nameOf(run),
               status: run.status
             }),
             keywords: run.id,

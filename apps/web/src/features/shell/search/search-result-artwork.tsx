@@ -3,12 +3,15 @@
 import {
   IconActivity,
   IconAdjustments,
+  IconAppWindow,
   IconBox,
   IconPackage,
   IconBrandAndroid,
   IconStack2,
   IconCalendarTime,
+  IconDeviceDesktop,
   IconDevices,
+  IconDevicesPc,
   IconFile,
   IconFolder,
   IconHistory,
@@ -25,6 +28,8 @@ import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { cn } from '@/lib/utils'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import {
   searchCategoryForArea,
   type LocalSearchItem,
@@ -34,6 +39,7 @@ import {
 
 const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem['Icon']>>>> = {
   devices: IconDevices,
+  virtualMachines: IconDeviceDesktop,
   overview: IconLayoutDashboard,
   workflows: IconSchema,
   aiAgent: GradientSparklesIcon,
@@ -49,6 +55,8 @@ const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem
   runs: IconHistory,
   runHistory: IconHistory,
   containers: IconBox,
+  containerWorkspaces: IconAppWindow,
+  remoteDesktops: IconDevicesPc,
   images: IconStack2,
   networks: IconNetwork,
   users: IconUser,
@@ -73,6 +81,27 @@ export function SearchResultArtwork({
   const isApk = artwork?.kind === 'apk'
   const Icon = isApk ? IconBrandAndroid : RowIcon
   if (artwork?.kind === 'device') return <ExternalDeviceArtwork className='size-8' />
+  if (artwork?.kind === 'machine') {
+    return (
+      <MachineIconTile
+        icon={artwork.icon}
+        name={item.title}
+        color={artwork.color}
+        className='size-8 shrink-0 rounded-control'
+      />
+    )
+  }
+  if (artwork?.kind === 'container') {
+    return (
+      <WorkspaceIconTile
+        imageId={artwork.imageId}
+        name={item.title}
+        color={artwork.color}
+        className='size-8'
+        glyphClassName='size-4.5'
+      />
+    )
+  }
   if (artwork?.kind === 'app') {
     return (
       <span

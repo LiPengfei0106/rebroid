@@ -23,9 +23,9 @@ describe('Console defaults fields', () => {
     fireEvent.change(bitrate, { target: { value: '12' } })
     expect(bitrate).toHaveFocus()
     expect(bitrate).toHaveValue(12)
-    expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 16 Mbps\./)
+    expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 8 Mbps\./)
     expect(screen.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveAccessibleDescription(
-      'Shorter intervals add load on the orchestrator. seconds'
+      'Refresh the Android device list this often when live updates are unavailable. seconds'
     )
   })
 
@@ -53,11 +53,13 @@ describe('Console defaults fields', () => {
     )
     expect(screen.getByRole('region', { name: 'Stream quality' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Lists' })).getByText('List refresh interval')).toBeVisible()
-    expect(screen.getByText('Shorter intervals add load on the orchestrator.')).toBeVisible()
+    expect(
+      screen.getByText('Refresh the Android device list this often when live updates are unavailable.')
+    ).toBeVisible()
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('spinbutton')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Restore defaults' })).toBeDisabled()
     expect(onChange).not.toHaveBeenCalled()
   })
 

@@ -14,7 +14,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await page.goto('/skeleton-contract-test?editor=workflow-starts')
   const starts = page.getByRole('region', { name: 'When it runs' })
   if ((page.viewportSize()?.width ?? Infinity) < 640) {
-    const runNow = page.getByRole('button', { name: 'Run on device', exact: true })
+    const runNow = page.getByRole('button', { name: 'Run workflow', exact: true })
     await expect(runNow).toBeVisible()
     const run = (await runNow.boundingBox())!
     const more = (await page.getByRole('button', { name: 'More workflow actions' }).boundingBox())!
@@ -28,14 +28,16 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await expect(starts.getByRole('heading', { name: 'When it runs' })).toBeVisible()
   const lastRun = page.getByRole('status').filter({ hasText: 'Last run failed' })
   await expect(lastRun).toBeVisible()
-  await expect(lastRun.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /run=morning-run/)
+  await expect(lastRun.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /\/runs\/morning-run$/)
   await expect(starts.getByText('Release published', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-detail.png'), animations: 'disabled' })
   await starts.getByRole('button', { name: 'Edit schedule' }).click()
   await expect(page.getByRole('dialog', { name: 'Edit schedule' })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await starts.getByRole('button', { name: 'Review inputs' }).click()
-  await expect(page.getByRole('dialog', { name: 'Edit listener bindings' })).toContainText('Lab B')
+  await expect(
+    page.getByRole('dialog', { name: 'Edit listener' }).getByRole('combobox', { name: /^Machine/ })
+  ).toHaveValue('Lab B')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await starts.getByRole('button', { name: 'Remove from this workflow' }).click()
   await expect(page.getByRole('dialog', { name: 'Remove listener?' })).toContainText('Daily inventory check')
@@ -62,7 +64,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await form.getByRole('combobox', { name: /Webhook/ }).click()
   await page.getByRole('option', { name: 'Release published' }).click()
   await expect(add).toBeDisabled()
-  await form.getByRole('combobox', { name: /Target device/ }).click()
+  await form.getByRole('combobox', { name: /^Machine/ }).click()
   await page.getByRole('option', { name: /Lab B/ }).click()
   await expect(add).toBeEnabled()
   await form.getByRole('radio', { name: 'Create a new webhook' }).click()
@@ -90,7 +92,7 @@ test('shows an illustration and a single next action in each empty workflow coll
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
     await page.screenshot({ path: testInfo.outputPath(fixture + '.png'), animations: 'disabled' })
     if (fixture === 'workflow-runs-empty') {
-      await expect(page.getByRole('link', { name: action })).toHaveAttribute('href', '/automations/create')
+      await expect(page.getByRole('link', { name: action })).toHaveAttribute('href', '/automations/workflows/new')
     } else {
       await page.getByRole('button', { name: action }).click()
       await expect(page.getByRole('dialog', { name: action })).toBeVisible()
@@ -122,8 +124,8 @@ test('keeps empty trigger and run summaries alongside the editable workflow', as
 })
 
 for (const [fixture, collection, pathname] of [
-  ['workflows', 'workflows', '/automations'],
-  ['triggers', 'schedules', '/automations/triggers'],
+  ['workflows', 'workflows', '/automations/workflows'],
+  ['triggers', 'schedules', '/automations/schedules'],
   ['workflow-runs-empty', 'runs', '/skeleton-contract-test']
 ]) {
   test(`searches and refreshes ${collection} from the collection header`, async ({ page }) => {

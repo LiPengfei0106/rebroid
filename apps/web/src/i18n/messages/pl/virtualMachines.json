@@ -1,0 +1,3104 @@
+{
+  "hostState": {
+    "disabled": "Wyłączony",
+    "not-enrolled": "Oczekuje na agenta",
+    "connecting": "Łączenie",
+    "connected": "Połączony",
+    "unreachable": "Nieosiągalny",
+    "unsupported": "Nieobsługiwany",
+    "host-key-changed": "Klucz hosta się zmienił"
+  },
+  "hostReason": {
+    "socket-missing": "Nie znaleziono gniazda libvirt.",
+    "permission-denied": "Odmówiono uprawnień do gniazda libvirt.",
+    "connection-refused": "Host odrzucił połączenie.",
+    "connect-timeout": "Upłynął czas łączenia z hostem.",
+    "connection-lost": "Utracono połączenie z hostem.",
+    "authentication-failed": "Host nie przyjął danych logowania.",
+    "version-unsupported": "Host jest starszy, niż obsługuje Rebroid.",
+    "protocol-error": "Host wysłał nieoczekiwaną odpowiedź.",
+    "host-key-changed": "Klucz hosta się zmienił.",
+    "key_unavailable": "Nie można otworzyć klucza prywatnego hosta.",
+    "agent-disconnected": "Agent na hoście nie jest połączony.",
+    "agent-incompatible": "Wersja agenta nie działa z tą wersją Rebroid.",
+    "agent-link-unavailable": "Rebroid nie może przyjmować połączeń agentów.",
+    "unknown": "Nie udało się połączyć z hostem."
+  },
+  "action": {
+    "failure": {
+      "start": "Nie udało się uruchomić maszyny",
+      "resume": "Nie udało się wznowić maszyny",
+      "shutdown": "Nie udało się wyłączyć maszyny",
+      "force-off": "Nie udało się wymusić wyłączenia maszyny",
+      "pause": "Nie udało się wstrzymać maszyny",
+      "reboot": "Nie udało się zrestartować maszyny",
+      "reset": "Nie udało się zresetować maszyny",
+      "autostart": "Nie udało się zmienić autostartu",
+      "details": "Nie udało się zapisać szczegółów maszyny",
+      "consoleSetup": "Nie udało się skonfigurować konsoli",
+      "keyboardLayout": "Nie udało się zmienić układu klawiatury"
+    },
+    "bulkDone": {
+      "start": "{count, plural, one {Uruchomiono maszynę} few {Uruchomiono # maszyny} many {Uruchomiono # maszyn} other {Uruchomiono # maszyny}}",
+      "shutdown": "{count, plural, one {Wysłano żądanie wyłączenia} other {Wysłano żądanie wyłączenia do # maszyn}}"
+    },
+    "bulkFailed": {
+      "start": "{count, plural, one {Nie udało się uruchomić maszyny} other {Nie udało się uruchomić niektórych maszyn}}",
+      "shutdown": "{count, plural, one {Nie udało się wyłączyć maszyny} other {Nie udało się wyłączyć niektórych maszyn}}"
+    }
+  },
+  "confirm": {
+    "shutdown": {
+      "title": "Zamknąć system {name}?",
+      "description": "Maszyna otrzyma polecenie normalnego zamknięcia systemu. Może to chwilę potrwać. Jeśli aplikacje nie zamkną się poprawnie, niezapisane dane mogą zostać utracone.",
+      "confirm": "Zamknij system"
+    },
+    "force-off": {
+      "title": "Wymusić wyłączenie {name}?",
+      "description": "Natychmiast wyłącza zasilanie, tak jak odłączenie komputera od prądu. Niezapisane dane zostaną utracone.",
+      "confirm": "Wymuś wyłączenie"
+    },
+    "reset": {
+      "title": "Zresetować {name}?",
+      "description": "Natychmiast uruchamia maszynę ponownie, bez zamykania systemu operacyjnego. Niezapisane dane zostaną utracone.",
+      "confirm": "Resetuj"
+    }
+  },
+  "hostNotice": {
+    "unknown": {
+      "not-enrolled": "Host {name} oczekuje na agenta. Jego maszyny nie są jeszcze znane.",
+      "connecting": "Łączenie z hostem {name}. Jego maszyny nie są jeszcze znane.",
+      "unreachable": "Host {name} jest nieosiągalny. Jego maszyny nie są jeszcze znane.",
+      "unsupported": "Host {name} nie jest obsługiwany. Jego maszyny nie są jeszcze znane.",
+      "host-key-changed": "Klucz hosta {name} się zmienił. Jego maszyny nie są jeszcze znane.",
+      "disabled": "Host {name} jest wyłączony."
+    },
+    "stale": {
+      "not-enrolled": "Host {name} oczekuje na agenta. Stany z {time}.",
+      "connecting": "Ponowne łączenie z hostem {name}. Stany z {time}.",
+      "unreachable": "Host {name} jest nieosiągalny. Stany z {time}.",
+      "unsupported": "Host {name} nie jest obsługiwany. Stany z {time}.",
+      "host-key-changed": "Klucz hosta {name} się zmienił. Stany z {time}.",
+      "disabled": "Host {name} jest wyłączony. Stany z {time}."
+    }
+  },
+  "icon": {
+    "linux": "Linux",
+    "ubuntu": "Ubuntu",
+    "debian": "Debian",
+    "fedora": "Fedora",
+    "redhat": "Red Hat",
+    "arch": "Arch Linux",
+    "opensuse": "openSUSE",
+    "windows": "Windows",
+    "freebsd": "FreeBSD",
+    "android": "Android",
+    "server": "Serwer",
+    "desktop": "Pulpit",
+    "terminal": "Terminal",
+    "picker": "Ikona"
+  },
+  "admin": {
+    "machines": {
+      "page": {
+        "description": "Każda maszyna libvirt na każdym hoście, z właścicielem lub bez.",
+        "loadFailureTitle": "Nie udało się wczytać maszyn",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Maszyny libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, właścicielu lub tagu",
+        "rowOpen": "Otwórz {name}",
+        "emptyTitle": "Brak maszyn",
+        "emptyDescription": "Żaden host nie zgłosił maszyny libvirt.",
+        "columns": {
+          "name": "Nazwa libvirt",
+          "displayName": "Nazwa wyświetlana",
+          "host": "Host",
+          "state": "Stan",
+          "owner": "Właściciel",
+          "vcpus": "vCPU",
+          "memory": "Pamięć",
+          "autostart": "Autostart",
+          "persistent": "Trwała",
+          "warning": "Ostrzeżenie",
+          "tags": "Tagi",
+          "cpuUse": "Użycie CPU",
+          "memoryUse": "Użycie pamięci"
+        },
+        "bulkName": "wybrane maszyny ({count, number})",
+        "startSelected": "Uruchom ({count, number})",
+        "shutdownSelected": "Zamknij system ({count, number})",
+        "yes": "Tak",
+        "no": "Nie",
+        "filterTitle": "Filtruj maszyny",
+        "filters": {
+          "host": "Host",
+          "state": "Stan",
+          "owner": "Właściciel",
+          "tag": "Tag",
+          "anyHost": "Dowolny host",
+          "anyState": "Dowolny stan",
+          "anyOwner": "Dowolny właściciel",
+          "anyTag": "Dowolny tag",
+          "unowned": "Bez właściciela"
+        },
+        "warningLabel": "Nie udało się w pełni odczytać definicji tej maszyny.",
+        "warningMessage": "Definicja nie została w pełni odczytana: {message}"
+      }
+    },
+    "menu": {
+      "hostUnavailable": "Host nie jest połączony, więc akcje są niedostępne, dopóki nie odpowie.",
+      "stateUnknown": "Stan tej maszyny nie jest znany, więc akcje są niedostępne.",
+      "adopt": "Przypisz",
+      "changeOwner": "Zmień właściciela",
+      "release": "Zwolnij",
+      "openMachine": "Otwórz stronę maszyny",
+      "openConsole": "Otwórz konsolę",
+      "quickLabel": "{action}: {name}"
+    },
+    "owner": {
+      "unknownAccount": "Nieznane konto"
+    },
+    "adopt": {
+      "adoptTitle": "Przypisz maszynę {name}",
+      "adoptDescription": "Maszyna pojawi się w Maszynach właściciela z poniższą nazwą, ikoną i kolorem.",
+      "transferTitle": "Zmień właściciela maszyny {name}",
+      "transferDescription": "Maszyna przejdzie do Maszyn nowego właściciela.",
+      "owner": "Właściciel",
+      "ownerPlaceholder": "Wybierz konto",
+      "ownerDescription": "Konta z prawem przeglądania maszyn wirtualnych oraz administratorzy.",
+      "ownerEmpty": "Żadne konto nie może być właścicielem maszyn wirtualnych.",
+      "displayName": "Nazwa wyświetlana",
+      "displayNameDescription": "Pokazywana zamiast nazwy libvirt. Do 64 znaków.",
+      "icon": "Ikona",
+      "submitAdopt": "Przypisz",
+      "pendingAdopt": "Przypisywanie",
+      "submitTransfer": "Zmień właściciela",
+      "pendingTransfer": "Zmiana właściciela"
+    },
+    "release": {
+      "title": "Zwolnić maszynę {name}?",
+      "description": "Maszyna zniknie z listy maszyn użytkownika {owner}. Jej nazwa, ikona, kolor, tagi i notatka pozostaną bez zmian.",
+      "confirm": "Zwolnij",
+      "pending": "Zwalnianie"
+    },
+    "toast": {
+      "adopted": "Przypisano maszynę {name}",
+      "adoptedDescription": "Pojawia się teraz w Maszynach użytkownika {owner}.",
+      "adoptedPartial": "Przypisano maszynę {name} bez nazwy i ikony",
+      "adoptedPartialDescription": "Należy do użytkownika {owner} pod nazwą libvirt. Zapis nazwy i ikony nie powiódł się: {reason}",
+      "ownerChanged": "Zmieniono właściciela maszyny {name}",
+      "ownerChangedDescription": "Pojawia się teraz w Maszynach użytkownika {owner}.",
+      "released": "Zwolniono maszynę {name}",
+      "releasedDescription": "Nie pojawia się już na żadnej liście Maszyn."
+    },
+    "failure": {
+      "adopt": "Nie udało się przypisać maszyny",
+      "assign": "Nie udało się zmienić właściciela",
+      "release": "Nie udało się zwolnić maszyny",
+      "accounts": "Nie udało się odczytać kont"
+    },
+    "machine": {
+      "sections": {
+        "hardware": "Sprzęt",
+        "console": "Gotowość konsoli",
+        "xml": "XML"
+      },
+      "identity": {
+        "uuid": "UUID",
+        "name": "Nazwa libvirt",
+        "displayName": "Nazwa wyświetlana",
+        "host": "Host",
+        "state": "Stan",
+        "persistent": "Trwała",
+        "autostart": "Autostart",
+        "owner": "Właściciel",
+        "firmware": "Oprogramowanie sprzętowe",
+        "vcpus": "vCPU",
+        "memory": "Pamięć",
+        "tags": "Tagi",
+        "note": "Notatka",
+        "yes": "Tak",
+        "no": "Nie",
+        "none": "Brak"
+      },
+      "firmware": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefiSecure": "UEFI z Secure Boot",
+        "unknown": "Nie ustawiono"
+      },
+      "hardware": {
+        "hidden": "Szczegóły sprzętu wymagają uprawnienia do podglądu szczegółów backendu.",
+        "device": {
+          "disk": "Dysk",
+          "cdrom": "CD-ROM",
+          "floppy": "Dyskietka",
+          "lun": "LUN"
+        },
+        "attachmentKind": {
+          "network": "Sieć",
+          "bridge": "Mostek",
+          "direct": "Bezpośrednio",
+          "other": "Inne"
+        },
+        "listenKind": {
+          "address": "Adres",
+          "socket": "Gniazdo",
+          "network": "Sieć",
+          "none": "Nie nasłuchuje",
+          "other": "Inne"
+        }
+      },
+      "console": {
+        "vnc": "VNC",
+        "pointer": "Wskaźnik",
+        "clipboard": "Schowek",
+        "keyboardLayout": "Układ klawiatury",
+        "automation": "Przepływ pracy",
+        "viewerInput": "Wejście podglądu",
+        "vncState": {
+          "ready": "Gotowe",
+          "restart-required": "Zadziała po wyłączeniu i uruchomieniu",
+          "setup-required": "Wymaga konfiguracji",
+          "unreachable": "Nieosiągalne"
+        },
+        "vncReason": {
+          "no-vnc": "Maszyna nie ma urządzenia graficznego VNC.",
+          "tcp-listen": "VNC nasłuchuje na TCP zamiast na gnieździe.",
+          "not-shared": "Ekran VNC nie jest ustawiony na współdzielenie przez kilku widzów.",
+          "outside-mounts": "Gniazdo VNC jest poza ścieżkami dostępnymi dla Rebroid."
+        },
+        "pointerState": {
+          "tablet": "Absolutny (tablet)",
+          "relative-only": "Tylko względny"
+        },
+        "clipboardState": {
+          "agent-connected": "Agent gościa połączony",
+          "agent-disconnected": "Agent gościa niepołączony",
+          "unavailable": "Niedostępny"
+        },
+        "clipboardReason": {
+          "no-channel": "Maszyna nie ma kanału schowka.",
+          "spice-agent-channel": "Kanał należy do agenta SPICE.",
+          "host-too-old": "Host jest zbyt stary.",
+          "copypaste-off": "Schowek jest wyłączony w kanale."
+        },
+        "automationState": {
+          "idle": "Nie używa konsoli",
+          "active": "Przepływ pracy używa konsoli"
+        },
+        "viewerInputState": {
+          "allow": "Dozwolone",
+          "block": "Wstrzymane"
+        },
+        "openConsole": "Otwórz konsolę"
+      },
+      "xml": {
+        "title": "XML domeny",
+        "format": "XML",
+        "unavailableTitle": "Nie udało się wczytać XML",
+        "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie.",
+        "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
+      },
+      "platform": {
+        "hypervisor": "Hiperwizor",
+        "arch": "Architektura",
+        "machineType": "Typ maszyny",
+        "cpuMode": "Tryb CPU",
+        "firmware": "Oprogramowanie układowe",
+        "firmwareKind": {
+          "uefi": "UEFI",
+          "bios": "BIOS"
+        },
+        "clock": "Zegar",
+        "emulator": "Emulator",
+        "loader": "Loader",
+        "nvram": "NVRAM",
+        "features": "Funkcje",
+        "partition": "Partycja zasobów",
+        "memory": "Maksymalna pamięć",
+        "domainId": "ID domeny",
+        "guestOs": "System gościa"
+      },
+      "hardwarePage": {
+        "filter": "Filtruj urządzenia",
+        "processor": "Procesor i pamięć",
+        "categories": {
+          "storage": "Pamięć masowa",
+          "network": "Sieć",
+          "display": "Ekran",
+          "input": "Wejście i dźwięk",
+          "host": "Urządzenia hosta",
+          "serial": "Porty szeregowe i kanały",
+          "controllers": "Kontrolery",
+          "system": "System"
+        }
+      }
+    },
+    "inventory": {
+      "readFailed": "Nie udało się odczytać hosta {name}. Jego lista nie jest pokazana.",
+      "capacity": {
+        "percent": "Przydzielono {percent}%",
+        "summary": "{percent}% · {allocated} z {capacity} · wolne {free}",
+        "title": "Pojemność",
+        "unknown": "Pojemność jest nieznana.",
+        "allocated": "Przydzielone",
+        "free": "Wolne",
+        "meterLabel": "Przydzielona część magazynu",
+        "ofTotal": "Przydzielono {allocated} z {capacity}",
+        "volumes": "Woluminy",
+        "other": "Inne dane"
+      }
+    },
+    "networks": {
+      "page": {
+        "description": "Sieci libvirt na każdym hoście.",
+        "loadFailureTitle": "Nie udało się wczytać sieci",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "add": "Dodaj sieć"
+      },
+      "grid": {
+        "label": "Sieci libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, hoście lub adresie",
+        "emptyTitle": "Brak sieci",
+        "emptyDescription": "Żaden host nie zgłosił sieci libvirt.",
+        "filterTitle": "Filtruj sieci",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Dowolny host"
+        },
+        "columns": {
+          "name": "Nazwa",
+          "host": "Host",
+          "forward": "Tryb przekazywania",
+          "bridge": "Most",
+          "ranges": "Zakresy IP",
+          "dhcp": "Zakres DHCP",
+          "state": "Stan",
+          "autostart": "Autostart"
+        },
+        "forward": {
+          "isolated": "Izolowana",
+          "nat": "NAT",
+          "route": "Routowana",
+          "open": "Otwarta",
+          "bridge": "Most",
+          "private": "Prywatna",
+          "vepa": "VEPA",
+          "passthrough": "Przekazanie",
+          "hostdev": "Urządzenie hosta",
+          "other": "Inna"
+        },
+        "state": {
+          "active": "Działa",
+          "inactive": "Zatrzymana"
+        },
+        "yes": "Tak",
+        "no": "Nie",
+        "rowOpen": "Otwórz {name}",
+        "startSelected": "Uruchom zaznaczone",
+        "stopSelected": "Zatrzymaj zaznaczone",
+        "startSelectedCount": "Uruchom {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "stopSelectedCount": "Zatrzymaj {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "startNetwork": "Uruchom {name}",
+        "stopNetwork": "Zatrzymaj {name}",
+        "start": "Uruchom",
+        "stop": "Zatrzymaj",
+        "edit": "Edytuj konfigurację",
+        "autostartOn": "Włącz autostart",
+        "autostartOff": "Wyłącz autostart",
+        "deleteSelected": "Usuń zaznaczone",
+        "deleteSelectedCount": "Usuń {count, plural, one {# zatrzymaną sieć} few {# zatrzymane sieci} many {# zatrzymanych sieci} other {# zatrzymanej sieci}}",
+        "delete": "Usuń"
+      },
+      "action": {
+        "failure": {
+          "start": "Nie udało się uruchomić sieci",
+          "stop": "Nie udało się zatrzymać sieci",
+          "autostart": "Nie udało się zmienić autostartu",
+          "remove": "Nie udało się usunąć sieci",
+          "restart": "Nie udało się ponownie uruchomić sieci"
+        },
+        "done": {
+          "start": "Uruchomiono {name}",
+          "stop": "Zatrzymano {name}",
+          "autostartOn": "Włączono autostart dla {name}",
+          "autostartOff": "Wyłączono autostart dla {name}",
+          "remove": "Usunięto {name}",
+          "restart": "Ponownie uruchomiono {name}"
+        },
+        "bulkDone": {
+          "start": "Uruchomiono sieci",
+          "stop": "Zatrzymano sieci",
+          "remove": "Usunięto sieci",
+          "restart": "Ponownie uruchomiono sieci"
+        },
+        "bulkFailed": {
+          "start": "Nie wszystkie sieci udało się uruchomić",
+          "stop": "Nie wszystkie sieci udało się zatrzymać",
+          "remove": "Nie udało się usunąć niektórych sieci",
+          "restart": "Nie udało się ponownie uruchomić niektórych sieci"
+        }
+      },
+      "stop": {
+        "title": "Zatrzymać {name}?",
+        "bulkTitle": "Zatrzymać {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}?",
+        "description": "Maszyny podłączone do zatrzymanej sieci tracą połączenie, dopóki sieć nie zostanie ponownie uruchomiona.",
+        "confirm": "Zatrzymaj sieć",
+        "bulkConfirm": "Zatrzymaj {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "stopping": "Zatrzymywanie"
+      },
+      "detail": {
+        "section": "Sieci",
+        "description": "Sieć libvirt na hoście {host}.",
+        "overview": "Sieć",
+        "name": "Nazwa",
+        "uuid": "UUID",
+        "autostartBadge": "Autostart",
+        "warningTitle": "Nie udało się odczytać części szczegółów",
+        "addressing": "Adresowanie",
+        "address": "Adres",
+        "addressNumbered": "Adres {number}",
+        "ipRanges": "Zakresy IP",
+        "family": {
+          "ipv4": "IPv4",
+          "ipv6": "IPv6"
+        },
+        "dhcp": "Zakres DHCP",
+        "noDhcp": "Brak DHCP",
+        "attached": "Podłączone maszyny",
+        "attachedCount": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}} w tej sieci",
+        "attachedUnavailable": "Nie udało się odczytać podłączonych maszyn.",
+        "attachedNone": "Żadna maszyna nie ma interfejsu w tej sieci.",
+        "xml": {
+          "title": "XML sieci",
+          "format": "XML",
+          "unavailableTitle": "Nie udało się wczytać XML",
+          "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie."
+        },
+        "loadFailureTitle": "Nie udało się wczytać sieci",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "onHost": "Host {host}",
+        "mac": "MAC mostka",
+        "natPorts": "Zakres portów NAT",
+        "dns": "DNS",
+        "machine": "Maszyna",
+        "vcpus": "vCPU",
+        "memory": "Pamięć",
+        "sections": "Sekcje sieci",
+        "views": {
+          "overview": "Przegląd",
+          "configuration": "Konfiguracja",
+          "leases": "Dzierżawy",
+          "machines": "Maszyny",
+          "xml": "XML"
+        },
+        "switch": {
+          "on": "Włączony",
+          "off": "Wyłączony"
+        },
+        "editConfiguration": "Edytuj",
+        "addresses": "Adresy",
+        "noLease": "Brak dzierżawy"
+      },
+      "add": {
+        "title": "Dodaj sieć",
+        "description": "Definiuje sieć NAT lub izolowaną na hoście. Sieć można uruchomić od razu lub później.",
+        "noHost": "Żaden host nie jest połączony, więc nie można dodać sieci.",
+        "host": "Host",
+        "name": "Nazwa",
+        "forward": "Tryb przekazywania",
+        "forwardOptions": {
+          "nat": "NAT",
+          "isolated": "Izolowana"
+        },
+        "forwardDescription": {
+          "nat": "Maszyny łączą się z sieciami zewnętrznymi przez hosta.",
+          "isolated": "Maszyny w sieci widzą tylko siebie nawzajem i hosta."
+        },
+        "bridge": "Nazwa mostka",
+        "bridgeDescription": "Opcjonalnie. Gdy puste, libvirt wybierze nazwę.",
+        "address": "Adres sieci",
+        "addressDescription": "Adres sieci na hoście, na przykład 192.168.50.1.",
+        "prefix": "Prefiks",
+        "dhcp": "Zakres DHCP",
+        "dhcpDescription": "Opcjonalnie. Zostaw oba pola puste, aby nie uruchamiać DHCP.",
+        "dhcpStart": "Pierwszy adres DHCP",
+        "dhcpEnd": "Ostatni adres DHCP",
+        "autostart": "Autostart",
+        "autostartDescription": "Uruchamiaj sieć razem z hostem.",
+        "startNow": "Uruchom teraz",
+        "startNowDescription": "Uruchom sieć po jej zdefiniowaniu.",
+        "submit": "Dodaj sieć",
+        "pending": "Dodawanie",
+        "created": "Dodano {name}",
+        "incomplete": "Sieć została dodana, ale nie udało się jej uruchomić lub ustawić autostartu. Otwórz ją, aby spróbować ponownie.",
+        "problems": {
+          "name": {
+            "required": "Podaj nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreślników, zaczynając od litery lub cyfry.",
+            "taken": "Sieć o tej nazwie już istnieje na hoście."
+          },
+          "bridge": {
+            "invalid": "Użyj do 15 liter, cyfr, kropek, myślników lub podkreślników, zaczynając od litery."
+          },
+          "address": {
+            "required": "Podaj adres.",
+            "invalid": "Podaj adres IPv4.",
+            "outside": "Użyj adresu hosta, a nie adresu sieci lub rozgłoszeniowego podsieci."
+          },
+          "prefix": {
+            "invalid": "Podaj prefiks od 8 do 30."
+          },
+          "dhcp": {
+            "invalid": "Podaj oba adresy, pierwszy przed ostatnim.",
+            "outside": "Zakres musi leżeć w podsieci i pomijać adres sieci."
+          }
+        }
+      },
+      "delete": {
+        "section": "Usuń sieć",
+        "sectionDescription": "Usuwa definicję sieci {name} z hosta. Maszyny, które z niej korzystają, tracą połączenie.",
+        "stopFirst": "Zatrzymaj sieć przed jej usunięciem.",
+        "action": "Usuń sieć",
+        "title": "Usunąć {name}?",
+        "bulkTitle": "Usunąć {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}?",
+        "description": "Usuwana jest tylko definicja sieci. Podłączone maszyny zachowują interfejs, ale tracą połączenie.",
+        "confirm": "Usuń sieć",
+        "bulkConfirm": "Usuń {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "deleting": "Usuwanie",
+        "attachedTitle": "{count, plural, one {Podłączona jest # maszyna} few {Podłączone są # maszyny} many {Podłączonych jest # maszyn} other {Podłączonych jest # maszyny}}",
+        "attachedDescription": "{names}{more, plural, =0 {} other { i # więcej}}",
+        "attachedUnknown": "Nie udało się sprawdzić maszyn podłączonych do sieci."
+      },
+      "config": {
+        "unavailable": "Nie udało się odczytać konfiguracji sieci",
+        "unavailableHint": "Odśwież stronę, aby spróbować ponownie. Przegląd nadal pokazuje dane z hosta.",
+        "removeValue": "Usuń {value}",
+        "sections": {
+          "connection": "Połączenie",
+          "connectionHint": "Jak maszyny w tej sieci łączą się z hostem i ze światem zewnętrznym.",
+          "bridge": "Wirtualny mostek",
+          "hostBridge": "Mostek hosta"
+        },
+        "kinds": {
+          "nat": {
+            "title": "NAT",
+            "description": "Maszyny korzystają z adresu hosta, aby wyjść na zewnątrz. Zwykły wybór."
+          },
+          "route": {
+            "title": "Routowana",
+            "description": "Maszyny dostają własną podsieć, do której można kierować ruch. Wymaga trasy na routerze."
+          },
+          "open": {
+            "title": "Otwarta",
+            "description": "Routowana bez reguł zapory libvirt. Zaporą zarządzasz samodzielnie."
+          },
+          "isolated": {
+            "title": "Izolowana",
+            "description": "Maszyny widzą siebie nawzajem i hosta, ale nic poza nimi."
+          },
+          "bridge": {
+            "title": "Mostek hosta",
+            "description": "Maszyny dołączają do istniejącego mostka hosta, jakby były w sieci LAN."
+          },
+          "direct": {
+            "title": "Bezpośrednia (macvtap)",
+            "description": "Maszyny podłączają się wprost do interfejsów hosta, bez mostka."
+          }
+        },
+        "directModeLabels": {
+          "bridge": "Mostek",
+          "private": "Prywatny",
+          "vepa": "VEPA",
+          "passthrough": "Przekazanie"
+        },
+        "directModes": {
+          "bridge": "Maszyny na tym samym interfejsie komunikują się bezpośrednio.",
+          "private": "Maszyny nie widzą siebie nawzajem, tylko świat zewnętrzny.",
+          "vepa": "Ruch między maszynami przechodzi przez zewnętrzny przełącznik, który musi to obsługiwać.",
+          "passthrough": "Każda maszyna zajmuje cały interfejs hosta."
+        },
+        "fields": {
+          "device": "Interfejs wyjściowy",
+          "deviceHint": "Ogranicz ruch na zewnątrz do jednego interfejsu hosta. Puste oznacza dowolny.",
+          "anyInterface": "Dowolny interfejs",
+          "natPorts": "Porty źródłowe NAT",
+          "natPortsHint": "Zakres portów dla połączeń wychodzących. Puste oznacza domyślny zakres libvirt.",
+          "natPortsStart": "Pierwszy port",
+          "natPortsEnd": "Ostatni port",
+          "directMode": "Tryb",
+          "interfaces": "Interfejsy hosta",
+          "interfacesHint": "Interfejsy, do których podłączają się maszyny. Wpisz nazwę i naciśnij Enter.",
+          "hostBridge": "Mostek",
+          "hostBridgeHint": "Istniejący mostek na hoście, na przykład br0.",
+          "bridgeName": "Nazwa mostka",
+          "bridgeNameHint": "Mostek, który libvirt tworzy dla tej sieci. Puste oznacza wybór automatyczny.",
+          "stp": "Spanning tree",
+          "stpHint": "Zapobiega pętlom, gdy mostek łączy się z innymi mostkami.",
+          "delay": "Opóźnienie przekazywania",
+          "delayHint": "Jak długo nowy port czeka, zanim zacznie przekazywać ruch.",
+          "mtu": "MTU",
+          "mtuHint": "Największy pakiet w sieci. Puste oznacza wartość domyślną, zwykle 1500.",
+          "bytes": "bajtów",
+          "interfacesPlaceholder": "eth0"
+        },
+        "addressing": {
+          "range": "Zakres adresów {number, number}",
+          "family": {
+            "ipv4": "IPv4",
+            "ipv6": "IPv6"
+          },
+          "removeRange": "Usuń",
+          "address": "Brama i podsieć",
+          "addressHint": "Adres hosta w tej sieci i rozmiar podsieci, na przykład 192.168.100.1/24.",
+          "addressHint6": "Adres hosta w tej sieci i prefiks, na przykład fd00::1/64.",
+          "dhcp": "Serwer DHCP",
+          "dhcpHint": "Automatycznie przydzielaj adresy maszynom.",
+          "dhcpHintMany": "Przydzielaj adresy z tego zakresu. DHCP może działać tylko w jednym zakresie każdej rodziny.",
+          "pools": "Pule adresów",
+          "poolsHint": "Adresy, które serwer DHCP przydziela dowolnym maszynom.",
+          "noPools": "Brak pul: adres dostają tylko stałe dzierżawy.",
+          "start": "Pierwszy adres",
+          "end": "Ostatni adres",
+          "addPool": "Dodaj pulę",
+          "removePool": "Usuń pulę {number, number}",
+          "reservations": "Stałe dzierżawy",
+          "reservationsHint": "Zawsze przydzielaj maszynie ten sam adres, według adresu MAC lub nazwy hosta.",
+          "reservationsHint6": "Zawsze przydzielaj maszynie ten sam adres, według nazwy hosta.",
+          "noReservations": "Brak stałych dzierżaw.",
+          "mac": "Adres MAC",
+          "hostname": "Nazwa hosta",
+          "ip": "Adres",
+          "optional": "Opcjonalnie",
+          "addReservation": "Dodaj stałą dzierżawę",
+          "removeReservation": "Usuń stałą dzierżawę {number, number}",
+          "add": {
+            "ipv4": "Dodaj zakres IPv4",
+            "ipv6": "Dodaj zakres IPv6"
+          }
+        },
+        "subnet": {
+          "label": "Adresy hostów: {hosts, number}, przydzielane przez DHCP: {pool, number}, stałe: {fixed, number}",
+          "pool": "Pula DHCP {range}",
+          "fixed": "Stała dzierżawa {ip} dla {name}",
+          "gateway": "Adres hosta {ip}",
+          "legendGateway": "Adres hosta",
+          "legendPool": "Pula DHCP",
+          "legendFixed": "Stałe dzierżawy",
+          "legendFree": "Nieprzydzielone"
+        },
+        "dns": {
+          "title": "DNS",
+          "hint": "Własny serwer DNS sieci odpowiada na zapytania maszyn i może je nazywać.",
+          "enabled": "Serwer DNS",
+          "enabledHint": "Wyłącz, aby maszyny korzystały z własnych ustawień DNS.",
+          "domain": "Domena",
+          "domainHint": "Maszyny są dostępne dla siebie jako nazwa.domena.",
+          "localOnly": "Odpowiadaj tylko lokalnie",
+          "localOnlyHint": "Nigdy nie przekazuj zapytań o domenę poza sieć.",
+          "forwarders": "Serwery nadrzędne",
+          "forwardersHint": "Dokąd trafiają pozostałe zapytania. Puste oznacza resolwery hosta.",
+          "hosts": "Rekordy hostów",
+          "hostsHint": "Nazwy, na które odpowiada serwer DNS, jak w pliku hosts.",
+          "noHosts": "Brak rekordów hostów.",
+          "ip": "Adres",
+          "hostnames": "Nazwy",
+          "addHost": "Dodaj rekord",
+          "removeHost": "Usuń rekord {number, number}",
+          "domainPlaceholder": "lab.internal",
+          "hostnamePlaceholder": "db"
+        },
+        "limits": {
+          "title": "Przepustowość i grupy portów",
+          "hint": "Ogranicz ruch całej sieci lub maszyn w grupie portów.",
+          "inbound": "Limit przychodzący",
+          "outbound": "Limit wychodzący",
+          "rateHint": "Średnia i szczyt w KiB/s, burst w KiB. Pusta średnia oznacza brak limitu.",
+          "average": "Średnia",
+          "peak": "Szczyt",
+          "burst": "Burst",
+          "portGroups": "Grupy portów",
+          "portGroupsHint": "Każda grupa portów określa tag VLAN i osobne limity, z których może korzystać interfejs sieciowy maszyny.",
+          "noPortGroups": "Brak grup portów.",
+          "groupName": "Nazwa",
+          "vlan": "VLAN",
+          "groupInbound": "Przychodzący",
+          "groupOutbound": "Wychodzący",
+          "default": "Domyślna",
+          "unlimited": "Bez limitu",
+          "addPortGroup": "Dodaj grupę portów",
+          "removePortGroup": "Usuń grupę portów {number, number}"
+        },
+        "errors": {
+          "invalid": "Ta wartość jest nieprawidłowa.",
+          "required": "Podaj wartość.",
+          "duplicate": "Ta wartość jest już używana.",
+          "outside": "Ten adres jest poza podsiecią.",
+          "not_allowed": "Ten typ sieci na to nie pozwala."
+        },
+        "save": {
+          "note": "Pule, stałe dzierżawy, rekordy hostów i grupy portów działają od razu; pozostałe zmiany po restarcie.",
+          "failed": "Nie udało się zapisać sieci",
+          "conflict": "Sieć zmieniła się od otwarcia. Wczytano jej bieżące ustawienia.",
+          "done": {
+            "applied": "Zapisano i zaktualizowano {name}",
+            "restart": "Zapisano {name}. Uruchom ją ponownie, aby zastosować wszystkie zmiany.",
+            "inactive": "Zapisano {name}. Zmiany zadziałają po uruchomieniu sieci."
+          }
+        },
+        "restart": {
+          "title": "Uruchom ponownie, aby zastosować zmiany",
+          "description": "Sieć nadal działa z poprzednimi ustawieniami. Niektóre zmiany działają dopiero po restarcie.",
+          "action": "Uruchom sieć ponownie",
+          "restarting": "Ponowne uruchamianie…",
+          "confirmTitle": "Uruchomić ponownie {name}?",
+          "confirmDescription": "{count, plural, =0 {Żadna maszyna nie korzysta z tej sieci.} one {# maszyna na chwilę straci połączenie.} few {# maszyny na chwilę stracą połączenie.} many {# maszyn na chwilę straci połączenie.} other {# maszyny na chwilę stracą połączenie.}} Maszyny mogą musieć odnowić adres.",
+          "confirmUnknown": "Maszyny korzystające z tej sieci na chwilę stracą połączenie i mogą musieć odnowić adres."
+        },
+        "xmlOnly": {
+          "title": "Tę sieć edytuje się jako XML",
+          "description": "Korzysta z funkcji, których nie obejmuje formularz, na przykład puli urządzeń hosta. Edytuj jej XML.",
+          "action": "Edytuj XML"
+        },
+        "xml": {
+          "title": "Zapisana definicja",
+          "hint": "Edytuj konfigurację XML sieci w libvirt. Nie można zmienić jej nazwy ani UUID.",
+          "runningTitle": "Działająca definicja",
+          "runningHint": "Bieżąca konfiguracja działającej sieci (tylko do odczytu). Oczekujące zmiany zaczną obowiązywać po restarcie.",
+          "show": "Pokazywana definicja",
+          "stored": "Zapisana",
+          "running": "Działająca",
+          "notWellFormed": "XML nie jest poprawnie zbudowany.",
+          "identity": "Nazwa i UUID muszą pozostać takie same. Aby użyć innej nazwy, utwórz nową sieć.",
+          "invalid": "libvirt odrzucił ten XML.",
+          "note": "Zmiany, których libvirt nie może zastosować na żywo, czekają na restart.",
+          "failed": "Nie udało się zapisać XML",
+          "conflict": "Sieć zmieniła się od otwarcia. Wczytano jej bieżący XML.",
+          "done": {
+            "applied": "Zapisano i zaktualizowano {name}",
+            "restart": "Zapisano {name}. Uruchom ją ponownie, aby zastosować wszystkie zmiany.",
+            "inactive": "Zapisano {name}. Zmiany zadziałają po uruchomieniu sieci."
+          }
+        },
+        "leases": {
+          "title": "Dzierżawy DHCP",
+          "count": "{count, plural, one {# dzierżawa} few {# dzierżawy} many {# dzierżaw} other {# dzierżawy}}",
+          "none": "Żadna maszyna nie ma jeszcze adresu z tej sieci.",
+          "inactive": "Sieć jest zatrzymana, więc nie przydziela adresów.",
+          "unavailable": "Nie udało się odczytać dzierżaw",
+          "unavailableHint": "Odśwież stronę, aby spróbować ponownie.",
+          "ip": "Adres",
+          "machine": "Maszyna",
+          "mac": "Adres MAC",
+          "hostname": "Nazwa hosta",
+          "expires": "Wygasa",
+          "never": "Nigdy",
+          "actions": "Akcje",
+          "copyIp": "Kopiuj adres",
+          "unknownMachine": "Nieznana maszyna",
+          "fixed": "Stała",
+          "pin": "Ustaw jako stałą",
+          "pinning": "Zapisywanie…",
+          "pinned": "{ip} jest teraz stałą dzierżawą",
+          "pinFailed": "Nie udało się ustawić stałej dzierżawy"
+        }
+      }
+    },
+    "pools": {
+      "page": {
+        "description": "Gdzie hosty libvirt przechowują dyski i obrazy.",
+        "loadFailureTitle": "Nie udało się wczytać magazynów",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Magazyny libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, hoście lub ścieżce",
+        "rowOpen": "Otwórz {name}",
+        "emptyTitle": "Brak magazynów",
+        "emptyDescription": "Żaden host nie zgłosił magazynu.",
+        "filterTitle": "Filtruj magazyny",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Dowolny host"
+        },
+        "columns": {
+          "name": "Nazwa",
+          "host": "Host",
+          "type": "Typ",
+          "path": "Ścieżka",
+          "state": "Stan",
+          "autostart": "Autostart",
+          "capacity": "Pojemność"
+        },
+        "type": {
+          "dir": "Katalog",
+          "fs": "System plików",
+          "netfs": "Sieciowy system plików",
+          "logical": "LVM",
+          "disk": "Dysk",
+          "iscsi": "iSCSI",
+          "iscsi-direct": "iSCSI direct",
+          "scsi": "SCSI",
+          "mpath": "Multipath",
+          "rbd": "RBD",
+          "gluster": "Gluster",
+          "zfs": "ZFS",
+          "vstorage": "Virtuozzo",
+          "other": "Inny"
+        },
+        "state": {
+          "running": "Działa",
+          "building": "W budowie",
+          "degraded": "Zdegradowany",
+          "inaccessible": "Niedostępny",
+          "inactive": "Zatrzymany"
+        },
+        "yes": "Tak",
+        "no": "Nie"
+      },
+      "actions": {
+        "activate": "Uruchom",
+        "deactivate": "Zatrzymaj",
+        "autostartOn": "Włącz autostart",
+        "autostartOff": "Wyłącz autostart",
+        "remove": "Usuń",
+        "bulk": {
+          "activate": "Uruchom zaznaczone ({count})",
+          "deactivate": "Zatrzymaj zaznaczone ({count})",
+          "autostartOn": "Włącz autostart dla zaznaczonych ({count})",
+          "autostartOff": "Wyłącz autostart dla zaznaczonych ({count})"
+        },
+        "toasts": {
+          "activate": "{count, plural, one {Uruchomiono magazyn} few {Uruchomiono # magazyny} many {Uruchomiono # magazynów} other {Uruchomiono # magazynu}}",
+          "activateFailed": "{count, plural, one {Nie udało się uruchomić magazynu} other {Nie udało się uruchomić niektórych magazynów}}",
+          "deactivate": "{count, plural, one {Zatrzymano magazyn} few {Zatrzymano # magazyny} many {Zatrzymano # magazynów} other {Zatrzymano # magazynu}}",
+          "deactivateFailed": "{count, plural, one {Nie udało się zatrzymać magazynu} other {Nie udało się zatrzymać niektórych magazynów}}",
+          "autostartOn": "{count, plural, one {Włączono autostart} few {Włączono autostart # magazynów} many {Włączono autostart # magazynów} other {Włączono autostart # magazynu}}",
+          "autostartOnFailed": "{count, plural, one {Nie udało się włączyć autostartu} other {Nie udało się włączyć autostartu niektórych magazynów}}",
+          "autostartOff": "{count, plural, one {Wyłączono autostart} few {Wyłączono autostart # magazynów} many {Wyłączono autostart # magazynów} other {Wyłączono autostart # magazynu}}",
+          "autostartOffFailed": "{count, plural, one {Nie udało się wyłączyć autostartu} other {Nie udało się wyłączyć autostartu niektórych magazynów}}"
+        }
+      },
+      "deactivate": {
+        "title": "{count, plural, one {Zatrzymać {name}?} few {Zatrzymać # magazyny?} many {Zatrzymać # magazynów?} other {Zatrzymać # magazynu?}}",
+        "description": "{count, plural, one {Jego woluminy są niedostępne, dopóki nie zostanie ponownie uruchomiony. Maszyny, które z nich korzystają, mogą się nie uruchomić.} other {Ich woluminy są niedostępne, dopóki nie zostaną ponownie uruchomione. Maszyny, które z nich korzystają, mogą się nie uruchomić.}}",
+        "confirm": "Zatrzymaj",
+        "pending": "Zatrzymywanie…"
+      },
+      "remove": {
+        "title": "Strefa zagrożenia",
+        "action": "Usuń magazyn",
+        "settingDescription": "Usuwa {name} z libvirt i zachowuje jego pliki na hoście.",
+        "activeDescription": "Zatrzymaj go przed usunięciem.",
+        "confirmTitle": "Usunąć {name}?",
+        "description": "Usuwa {name} z libvirt na hoście {host} i zachowuje jego pliki na hoście.",
+        "confirm": "Usuń magazyn",
+        "pending": "Usuwanie…",
+        "removed": "Usunięto {name}",
+        "failed": "Nie udało się usunąć magazynu."
+      },
+      "add": {
+        "action": "Dodaj magazyn",
+        "title": "Dodaj magazyn",
+        "description": "Dodaje katalog hosta do libvirt jako magazyn. Katalog zostanie utworzony, jeśli nie istnieje.",
+        "host": "Host",
+        "noHosts": "Żaden host nie jest połączony. Połącz host, aby dodać do niego magazyn.",
+        "name": "Nazwa",
+        "nameDescription": "Litery, cyfry, kropki, podkreślenia i myślniki, do 64 znaków.",
+        "type": "Typ",
+        "typeDirectory": "Katalog",
+        "path": "Ścieżka docelowa",
+        "pathPlaceholder": "/var/lib/libvirt/images",
+        "pathDescription": "Ścieżka bezwzględna na hoście. Woluminy są przechowywane jako pliki w tym katalogu.",
+        "autostart": "Autostart",
+        "autostartDescription": "Uruchamiaj magazyn razem z hostem.",
+        "start": "Uruchom teraz",
+        "startDescription": "Uruchom magazyn zaraz po dodaniu.",
+        "submit": "Dodaj magazyn",
+        "pending": "Dodawanie…",
+        "created": "Dodano {name}",
+        "errors": {
+          "nameRequired": "Podaj nazwę.",
+          "nameInvalid": "Użyj liter, cyfr, kropek, podkreśleń i myślników; nazwa zaczyna się od litery lub cyfry. Maksymalnie 64 znaki.",
+          "nameTaken": "Ten host ma już magazyn o tej nazwie.",
+          "pathRequired": "Podaj ścieżkę.",
+          "pathNotAbsolute": "Ścieżka musi zaczynać się od /.",
+          "pathInvalid": "Ścieżka nie może zawierać segmentów „..” ani znaków sterujących."
+        }
+      }
+    },
+    "volumes": {
+      "poolTitle": "Przegląd",
+      "page": {
+        "title": "Woluminy",
+        "loadFailureTitle": "Nie udało się wczytać woluminów",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "sections": "Sekcje magazynu",
+        "views": {
+          "overview": "Przegląd",
+          "volumes": "Woluminy"
+        },
+        "capacity": "Pojemność",
+        "onHost": "Host {host}",
+        "volumeCount": "{count, plural, one {# wolumin} few {# woluminy} many {# woluminów} other {# woluminu}}"
+      },
+      "grid": {
+        "label": "Woluminy",
+        "searchPlaceholder": "Szukaj po nazwie lub formacie",
+        "emptyTitle": "Brak woluminów",
+        "emptyDescription": "Ten magazyn nie ma woluminów.",
+        "unknownTitle": "Woluminy nieznane",
+        "unknownDescription": "Uruchom magazyn, aby zobaczyć jego woluminy.",
+        "columns": {
+          "name": "Nazwa",
+          "format": "Format",
+          "capacity": "Pojemność",
+          "allocation": "Przydział"
+        },
+        "filterTitle": "Filtruj woluminy",
+        "filters": {
+          "format": "Format",
+          "anyFormat": "Dowolny format"
+        }
+      },
+      "uuid": "UUID",
+      "actions": {
+        "delete": "Usuń",
+        "copyPath": "Kopiuj ścieżkę",
+        "copied": "Skopiowano ścieżkę",
+        "copyFailed": "Nie udało się skopiować ścieżki",
+        "bulkDelete": "Usuń zaznaczone: {count}",
+        "rowCopy": "Kopiuj ścieżkę {name}",
+        "rowDelete": "Usuń {name}",
+        "upload": "Wyślij obraz"
+      },
+      "delete": {
+        "title": "{count, plural, one {Usunąć {name}?} few {Usunąć # woluminy?} other {Usunąć # woluminów?}}",
+        "description": "{count, plural, one {Usuwa wolumin i dane, które przechowuje, z magazynu {pool} na hoście. Tego nie można cofnąć.} other {Usuwa woluminy i dane, które przechowują, z magazynu {pool} na hoście. Tego nie można cofnąć.}}",
+        "confirm": "Usuń",
+        "pending": "Usuwanie…",
+        "inUseTitle": "{count, plural, one {Maszyna używa tego woluminu} other {Maszyny używają woluminów: #}}",
+        "inUseItem": "{volume} używa: {machines}. Te maszyny mogą się nie uruchomić.",
+        "done": "{count, plural, one {Usunięto wolumin} few {Usunięto # woluminy} other {Usunięto # woluminów}}",
+        "failed": "{count, plural, one {Nie udało się usunąć woluminu} other {Nie udało się usunąć niektórych woluminów}}"
+      },
+      "upload": {
+        "title": "Wyślij obraz",
+        "description": "Dodaje plik obrazu do magazynu {pool} jako nowy wolumin.",
+        "file": "Plik obrazu",
+        "fileDescription": "Plik qcow2, raw, img lub iso, do {size}.",
+        "name": "Nazwa woluminu",
+        "nameDescription": "Kończy się na .qcow2, .raw, .img lub .iso. Format woluminu wynika z rozszerzenia.",
+        "uploading": "Wysyłanie…",
+        "progress": "Postęp wysyłania obrazu",
+        "pending": "Wysyłanie…",
+        "submit": "Wyślij",
+        "cancelUpload": "Anuluj wysyłanie",
+        "done": "Wysłano {name}",
+        "canceled": "Anulowano wysyłanie. Niepełny wolumin został usunięty.",
+        "errors": {
+          "nameRequired": "Podaj nazwę woluminu.",
+          "nameInvalid": "Użyj liter, cyfr, kropek, podkreśleń i myślników, zaczynając od litery lub cyfry (maksymalnie 128).",
+          "extensionInvalid": "Nazwa musi kończyć się na .qcow2, .raw, .img lub .iso.",
+          "tooLarge": "Plik jest większy, niż pozwala wysyłanie.",
+          "empty": "Plik jest pusty."
+        },
+        "failures": {
+          "forbidden": "Nie możesz wysyłać obrazów. Zaloguj się ponownie jako administrator platformy.",
+          "exists": "Wolumin o tej nazwie już istnieje w magazynie.",
+          "inactive": "Magazyn jest zatrzymany. Uruchom go i wyślij ponownie.",
+          "noSpace": "W magazynie nie ma dość wolnego miejsca na ten obraz.",
+          "tooLarge": "Plik jest większy, niż pozwala wysyłanie.",
+          "invalid": "Wysyłanie zostało odrzucone. Sprawdź nazwę i plik.",
+          "notFound": "Magazynu nie ma już na hoście.",
+          "unavailable": "Host jest nieosiągalny. Spróbuj ponownie, gdy będzie połączony.",
+          "failed": "Nie udało się wysłać obrazu. Niepełny wolumin został usunięty."
+        }
+      }
+    }
+  },
+  "hosts": {
+    "title": "Hosty",
+    "description": "Hosty libvirt, na których Rebroid uruchamia maszyny wirtualne.",
+    "search": "Szukaj hostów",
+    "gridLabel": "Hosty",
+    "add": "Dodaj hosta",
+    "emptyTitle": "Brak hostów",
+    "emptyDescription": "Dodaj hosta, aby uruchamiać na nim maszyny wirtualne.",
+    "columns": {
+      "name": "Nazwa",
+      "kind": "Rodzaj",
+      "state": "Stan",
+      "libvirt": "Libvirt",
+      "qemu": "QEMU",
+      "kvm": "KVM",
+      "machines": "Maszyny",
+      "cpuUse": "Użycie CPU",
+      "memoryUse": "Użycie pamięci"
+    },
+    "kind": {
+      "local": "Lokalny",
+      "ssh": "SSH",
+      "agent": "Agent"
+    },
+    "kvm": {
+      "yes": "Tak",
+      "no": "Nie"
+    },
+    "console": {
+      "open": "Otwarta",
+      "idle": "Bezczynna",
+      "failure": {
+        "console_forwarding_refused": "Host odrzucił kanał konsoli."
+      }
+    },
+    "open": "Otwórz {name}",
+    "copy": "Kopiuj: {what}",
+    "accessKey": {
+      "intro": "Rebroid korzysta z uwierzytelniania kluczem SSH. Dodaj klucz publiczny do pliku ~{user}/.ssh/authorized_keys na hoście.",
+      "command": "Uruchom na hoście jako {user}",
+      "commandDescription": "Tworzy katalog ~/.ssh z odpowiednimi uprawnieniami i dodaje klucz do authorized_keys, jeśli jeszcze go tam nie ma.",
+      "manual": "Dodaj linię ręcznie",
+      "authorizedKey": "Linia authorized_keys",
+      "authorizedKeyDescription": "Dodaj ją jako jedną linię do ~{user}/.ssh/authorized_keys. Klucz może uruchomić tylko pomocnika libvirt.",
+      "publicKey": "Klucz publiczny",
+      "from": "Ogranicz do adresów",
+      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami lub spacjami. Trafiają do linii jako from=.",
+      "restrict": "Dodatkowo ogranicz to konto (opcjonalnie)",
+      "sshd": "Blok sshd_config",
+      "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",
+      "loadFailed": "Nie udało się wczytać klucza",
+      "pendingTitle": "Nowy klucz czeka",
+      "pending": "Dodaj nowy klucz do pliku authorized_keys. Rebroid nadal używa starego klucza, dopóki nowy nie zadziała. Sprawdza go przy ponownych połączeniach, w odstępach nie dłuższych niż 30 sekund. Do tego czasu możesz pozostawić stary wpis.",
+      "fromInvalid": "Użyj adresów, wzorców hostów lub bloków CIDR, rozdzielonych przecinkami lub spacjami.",
+      "publicKeyDescription": "Sam klucz. Użyj go tam, gdzie narzędzie prosi o klucz publiczny zamiast linii authorized_keys.",
+      "securing": {
+        "title": "Jak zabezpieczone jest połączenie",
+        "intro": "Co robi każdy element tej konfiguracji.",
+        "restrict": {
+          "title": "Ograniczenia klucza",
+          "body": "Opcja restrict wyłącza przekazywanie agenta, X11 i dostęp do PTY. Przekazywanie portów jest włączone osobno, aby umożliwić połączenie z konsolami maszyn."
+        },
+        "command": {
+          "title": "Wymuszone polecenie",
+          "body": "command= pozwala kluczowi uruchomić tylko pomocnika libvirt. Nie otwiera powłoki dla {user}."
+        },
+        "from": {
+          "title": "Adresy źródłowe",
+          "body": "Użyj opcji from=, aby ograniczyć użycie klucza do określonych adresów. Podaj adresy źródłowe widoczne na hoście; Rebroid nie wykrywa ich automatycznie."
+        },
+        "pin": {
+          "title": "Tożsamość hosta",
+          "body": "Rebroid porównuje odcisk klucza SSH hosta z zapisanym odciskiem (z konfiguracji lub pierwszego połączenia). Odrzuca połączenia, jeśli odcisk się zmieni."
+        },
+        "sshd": {
+          "title": "Blok sshd_config",
+          "body": "Ta opcjonalna konfiguracja SSH ogranicza dostęp użytkownika {user}. Wyłącza zdalne przekazywanie portów, X11 i dostęp do PTY, ale zezwala na lokalne przekazywanie portów dla konsol maszyn."
+        },
+        "rekey": {
+          "title": "Wymiana klucza",
+          "body": "Nowy klucz zastąpi stary po pierwszym udanym połączeniu. Następnie usuń stary wpis z authorized_keys. Klucz prywatny pozostaje zaszyfrowany i nie jest wyświetlany."
+        }
+      }
+    },
+    "overview": {
+      "title": "Przegląd",
+      "since": "Od",
+      "hostname": "Nazwa hosta",
+      "libvirt": "Wersja libvirt",
+      "qemu": "Wersja QEMU",
+      "kvm": "KVM",
+      "agentVersion": "Wersja agenta",
+      "agentAddress": "Adres agenta",
+      "machines": "Maszyny",
+      "console": "Kanał konsoli",
+      "consoleFailure": "Ostatni błąd konsoli",
+      "reason": "Powód"
+    },
+    "keyChanged": {
+      "title": "Klucz hosta się zmienił",
+      "description": "Host przedstawia inny klucz niż ten, który przypiął Rebroid.",
+      "missing": "Host nie przedstawił jeszcze klucza.",
+      "accept": "Zaakceptuj nowy klucz",
+      "confirmTitle": "Zaakceptować nowy klucz hosta {name}?",
+      "confirmDescription": "Rebroid będzie od teraz ufać kluczowi {presented} i połączy się ponownie.",
+      "confirmPending": "Akceptowanie",
+      "pinned": "Przypięty",
+      "presented": "Przedstawiony"
+    },
+    "keyUnavailable": {
+      "title": "Nie można otworzyć klucza prywatnego hosta",
+      "description": "Wygeneruj nowy klucz i autoryzuj go na hoście.",
+      "generate": "Wygeneruj nowy klucz",
+      "pending": "Generowanie"
+    },
+    "connection": {
+      "title": "Połączenie",
+      "description": "Nazwa hosta i to, czy Rebroid go używa.",
+      "sshDescription": "Gdzie i jak Rebroid łączy się z hostem.",
+      "localTitle": "Ogólne",
+      "localDescription": "Ten host włącza się i wyłącza w konfiguracji wdrożenia.",
+      "name": "Nazwa",
+      "address": "Adres",
+      "port": "Port",
+      "portInvalid": "Podaj port od 1 do 65535.",
+      "username": "Użytkownik",
+      "enabled": "Włączony",
+      "enabledDescription": "Agent wyłączonego hosta nie jest wpuszczany.",
+      "sshEnabledDescription": "Z wyłączonym hostem Rebroid się nie łączy.",
+      "save": "Zapisz",
+      "saving": "Zapisywanie",
+      "usernameDescription": "Użytkownik SSH, jako który loguje się Rebroid.",
+      "applies": "Zadziała przy następnym połączeniu"
+    },
+    "accessKeySection": {
+      "title": "Klucz dostępu",
+      "rekey": "Wygeneruj ponownie",
+      "rekeyTitle": "Wygenerować nowy klucz hosta {name}?",
+      "rekeyPending": "Generowanie",
+      "summaryWaiting": "Host nie połączył się jeszcze tym kluczem. Pokaż kroki dodania go do pliku authorized_keys użytkownika {user}.",
+      "summaryAuthorized": "Host połączył się swoim kluczem. Rebroid nie pokazuje go ponownie. Wygenerowanie ponowne tworzy nowy.",
+      "summaryRekeyed": "Nowy klucz jest widoczny poniżej, dopóki nie opuścisz tej strony.",
+      "show": "Pokaż konfigurację",
+      "hide": "Ukryj",
+      "rekeyedTitle": "Widoczny tylko na tej stronie",
+      "rekeyedDescription": "Skopiuj nowy klucz przed opuszczeniem strony. Nie będzie można go ponownie wyświetlić.",
+      "rekeyDescription": "Wygeneruj nowy klucz, który będzie można skopiować do czasu opuszczenia strony. Stary klucz pozostanie aktywny do pierwszego udanego połączenia przy użyciu nowego.",
+      "rekeyDescriptionAuthorized": "Wygeneruj nowy klucz i skopiuj go przed opuszczeniem strony. Nie będzie ponownie wyświetlany. Stary klucz pozostanie aktywny, dopóki nowy nie zadziała."
+    },
+    "agent": {
+      "title": "Agent",
+      "description": "Agent łączy się z Rebroid z hosta.",
+      "command": "Uruchom to na hoście",
+      "commandDescription": "Działa raz, do <time></time>.",
+      "composeDescription": "Zapisz jako compose.yaml i uruchom docker compose up -d.",
+      "format": "Format",
+      "removeFirst": "Najpierw usuń agenta, który działa na hoście: <command></command>",
+      "expired": "Polecenie wygasło.",
+      "waiting": "Oczekiwanie na połączenie agenta. Widok odświeża się sam.",
+      "connected": "Host {hostname} jest połączony z adresu {address}.",
+      "duplicate": "Odrzucono innego agenta z tożsamością tego hosta. Ostatnia próba: <time></time>, z adresu {address}.",
+      "refused": {
+        "incompatible": "Odrzucono agenta z adresu {address}. Jego wersja nie działa z tą wersją Rebroid.",
+        "not-ready": "Agent z adresu {address} połączył się, ale nie ma dostępu do libvirt.",
+        "other-host": "Odrzucono agenta z adresu {address}. Działa na innej maszynie niż ten host SSH."
+      },
+      "renew": "Nowe polecenie rejestracji",
+      "renewTitle": "Utworzyć nowe polecenie dla hosta {name}?",
+      "renewDescription": "Obecny agent pozostanie aktywny do czasu uruchomienia nowego polecenia rejestracji na hoście.",
+      "renewPending": "Tworzenie",
+      "renewFailed": "Nie udało się utworzyć polecenia"
+    },
+    "ssh": {
+      "title": "Ten host używa SSH",
+      "description": "Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta.",
+      "switch": "Przełącz na agenta",
+      "dialogTitle": "Przełącz hosta {name} na agenta",
+      "dialogDescription": "Połączenie SSH pozostanie aktywne do czasu połączenia agenta. Właściciele maszyn, tagi i notatki pozostaną bez zmian.",
+      "create": "Utwórz polecenie"
+    },
+    "resources": {
+      "title": "Zasoby na żywo",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}} · szczyt {peak}",
+      "memory": "Pamięć",
+      "memoryDetail": "szczyt {peak} · łącznie {total}",
+      "failed": "Nie udało się odczytać zasobów hosta na żywo.",
+      "sampling": "Historia wykresów nie jest zapisywana."
+    },
+    "localSocket": "Gniazdo lokalne",
+    "remove": {
+      "title": "Usuń hosta",
+      "description": "Usuwa hosta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
+      "action": "Usuń hosta",
+      "confirmTitle": "Usunąć hosta {name}?",
+      "confirm": "Usuń",
+      "pending": "Usuwanie",
+      "section": "Strefa zagrożenia",
+      "dialogDescription": "Usunięcie hosta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji.",
+      "impact": {
+        "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
+        "none": "Nie znaleziono maszyn na tym hoście.",
+        "unknown": "Maszyn tego hosta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać."
+      }
+    },
+    "toasts": {
+      "saved": "Zapisano hosta",
+      "accepted": "Zaakceptowano klucz hosta",
+      "rekeyed": "Wygenerowano nowy klucz",
+      "removed": "Usunięto hosta",
+      "saveFailed": "Nie udało się zapisać hosta"
+    },
+    "addDialog": {
+      "title": "Dodaj hosta",
+      "description": "Dodaj hosta libvirt, aby uruchamiać na nim maszyny wirtualne.",
+      "stepsLabel": "Kroki dodawania hosta",
+      "stepOf": "Krok {current} z {total}: {name}",
+      "steps": {
+        "details": "Dane",
+        "authorize": "Autoryzacja",
+        "connect": "Połączenie",
+        "agent": "Agent"
+      },
+      "connection": "Połączenie",
+      "agentDescription": "Kontener na hoście łączy się z Rebroid.",
+      "sshDescription": "Wolniej, a część funkcji wymaga agenta.",
+      "notRecommended": "Niezalecane",
+      "commandPreview": "Dodanie hosta uzupełnia token.",
+      "name": "Nazwa",
+      "address": "Adres Rebroid",
+      "port": "Port",
+      "portInvalid": "Podaj port od 1 do 65535.",
+      "username": "Użytkownik",
+      "advanced": "Zaawansowane",
+      "fingerprint": "Oczekiwany odcisk klucza hosta",
+      "fingerprintDescription": "Opcjonalnie. Rebroid odrzuca hosta, który przedstawi inny klucz. Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
+      "addressDescription": "Agent łączy się z tym adresem, takim samym jak w przeglądarce. Może on prowadzić przez reverse proxy.",
+      "docker": "Docker",
+      "dockerDescription": "Rebroid pokazuje też kontenery, obrazy, sieci i woluminy tego hosta oraz nimi steruje.",
+      "sshAddress": "Adres",
+      "submit": "Dodaj hosta",
+      "submitAndCopy": "Dodaj hosta i skopiuj",
+      "toastCopied": "Skopiowano do schowka.",
+      "pending": "Dodawanie",
+      "authorizeTitle": "Autoryzuj Rebroid na hoście {name}",
+      "authorizeDescription": "Dodaj klucz SSH Rebroida na hoście, aby zezwolić na połączenie.",
+      "keyAdded": "Klucz został dodany",
+      "agentTitle": "Uruchom agenta na hoście {name}",
+      "finishLater": "Zamknij",
+      "back": "Wstecz",
+      "connectTitle": "Połącz z hostem {name}",
+      "connectDescription": "Rebroid połączy się, gdy tylko klucz zostanie zaakceptowany. Widok odświeża się sam.",
+      "connected": "Połączono",
+      "connectedDescription": "Host {name} jest połączony.",
+      "done": "Gotowe",
+      "toastCreated": "Dodano hosta {name}"
+    },
+    "connect": {
+      "checklist": "Postęp łączenia",
+      "stage": {
+        "reach": "Dotarcie do hosta przez SSH",
+        "hostKey": "Sprawdzenie klucza hosta",
+        "signIn": "Logowanie kluczem Rebroid",
+        "libvirt": "Otwarcie połączenia z libvirt"
+      },
+      "stageStatus": {
+        "done": "gotowe",
+        "active": "w toku",
+        "pending": "oczekuje",
+        "failed": "niepowodzenie"
+      },
+      "failure": {
+        "connection-refused": "Nic nie przyjęło połączenia na {address}:{port}. Rebroid nie dotarł tam do usługi SSH.",
+        "connect-timeout": "{address}:{port} nie odpowiedział w ciągu 10 sekund.",
+        "connection-lost": "Host zamknął połączenie. Dzieje się tak też, gdy brakuje libvirt lub virt-ssh-helper dla {user}.",
+        "authentication-failed": "Host nie zaakceptował klucza Rebroid dla {user}. Klucza nie ma jeszcze w authorized_keys tego użytkownika albo linia jest tam nieprawidłowa.",
+        "key_unavailable": "Rebroid nie może otworzyć swojego klucza prywatnego dla tego hosta.",
+        "host-key-changed": "Host przedstawia inny klucz niż ten przypięty przez Rebroid, więc Rebroid się nie loguje.",
+        "version-unsupported": "libvirt lub QEMU na hoście jest starszy, niż obsługuje Rebroid.",
+        "protocol-error": "Usługa libvirt na hoście wysłała odpowiedź, której Rebroid nie rozumie.",
+        "unknown": "Rebroid nie dotarł do hosta."
+      },
+      "next": {
+        "connected": "Połączono. Nic więcej do zrobienia.",
+        "connecting": "Rebroid łączy się teraz.",
+        "authorize": "Dodaj klucz Rebroid do hosta, a potem wybierz Spróbuj teraz albo poczekaj.",
+        "retrying": "Rebroid próbuje dalej; wybierz Spróbuj teraz, aby połączyć od razu.",
+        "hostKeyChanged": "Rebroid nie połączy się, dopóki nowy klucz hosta nie zostanie zaakceptowany.",
+        "keyUnavailable": "Wygeneruj nowy klucz, a potem autoryzuj go na hoście.",
+        "disabled": "Host jest wyłączony, więc Rebroid się nie łączy. Włącz go w sekcji Połączenie."
+      },
+      "autoRetry": "Rebroid ponawia próby też sam, co kilka sekund i nie rzadziej niż co 30 sekund, a ten widok odświeża się sam.",
+      "tryNow": "Spróbuj teraz",
+      "trying": "Łączenie",
+      "tryNowFailed": "Nie udało się spróbować połączenia"
+    },
+    "filters": {
+      "title": "Filtruj hosty",
+      "kind": "Typ",
+      "state": "Stan",
+      "anyKind": "Dowolny typ",
+      "anyState": "Dowolny stan"
+    },
+    "actions": {
+      "enable": "Włącz",
+      "disable": "Wyłącz",
+      "reconnect": "Połącz ponownie",
+      "tryNow": "Spróbuj teraz",
+      "enableRow": "Włącz {name}",
+      "disableRow": "Wyłącz {name}",
+      "reconnectRow": "Połącz ponownie z {name}",
+      "tryNowRow": "Spróbuj teraz z {name}",
+      "enableSelected": "Włącz zaznaczone ({count, number})",
+      "disableSelected": "Wyłącz zaznaczone ({count, number})",
+      "reconnectSelected": "Połącz ponownie zaznaczone ({count, number})",
+      "blocked": {
+        "local": "Hosta lokalnego określa konfiguracja wdrożenia.",
+        "alreadyEnabled": "Host jest już włączony.",
+        "alreadyDisabled": "Host jest już wyłączony.",
+        "disabled": "Najpierw włącz hosta."
+      }
+    },
+    "bulk": {
+      "enable": {
+        "done": "Włączono hosty",
+        "failed": "Nie udało się włączyć hostów"
+      },
+      "disable": {
+        "done": "Wyłączono hosty",
+        "failed": "Nie udało się wyłączyć hostów"
+      },
+      "reconnect": {
+        "done": "Wykonano próbę połączenia",
+        "failed": "Nie udało się połączyć z hostami"
+      }
+    },
+    "disableConfirm": {
+      "title": "Wyłączyć {name}?",
+      "titleMany": "Wyłączyć hosty ({count, number})?",
+      "description": "Rebroid zamyka połączenie z hostem i przestaje wyświetlać jego maszyny, dopóki go nie włączysz. Maszyny już uruchomione na hoście nadal działają.",
+      "descriptionMany": "Rebroid zamyka połączenia z tymi hostami i przestaje wyświetlać ich maszyny, dopóki ich nie włączysz. Maszyny już uruchomione na nich nadal działają.",
+      "confirm": "Wyłącz",
+      "pending": "Wyłączanie…",
+      "listLabel": "Hosty do wyłączenia"
+    },
+    "inventory": {
+      "title": "Na tym hoście",
+      "openList": "Otwórz listę",
+      "unavailable": "Nie udało się odczytać.",
+      "ofTotal": "{count} z {total}",
+      "sizeOf": "{used} z {total}",
+      "machines": {
+        "title": "Maszyny",
+        "runningVcpus": "vCPU uruchomionych",
+        "runningMemory": "Pamięć uruchomionych",
+        "state": {
+          "running": "Uruchomione: {count}",
+          "paused": "Wstrzymane: {count}",
+          "off": "Wyłączone: {count}",
+          "crashed": "Awaria: {count}",
+          "other": "Nieznany stan: {count}"
+        }
+      },
+      "networks": {
+        "title": "Sieci",
+        "active": "Działające: {count}",
+        "inactive": "Zatrzymane: {count}",
+        "autostart": "Autostart",
+        "forward": "Tryby przekazywania"
+      },
+      "pools": {
+        "title": "Magazyny",
+        "allocated": "Przydzielone",
+        "free": "Wolne",
+        "state": {
+          "running": "Działające: {count}",
+          "degraded": "Zdegradowane: {count}",
+          "inactive": "Zatrzymane: {count}"
+        }
+      },
+      "attention": {
+        "title": "Wymaga uwagi",
+        "resource": "Zasób",
+        "kind": "Rodzaj",
+        "problem": "Problem",
+        "more": "{count, plural, one {# kolejny problem jest} few {# kolejne problemy są} many {# kolejnych problemów jest} other {# kolejnego problemu jest}} na listach powyżej.",
+        "kinds": {
+          "machine": "Maszyna",
+          "network": "Sieć",
+          "pool": "Magazyn"
+        },
+        "problems": {
+          "crashed": "Awaria",
+          "warning": "Nie udało się odczytać części szczegółów",
+          "degraded": "Zdegradowany",
+          "inaccessible": "Niedostępny",
+          "inactiveAutostart": "Nie działa mimo włączonego autostartu"
+        }
+      }
+    },
+    "views": {
+      "overview": "Przegląd",
+      "settings": "Ustawienia"
+    },
+    "sections": "Sekcje hosta",
+    "problem": {
+      "unreachable": "Rebroid nie może połączyć się z {name}",
+      "connecting": "Łączenie z {name}",
+      "since": "W tym stanie od",
+      "not-enrolled": "{name} oczekuje na agenta",
+      "unsupported": "{name} nie jest obsługiwany",
+      "disabled": "Host {name} jest wyłączony"
+    },
+    "off": {
+      "description": "Rebroid nie łączy się z tym hostem i nie wyświetla jego maszyn. Maszyny już uruchomione na nim nadal działają.",
+      "enabling": "Włączanie…",
+      "enableFailed": "Nie udało się włączyć hosta"
+    }
+  },
+  "console": {
+    "label": "Konsola maszyny wirtualnej",
+    "toolbar": {
+      "viewOnly": "Tylko podgląd",
+      "sendKeys": "Wyślij klawisze",
+      "clipboard": "Schowek",
+      "keyboard": "Klawiatura",
+      "fullscreen": "Pełny ekran",
+      "exitFullscreen": "Wyjdź z pełnego ekranu",
+      "openFullPage": "Otwórz na całej stronie",
+      "pin": "Pokaż w miniodtwarzaczu",
+      "disconnect": "Rozłącz",
+      "more": "Więcej opcji",
+      "streaming": "Obraz i połączenie",
+      "floating": "Sterowanie konsolą na pełnym ekranie",
+      "controls": "Sterowanie",
+      "moveControls": "Przesuń sterowanie",
+      "showControls": "Pokaż sterowanie",
+      "hideControls": "Ukryj sterowanie",
+      "tools": "Sterowanie ekranem",
+      "backToTools": "Wróć do sterowania",
+      "closePanel": "Zamknij"
+    },
+    "streaming": {
+      "preset": "Jakość",
+      "presets": {
+        "low-latency": "Niskie opóźnienie",
+        "balanced": "Zrównoważone",
+        "bandwidth-saver": "Oszczędzanie łącza"
+      },
+      "description": {
+        "low-latency": "Tyle odświeżeń, ile rysuje maszyna, z lekką kompresją.",
+        "balanced": "Do 20 odświeżeń na sekundę, z większą kompresją.",
+        "bandwidth-saver": "Do 8 odświeżeń na sekundę, z silną kompresją. Dla wolnych łączy."
+      },
+      "connection": "Połączenie",
+      "updates": "Odświeżanie",
+      "updatesUnit": "/s",
+      "received": "Odbieranie",
+      "receivedUnit": "Mbit/s"
+    },
+    "scaling": {
+      "label": "Rozmiar na ekranie",
+      "fit": "Dopasuj",
+      "native": "1:1",
+      "resize": "Zmień rozmiar gościa",
+      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy przepływ pracy używa konsoli lub bez kontroli.",
+      "description": {
+        "fit": "Cały ekran, dopasowany do dostępnego miejsca.",
+        "native": "Każdy piksel bez zmian, z paskami przewijania.",
+        "resize": "Gość zmienia rozdzielczość do dostępnego miejsca."
+      }
+    },
+    "keys": {
+      "panel": "Klawisze dla maszyny",
+      "shortcuts": "Skróty",
+      "keyboard": "Dowolne klawisze",
+      "hint": "Wybierz modyfikatory, a potem naciśnij klawisz tutaj lub na swojej klawiaturze.",
+      "nextKey": "naciśnij klawisz",
+      "modifier": {
+        "ctrl": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+        "super": "Super"
+      },
+      "arrow": {
+        "up": "Strzałka w górę",
+        "down": "Strzałka w dół",
+        "left": "Strzałka w lewo",
+        "right": "Strzałka w prawo"
+      },
+      "keyBar": "Klawisze dla maszyny"
+    },
+    "clipboard": {
+      "sync": "Synchronizuj schowki",
+      "syncOn": "Kopiuj po jednej stronie i wklejaj po drugiej zwykłymi skrótami.",
+      "syncOff": "Tekst przechodzi tylko wtedy, gdy go tu wyślesz lub skopiujesz.",
+      "sendLabel": "Tekst do wysłania do gościa",
+      "send": "Wyślij do gościa",
+      "needsControl": "Wysyłanie wymaga kontroli klawiatury i wskaźnika.",
+      "receivedLabel": "Ostatni tekst otrzymany od gościa",
+      "receivedNone": "Nic jeszcze nie otrzymano.",
+      "block": {
+        "permission": "To konto nie może używać schowka maszyn wirtualnych.",
+        "agent-disconnected": "W gościu nie jest połączony żaden agent schowka.",
+        "no-channel": "Ta maszyna wirtualna nie ma kanału schowka.",
+        "spice-agent-channel": "Ta maszyna wirtualna używa agenta SPICE do schowka.",
+        "host-too-old": "Libvirt hosta jest starszy niż 8.4, więc schowek jest niedostępny.",
+        "copypaste-off": "Schowek jest wyłączony w kanale agenta tej maszyny. Konfiguracja konsoli go włącza.",
+        "unavailable": "Schowek jest niedostępny dla tej maszyny wirtualnej."
+      }
+    },
+    "relativePointer": "Ta maszyna wirtualna odczytuje tylko względne ruchy wskaźnika, więc jej wskaźnik może się rozejść ze wskaźnikiem w przeglądarce.",
+    "untyped": "Nie wpisano, bo układ klawiatury nie ma klawisza dla: {characters}",
+    "automation": {
+      "active": "Przepływ pracy używa tej maszyny wirtualnej.",
+      "blocked": "Przepływ pracy używa tej maszyny wirtualnej. Klawiatura i wskaźnik są wstrzymane do końca jego uruchomienia.",
+      "mini": "Sterowanie wstrzymane przez przepływ pracy",
+      "viewRuns": "Zobacz uruchomienia",
+      "stop": "Zatrzymaj przepływ pracy",
+      "stopFailed": "Nie zatrzymano przepływu pracy"
+    },
+    "state": {
+      "stopped": {
+        "title": "Maszyna wirtualna jest zatrzymana."
+      },
+      "setup-required": {
+        "title": "Konsola wymaga konfiguracji."
+      },
+      "restart-required": {
+        "title": "Konfiguracja konsoli zadziała po wyłączeniu i uruchomieniu maszyny."
+      },
+      "unreachable": {
+        "title": "Gniazdo konsoli jest poza zamontowanymi katalogami."
+      },
+      "forwarding-refused": {
+        "title": "Host odmówił kanału konsoli."
+      },
+      "session-limit": {
+        "title": "Zbyt wiele otwartych konsol."
+      },
+      "starting": {
+        "title": "Uruchamianie maszyny wirtualnej"
+      },
+      "waiting": {
+        "title": "Oczekiwanie na pierwszy obraz"
+      },
+      "connecting": {
+        "title": "Łączenie z konsolą"
+      },
+      "reconnecting": {
+        "title": "Ponowne łączenie z konsolą"
+      },
+      "failed": {
+        "title": "Nie udało się otworzyć konsoli."
+      },
+      "disconnected": {
+        "title": "Konsola jest rozłączona."
+      }
+    },
+    "setupReason": {
+      "no-vnc": "Maszyna nie ma grafiki VNC.",
+      "tcp-listen": "Serwer VNC nasłuchuje na TCP.",
+      "not-shared": "Ekran VNC nie jest ustawiony na współdzielenie przez kilku widzów.",
+      "outside-mounts": "Gniazdo VNC jest poza zamontowanymi katalogami."
+    },
+    "pinned": {
+      "title": "Konsola jest w miniodtwarzaczu",
+      "action": "Pokaż tutaj"
+    },
+    "closed": {
+      "machine_stopped": "Maszyna wirtualna się zatrzymała.",
+      "idle": "Konsola zamknęła się po bezczynności.",
+      "expired": "Sesja konsoli osiągnęła limit czasu.",
+      "closed": "Konsola została zamknięta.",
+      "revoked": "Dostęp do tej konsoli został cofnięty.",
+      "denied": "Rebroid odrzucił to połączenie z konsolą.",
+      "upstream_failed": "Nie udało się połączyć z konsolą maszyny wirtualnej.",
+      "console_auth_unsupported": "Konsola maszyny wirtualnej używa uwierzytelniania, którego Rebroid nie obsługuje.",
+      "protocol_error": "Połączenie z konsolą zakończyło się błędem protokołu.",
+      "limit": "Otwartych jest zbyt wiele konsol.",
+      "slow_client": "Konsola zamknęła się, bo przeglądarka nie nadążała za ekranem.",
+      "unverified": "Rebroid nie mógł sprawdzić dostępu do tej konsoli.",
+      "lost": "Połączenie z konsolą zostało utracone.",
+      "workflow": "Połączenie zamknęło się, bo przepływ pracy używa tej maszyny wirtualnej.",
+      "sign_in_refused": "Gość nie przyjął nazwy użytkownika lub hasła.",
+      "sign_in_not_allowed": "Gość nie pozwala temu kontu używać pulpitu zdalnego.",
+      "guest_ended": "Gość zakończył sesję.",
+      "identity_changed": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał.",
+      "remote_target_not_allowed": "Rebroid nie łączy się z tym adresem.",
+      "remote_target_unreachable": "Pod tym adresem nic nie odpowiedziało."
+    },
+    "remote": {
+      "choose": "Ekran",
+      "chooseFrom": "Ekran: {name}. Wybierz inny",
+      "console": "Konsola",
+      "rdp": "RDP",
+      "openConsole": "Otwórz konsolę",
+      "clipboardFailed": "Nie wysłano schowka",
+      "toolbar": {
+        "ctrlAltDel": "Ctrl+Alt+Del",
+        "windowsKey": "Klawisz Windows",
+        "sendClipboard": "Wyślij schowek do gościa",
+        "sound": "Dźwięk",
+        "scaling": "Skalowanie",
+        "leave": "przenosi klawiaturę do tych przycisków",
+        "keyboard": "Klawiatura",
+        "clipboard": "Schowek",
+        "text": "Tekst",
+        "textOnClick": "Ta przeglądarka wysyła schowek tylko na żądanie.",
+        "textFollows": "Tekst skopiowany tutaj lub na komputerze trafia do obu schowków."
+      },
+      "signIn": {
+        "ask": "Rebroid pyta podczas łączenia. Możesz zapisać logowanie wtedy lub w ustawieniach konta.",
+        "saved": "Używane podczas łączenia. Rebroid zapyta ponownie, jeśli komputer je odrzuci.",
+        "failed": "Nie zmieniono logowania"
+      },
+      "workflow": {
+        "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
+        "open": "Połącz",
+        "title": "Połączyć się w trakcie przepływu pracy?",
+        "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez RDP blokuje ten ekran, co może przerwać przepływ pracy.",
+        "sharedDescription": "Przepływ pracy używa tej maszyny wirtualnej. Zmiany wprowadzone przez to połączenie mogą przerwać przepływ pracy.",
+        "connect": "Połącz"
+      },
+      "address": {
+        "missing": "Adres gościa jest nieznany.",
+        "missingDetail": "Host nie podaje adresu IP tej maszyny wirtualnej.",
+        "open": "Wpisz adres",
+        "title": "Adres gościa",
+        "description": "RDP łączy się z tym adresem IP zamiast z adresami, które znajduje host.",
+        "label": "Adres IP",
+        "useFound": "Użyj adresu znalezionego przez host",
+        "save": "Zapisz",
+        "stored": "{address}, wpisany przez administratora.",
+        "found": "{address}, znaleziony przez host.",
+        "none": "Host nie podaje adresu.",
+        "change": "Zmień"
+      },
+      "sectionDescription": "Jak Rebroid łączy się z serwerem RDP tej maszyny wirtualnej."
+    },
+    "connections": {
+      "title": "Połączenia",
+      "description": "Więcej sposobów korzystania z gościa. Są kartami nad ekranem, obok konsoli.",
+      "add": "Dodaj",
+      "edit": "Edytuj",
+      "editNamed": "Edytuj {name}",
+      "delete": "Usuń",
+      "deleting": "Usuwanie…",
+      "deleteTitle": "Usunąć {name}?",
+      "deleteDescription": "Otwarte ekrany tego połączenia zamkną się. Maszyna wirtualna się nie zmieni.",
+      "foundAddress": "Znaleziony przez host",
+      "readFailed": "Nie udało się odczytać połączeń",
+      "emptyTitle": "Brak połączeń",
+      "emptyDescription": "Dodaj połączenie, aby korzystać z gościa przez SSH, VNC lub RDP.",
+      "columns": {
+        "name": "Nazwa",
+        "protocol": "Protokół",
+        "address": "Adres",
+        "port": "Port"
+      },
+      "form": {
+        "addTitle": "Dodawanie połączenia",
+        "addDescription": "Pokazuje gościa przez SSH, VNC lub RDP, obok jego własnej konsoli. Może go używać każdy, kto może sterować konsolą i korzystać z jej schowka, logując się własnym kontem.",
+        "editTitle": "Edycja połączenia",
+        "editDescription": "Inny protokół, adres lub port zamyka otwarte ekrany i usuwa zapamiętany certyfikat lub klucz hosta.",
+        "protocol": "Protokół",
+        "port": "Port",
+        "portInvalid": "Wpisz port od 1 do 65535.",
+        "address": "Adres",
+        "addressOptional": "Adres (opcjonalny)",
+        "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
+        "addressFound": "Puste pole oznacza adres znaleziony przez host.",
+        "addressAgentOutdated": "Agent tego hosta jest w starszej wersji, która nie łączy się ze znalezionym adresem, więc adres jest wymagany.",
+        "addressSshHost": "Na hoście przez SSH adres jest zawsze wymagany.",
+        "addressNotFound": "Rebroid nie może połączyć się z adresem, który znajduje ten host.",
+        "addressNoRelay": "Nie można go wpisać, bo usługa stream-relay jest niedostępna.",
+        "addressNoPermission": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych.",
+        "name": "Nazwa",
+        "nameTooShort": "Wpisz co najmniej {min} znaki.",
+        "ownRdp": "Karta nad ekranem oferuje już RDP na porcie 3389 pod adresem znalezionym przez host.",
+        "addFailed": "Nie dodano połączenia",
+        "changeFailed": "Nie zapisano połączenia",
+        "save": "Zapisz",
+        "saving": "Zapisywanie…"
+      }
+    },
+    "actions": {
+      "start": "Uruchom",
+      "setUp": "Skonfiguruj konsolę",
+      "host": "Otwórz host",
+      "retry": "Spróbuj ponownie",
+      "reconnect": "Połącz ponownie",
+      "reconnectNow": "Połącz teraz",
+      "connect": "Połącz",
+      "showScreen": "Pokaż ekran",
+      "cancel": "Anuluj"
+    },
+    "page": {
+      "title": "Konsola {name}"
+    }
+  },
+  "machine": {
+    "header": {
+      "host": "Host {name}"
+    },
+    "layout": {
+      "sections": "Sekcje maszyny",
+      "console": "Konsola",
+      "openConsole": "Otwórz konsolę",
+      "backTo": "Wróć do sekcji: {view}",
+      "machine": "Maszyna"
+    },
+    "views": {
+      "overview": "Przegląd",
+      "files": "Pliki",
+      "console": "Konsola",
+      "xml": "XML",
+      "hardware": "Sprzęt",
+      "activity": "Aktywność",
+      "recovery": "Odzyskiwanie",
+      "health": "Kondycja",
+      "snapshots": "Migawki",
+      "workflows": "Przepływy pracy"
+    },
+    "recovery": {
+      "definition": "Definicja domeny",
+      "definitionHint": "Zapisz kopię konfiguracji maszyny na potrzeby odzyskiwania.",
+      "export": "Eksportuj konfigurację",
+      "exportHint": "Zawiera definicję maszyny bez zawartości dysków gościa.",
+      "download": "Pobierz XML",
+      "unavailable": "Konfiguracja niedostępna",
+      "snapshots": {
+        "title": "Migawki",
+        "description": "Punkty przywracania maszyny obejmują jej dyski oraz pamięć, jeśli działała w chwili tworzenia migawki.",
+        "empty": "Brak migawek. Utwórz migawkę przed zmianami, które możesz chcieć cofnąć.",
+        "unavailable": "Nie udało się odczytać migawek",
+        "current": "Bieżąca",
+        "createdUnknown": "Czas nieznany",
+        "disks": "Dyski: {disks}",
+        "branchedFrom": "Utworzona po powrocie do {name}",
+        "kinds": {
+          "live": "Działająca, z pamięcią",
+          "off": "Wyłączona",
+          "disks": "Tylko dyski"
+        },
+        "create": {
+          "action": "Utwórz migawkę",
+          "title": "Utwórz migawkę",
+          "descriptionRunning": "Migawka obejmie pamięć, ponieważ maszyna jest uruchomiona. Maszyna zostanie wstrzymana na czas zapisu migawki.",
+          "descriptionOff": "Maszyna jest wyłączona. Migawka obejmie tylko jej dyski.",
+          "name": "Nazwa",
+          "nameDescription": "Litery, cyfry, kropki, myślniki i podkreślenia.",
+          "description": "Opis",
+          "descriptionPlaceholder": "Jaki jest stan maszyny w tym momencie",
+          "requirements": "Migawki wymagają dysków qcow2. Niektóre hosty nie obsługują również migawek maszyn z UEFI.",
+          "submit": "Utwórz migawkę",
+          "pending": "Tworzenie migawki…",
+          "failed": "Nie udało się utworzyć migawki.",
+          "created": "Utworzono migawkę {name}",
+          "problems": {
+            "required": "Wpisz nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+            "taken": "Ta maszyna ma już migawkę o tej nazwie."
+          }
+        },
+        "revert": {
+          "action": "Przywróć migawkę",
+          "title": "Przywrócić {name}?",
+          "description": {
+            "live": "Maszyna wróci do tego punktu i będzie z niego działać. Zmiany na dyskach i w pamięci od tego czasu zostaną utracone.",
+            "off": "Maszyna zostanie wyłączona, a jej dyski wrócą do tego punktu. Dane zapisane od tego czasu zostaną utracone.",
+            "disks": "Dyski maszyny wrócą do tego punktu. Dane zapisane od tego czasu zostaną utracone."
+          },
+          "confirm": "Przywróć",
+          "pending": "Przywracanie…",
+          "done": "Przywrócono {name}"
+        },
+        "delete": {
+          "action": "Usuń migawkę",
+          "title": "Usunąć {name}?",
+          "description": "Migawka zostanie usunięta z obrazów dysków. Migawki utworzone po niej zostaną zachowane.",
+          "descriptionCurrent": "To bieżąca migawka. Jej usunięcie nie zmieni stanu maszyny, ale usunie ten punkt przywracania. Późniejsze migawki pozostaną.",
+          "confirm": "Usuń",
+          "pending": "Usuwanie…",
+          "done": "Usunięto migawkę {name}"
+        }
+      }
+    },
+    "noConsole": {
+      "title": "Brak dostępu do konsoli",
+      "description": "Twoje konto nie może otwierać konsoli tej maszyny."
+    },
+    "consoleClosed": {
+      "title": "Konsola zamknięta",
+      "description": "Ta maszyna należy do kogoś innego albo nie ma właściciela. Otwarcie konsoli rozpoczyna sesję, która jest zapisywana w aktywności maszyny."
+    },
+    "shutdownStuck": {
+      "title": "Zamykanie nie zostało ukończone",
+      "description": "System gościa nie zatrzymał się w ciągu dwóch minut. Maszyna nadal działa."
+    },
+    "loadFailureTitle": "Nie udało się wczytać maszyny",
+    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+    "backToMachines": "Wróć do maszyn",
+    "overview": {
+      "resources": "Zasoby",
+      "disks": "Dyski",
+      "networkInterfaces": "Interfejsy sieciowe",
+      "technicalDetails": "Szczegóły techniczne",
+      "technicalHint": "Tożsamość maszyny i konfiguracja platformy",
+      "title": "Przegląd",
+      "edit": "Edytuj",
+      "changeOwner": "Zmień właściciela",
+      "unowned": "Bez właściciela",
+      "adopt": "Przejmij"
+    },
+    "details": {
+      "title": "Edytuj maszynę",
+      "description": "Nazwa, ikona, kolor, tagi i notatka są zapisywane w Rebroid. Definicja libvirt maszyny nie zmienia się.",
+      "name": "Nazwa",
+      "nameDescription": "Zostaw puste, aby pokazać nazwę libvirt, {name}.",
+      "nameTooLong": "Nazwa może mieć najwyżej {max} znaków.",
+      "icon": "Ikona",
+      "tags": "Tagi",
+      "tagsDescription": "Do {count} tagów, każdy do {length} znaków. Naciśnij Enter lub przecinek, aby dodać tag.",
+      "tagsPlaceholder": "Dodaj tag",
+      "tagsMore": "Dodaj kolejny",
+      "removeTag": "Usuń tag {tag}",
+      "tagProblem": {
+        "tooLong": "Tag może mieć najwyżej 32 znaki.",
+        "tooMany": "Maszyna może mieć najwyżej 20 tagów."
+      },
+      "note": "Notatka",
+      "noteTooLong": "Notatka może mieć najwyżej {max} znaków.",
+      "noteCount": "{count} z {max}",
+      "submit": "Zapisz",
+      "pending": "Zapisywanie",
+      "failed": "Nie zapisano szczegółów"
+    },
+    "console": {
+      "setupSaved": "Zapisano konfigurację konsoli",
+      "setupAppliesAtNextStart": "Zadziała po wyłączeniu i uruchomieniu maszyny.",
+      "settingUp": "Konfigurowanie",
+      "keyboardLayoutTitle": "Klawiatura",
+      "keyboardLayoutDescription": "Układ, którego konsola używa do wpisywania w systemie gościa.",
+      "keyboardLayout": "Układ klawiatury",
+      "keyboardLayoutHint": "Dotyczy klawiszy wpisywanych w konsoli.",
+      "layouts": {
+        "us": "angielski (USA)",
+        "gb": "angielski (Wielka Brytania)",
+        "de": "niemiecki",
+        "fr": "francuski",
+        "es": "hiszpański",
+        "it": "włoski",
+        "pl": "polski",
+        "se": "szwedzki",
+        "ch-de": "szwajcarski niemiecki"
+      }
+    },
+    "devices": {
+      "loadFailed": "Nie udało się wczytać definicji",
+      "transient": {
+        "title": "Tej maszyny nie można edytować",
+        "description": "Jest przejściowa i nie ma zapisanej definicji."
+      },
+      "list": {
+        "resources": "Procesor i pamięć",
+        "add": "Dodaj urządzenie",
+        "modified": "Zmienione",
+        "removed": "Usunięte",
+        "undo": "Cofnij",
+        "invalid": "Wymaga uwagi",
+        "newDevice": "Nowe urządzenie",
+        "added": "Nowe",
+        "copy": "Kopiuj {name}",
+        "open": "Otwórz {name}",
+        "openAction": "Otwórz",
+        "pending": "Zastosowane przy następnym uruchomieniu",
+        "unsupported": "Nieobsługiwane przez ten host"
+      },
+      "kinds": {
+        "disk": "Dysk",
+        "interface": "Interfejs sieciowy",
+        "graphics": "Grafika",
+        "controller": "Kontroler",
+        "filesystem": "Współdzielony system plików",
+        "input": "Urządzenie wejściowe",
+        "sound": "Karta dźwiękowa",
+        "serial": "Port szeregowy",
+        "parallel": "Port równoległy",
+        "console": "Konsola",
+        "channel": "Kanał",
+        "hostdev": "Urządzenie hosta",
+        "video": "Karta graficzna",
+        "watchdog": "Watchdog",
+        "smartcard": "Karta inteligentna",
+        "redirdev": "Przekierowanie USB",
+        "tpm": "Moduł TPM",
+        "rng": "Generator liczb losowych",
+        "panic": "Powiadomienia o awarii",
+        "vsock": "VirtIO VSOCK",
+        "audio": "System dźwięku",
+        "hub": "Koncentrator USB",
+        "redirfilter": "Filtr przekierowania USB",
+        "shmem": "Pamięć współdzielona",
+        "memory": "Moduł pamięci",
+        "crypto": "VirtIO crypto",
+        "memballoon": "Balon pamięci",
+        "nvram": "Urządzenie NVRAM",
+        "iommu": "IOMMU",
+        "pstore": "Trwały dziennik awarii",
+        "lease": "Dzierżawa pamięci masowej",
+        "pci": "Urządzenie PCI hosta",
+        "mdev": "Urządzenie pośredniczone MDEV",
+        "usb": "Urządzenie USB hosta"
+      },
+      "addDialog": {
+        "title": "Dodaj urządzenie",
+        "description": "Urządzenie zostanie dodane do projektu konfiguracji. Zastosuj zmiany, aby je zapisać."
+      },
+      "xmlFields": {
+        "other": "Inne",
+        "customValue": "Własna wartość dla {field}",
+        "address": "Adres urządzenia",
+        "generalHint": "Wybierz sugerowaną wartość lub wpisz własną. Obsługiwane wartości zależą od hosta. Atrybuty i elementy możesz dodawać lub usuwać w XML.",
+        "hostReported": "Host zgłasza obsługę tych wartości.",
+        "hostNone": "Host nie zgłasza obsługiwanych wartości. Nadal możesz wpisać własną wartość.",
+        "chooseOrType": "Wybierz lub wpisz wartość",
+        "useCustom": "Użyj własnej wartości",
+        "videoModel": "Model wideo",
+        "videoRam": "Pamięć głównego BAR",
+        "videoVram": "Pamięć wideo RAM",
+        "videoVgamem": "Pamięć bufora VGA",
+        "videoVram64": "64-bitowa pamięć wideo RAM",
+        "videoHeads": "Liczba ekranów",
+        "videoPrimary": "Karta główna",
+        "memoryHint": "Wybierz sugerowany rozmiar lub wpisz wartość w KiB.",
+        "memoryOption": "{size} MiB",
+        "type": "Typ",
+        "bus": "Magistrala",
+        "addressType": "Typ adresu",
+        "addressDomain": "Domena",
+        "addressBus": "Magistrala",
+        "addressSlot": "Gniazdo",
+        "addressFunction": "Funkcja"
+      },
+      "detail": {
+        "settings": "Ustawienia",
+        "xml": "XML",
+        "tabs": "Widok urządzenia",
+        "revert": "Przywróć",
+        "remove": "Usuń",
+        "removedTitle": "To urządzenie zostanie usunięte po zastosowaniu",
+        "removedDescription": "Cofnij, aby je zachować.",
+        "xmlManaged": "Edytowane jako XML. Zmiana ustawienia odrzuca edycję XML.",
+        "xmlReplacesFields": "Edycja XML odrzuca oczekujące zmiany ustawień tego urządzenia.",
+        "xmlLabel": "XML urządzenia",
+        "xmlHint": "Edytuj tylko to urządzenie. Nie można zmienić jego typu ani tożsamości.",
+        "identityLocked": "Nie można zmienić po dodaniu urządzenia.",
+        "macAuto": "Generowany, gdy puste",
+        "portAuto": "Automatyczny, gdy puste",
+        "advanced": "Podaj wartości dla tego hosta. Aby dodać lub usunąć atrybuty i elementy, użyj XML.",
+        "noFields": "To urządzenie nie ma ustawień. Zaawansowane opcje są dostępne w XML.",
+        "passthrough": "Przypisanie urządzenia fizycznego może uniemożliwić korzystanie z niego na hoście. Sprawdź identyfikatory przed zapisaniem.",
+        "general": "Ogólne",
+        "storageSource": "Źródło danych",
+        "connection": "Połączenie",
+        "browseStorage": "Przeglądaj magazyny",
+        "browseStorageHint": "Wybierz zarządzany wolumin, aby zastąpić plik.",
+        "diskCapacity": "Pojemność obrazu",
+        "diskAllocated": "Zajęta przestrzeń",
+        "addressDefault": "Pozostaw puste, aby użyć domyślnego adresu hosta.",
+        "manualBridge": "Wpisz most ręcznie",
+        "selectNetwork": "Wybierz sieć",
+        "selectStorage": "Wybierz pamięć masową",
+        "newDisk": "Nowy dysk",
+        "newDiskHint": "Tworzy wolumin w magazynie. Zapisz zmiany, aby podłączyć go do maszyny.",
+        "diskNameExample": "disk.qcow2",
+        "diskName": "Nazwa dysku",
+        "diskNameInvalid": "Użyj liter bez polskich znaków (a-z), cyfr, podkreślników, myślników i pojedynczych kropek. Zacznij od litery lub cyfry i zakończ nazwę na .qcow2 lub .raw, z najwyżej {max} znakami przed tym zakończeniem.",
+        "diskSize": "Rozmiar dysku",
+        "diskSizeInvalid": "Wpisz liczbę całkowitą od 1 do {max}.",
+        "createDisk": "Utwórz dysk",
+        "cancelCreate": "Anuluj",
+        "createFailed": "Nie udało się utworzyć dysku.",
+        "chooseHostDevice": "Wybierz urządzenie hosta",
+        "discoveryFailed": "Nie udało się pobrać urządzeń. Podaj identyfikatory ręcznie.",
+        "noDevices": "Brak pasujących urządzeń.",
+        "discovering": "Pobieranie urządzeń hosta…",
+        "limits": "Limity we/wy",
+        "limitsHint": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustaw limit łączny albo limity odczytu i zapisu. Puste pole oznacza brak limitu. Obowiązują od następnego uruchomienia.",
+        "limitsReadOnly": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustawia je administrator.",
+        "connectionReadOnly": "To, z czym łączy się to urządzenie, ustawia administrator.",
+        "noLimit": "Bez limitu",
+        "unitMebibytes": "MiB/s",
+        "unitOperations": "IOPS"
+      },
+      "resources": {
+        "title": "Procesor i pamięć",
+        "description": "Liczba wirtualnych procesorów i pamięć maszyny.",
+        "vcpus": "Wirtualne procesory",
+        "vcpusHint": "Od 1 do 512.",
+        "memoryMiB": "Pamięć"
+      },
+      "fields": {
+        "disk": {
+          "device": "Typ",
+          "target": "Cel",
+          "bus": "Magistrala",
+          "format": "Format obrazu",
+          "sourceType": "Źródło",
+          "file": "Ścieżka pliku",
+          "pool": "Magazyn",
+          "volume": "Wolumin",
+          "readOnly": "Tylko do odczytu",
+          "totalBytesSec": "Łączna przepustowość",
+          "readBytesSec": "Przepustowość odczytu",
+          "writeBytesSec": "Przepustowość zapisu",
+          "totalIopsSec": "Łączna liczba operacji",
+          "readIopsSec": "Operacje odczytu",
+          "writeIopsSec": "Operacje zapisu"
+        },
+        "interface": {
+          "mac": "Adres MAC",
+          "sourceType": "Połączony z",
+          "network": "Sieć",
+          "bridge": "Most",
+          "model": "Model"
+        },
+        "graphics": {
+          "type": "Typ",
+          "listen": "Nasłuchuje na",
+          "address": "Adres",
+          "port": "Port"
+        }
+      },
+      "options": {
+        "device": {
+          "disk": "Dysk",
+          "cdrom": "CD-ROM"
+        },
+        "bus": {
+          "virtio": "VirtIO",
+          "sata": "SATA",
+          "scsi": "SCSI",
+          "ide": "IDE",
+          "usb": "USB"
+        },
+        "format": {
+          "qcow2": "qcow2",
+          "raw": "raw"
+        },
+        "sourceType": {
+          "file": "Plik",
+          "volume": "Wolumin",
+          "none": "Brak",
+          "network": "Sieć",
+          "bridge": "Most",
+          "other": "Inne, tylko do odczytu"
+        },
+        "model": {
+          "virtio": "VirtIO",
+          "e1000e": "e1000e",
+          "e1000": "e1000",
+          "rtl8139": "rtl8139"
+        },
+        "type": {
+          "vnc": "VNC",
+          "spice": "SPICE"
+        },
+        "listen": {
+          "address": "Adres",
+          "socket": "Gniazdo",
+          "none": "Nic",
+          "other": "Inne, tylko do odczytu"
+        }
+      },
+      "errors": {
+        "required": "Wymagane.",
+        "invalid": "Niepoprawna wartość.",
+        "duplicate": "Używane już przez inne urządzenie.",
+        "immutable": "Nie można zmienić.",
+        "unsupported": "Nieobsługiwane.",
+        "not_found": "Urządzenie już nie istnieje.",
+        "limit": "Za duże lub za dużo zmian.",
+        "too_long": "Za długie.",
+        "xml_too_large": "XML jest za duży.",
+        "xml_invalid": "XML jest niepoprawny.",
+        "kind_changed": "Rodzaj urządzenia nie może się zmienić.",
+        "id_changed": "Tożsamość urządzenia nie może się zmienić.",
+        "rejected": "Host odrzucił tę definicję.",
+        "limit_conflict": "Ustaw limit łączny albo limity odczytu i zapisu, nie oba naraz."
+      },
+      "failed": {
+        "title": "Nie udało się zastosować zmian"
+      },
+      "conflict": {
+        "title": "Definicja się zmieniła",
+        "description": "Konfiguracja urządzenia zmieniła się od jego otwarcia. Odśwież, aby zobaczyć aktualną konfigurację i odrzucić niezapisane zmiany.",
+        "reload": "Wczytaj ponownie"
+      },
+      "appliedNextStart": {
+        "title": "Sprzęt zapisany",
+        "description": "Maszyna działa i dostanie zmianę przy następnym uruchomieniu."
+      },
+      "note": "Zastosowane przy następnym uruchomieniu",
+      "groups": {
+        "resources": "Zasoby",
+        "disk": "Dyski",
+        "interface": "Interfejsy sieciowe",
+        "graphics": "Grafika"
+      },
+      "empty": "Brak urządzeń.",
+      "review": {
+        "view": "Widok przeglądu",
+        "settings": "Wizualny",
+        "changeCount": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+        "filter": "Filtruj zmiany",
+        "noMatches": "Brak pasujących zmian.",
+        "description": "Sprawdź poprzednie i proponowane wartości przed zapisaniem.",
+        "before": "Przed",
+        "after": "Po",
+        "add": "Dodano",
+        "remove": "Usunięto",
+        "update": "Zmieniono",
+        "emptyValue": "—",
+        "yes": "Tak",
+        "no": "Nie",
+        "xmlOnly": "Nie wykryto zmian pól. Sprawdź porównanie XML pod kątem zmian struktury lub formatowania.",
+        "loading": "Przygotowywanie porównania XML…",
+        "previewUnavailable": "Nie udało się przygotować porównania XML.",
+        "previewPartial": "Pełne porównanie jest niedostępne. Pokazano zmiany z bieżącej sesji XML.",
+        "diffUnavailable": "Nie udało się wczytać edytora różnic. Poniżej dostępne są oryginalny i proponowany XML.",
+        "back": "Wróć do edycji",
+        "nextStart": "Przy następnym uruchomieniu",
+        "definition": "Sprzęt",
+        "now": "Działa od razu",
+        "tuning": "Dostrajanie"
+      },
+      "editor": {
+        "cpu": "Procesor",
+        "ram": "Pamięć",
+        "boot": "Opcje rozruchu",
+        "review": "Przejrzyj zmiany",
+        "apply": "Zapisz zmiany",
+        "browse": "Wszystkie ustawienia",
+        "model": "Model procesora",
+        "sockets": "Gniazda",
+        "threads": "Wątki na rdzeń",
+        "cpuset": "Dozwolone CPU hosta",
+        "shares": "Udziały CPU",
+        "menu": "Menu rozruchu",
+        "pages": "Duże strony",
+        "advanced": "Opcje zaawansowane",
+        "now": "Obecny przydział",
+        "host": "Zasoby hosta",
+        "free": "Wolna pamięć",
+        "invalid": "Sprawdź topologię i ustawienia przed zapisaniem.",
+        "manual": "Kolejność rozruchu jest ustawiona w XML urządzeń.",
+        "allocation": "Przydział",
+        "grid": "Szybki wybór",
+        "startup": "Uruchamianie",
+        "menuHint": "Wyświetl menu rozruchowe przy uruchamianiu maszyny.",
+        "pagesHint": "Przed uruchomieniem maszyny host musi mieć wystarczającą liczbę dużych stron pamięci.",
+        "allocated": "Przydzielone: {count}",
+        "available": "Dostępne: {count}",
+        "openRelated": "Otwórz powiązany zasób",
+        "memoryRange": "Do {max} GiB.",
+        "bootOrderHint": "Włącz urządzenia rozruchowe i ustaw ich kolejność.",
+        "moveUp": "Przenieś w górę",
+        "moveDown": "Przenieś w dół",
+        "xmlShort": "XML",
+        "openStorage": "Otwórz wolumin",
+        "openNetwork": "Otwórz sieć wirtualną",
+        "hardwareMode": "Sprzęt",
+        "domainXml": "XML domeny",
+        "domainXmlHint": "Przejrzyj zmiany pełnego XML domeny przed zastosowaniem. Nazwa i UUID maszyny muszą pozostać bez zmian.",
+        "gridHint": "Wybierz kwadrat, aby ustawić łączną liczbę procesorów wirtualnych.",
+        "modelHint": "Określa funkcje procesora dostępne dla gościa.",
+        "topology": "Topologia",
+        "topologyHint": "Liczba vCPU musi być podzielna przez iloczyn liczby gniazd i wątków na rdzeń.",
+        "sharesHint": "Względna waga przy współdzieleniu procesora. Pozostaw puste, aby użyć wartości domyślnej.",
+        "affinity": "Puste pole oznacza ustawienia domyślne. Przypisania poszczególnych vCPU mają pierwszeństwo.",
+        "memory": "Konfiguracja pamięci",
+        "bootOrder": "Pierwsze urządzenie rozruchowe",
+        "remove": "Usuń",
+        "add": "Dodaj",
+        "tuningApplied": "Zastosowano dostrojenie",
+        "invalidElsewhere": "Niepoprawne wartości: {places}"
+      },
+      "pending": {
+        "title": "{count, plural, one {# zmiana czeka na następne uruchomienie} few {# zmiany czekają na następne uruchomienie} many {# zmian czeka na następne uruchomienie} other {# zmiany czeka na następne uruchomienie}}",
+        "description": "Zmiany sprzętu zaczną obowiązywać po całkowitym wyłączeniu i ponownym uruchomieniu maszyny. Restart systemu wewnątrz maszyny nie wystarczy.",
+        "show": "{count, plural, one {Pokaż zmianę} other {Pokaż zmiany}}",
+        "platform": "Platforma maszyny",
+        "listDescription": "Porównanie obecnego sprzętu z konfiguracją na następne uruchomienie.",
+        "running": "Teraz",
+        "next": "Po uruchomieniu",
+        "close": "Zamknij",
+        "xmlOnly": "Zmiana w częściach XML, których edytor nie wyświetla.",
+        "discard": "Odrzuć zmiany",
+        "discarding": "Odrzucanie…",
+        "discardTitle": "{count, plural, one {Odrzucić oczekującą zmianę?} few {Odrzucić # oczekujące zmiany?} many {Odrzucić # oczekujących zmian?} other {Odrzucić # oczekujących zmian?}}",
+        "discardDescription": "Odrzuć oczekujące zmiany sprzętu i zachowaj bieżącą konfigurację na kolejne uruchomienie.",
+        "discardEdits": "Twoje niezapisane zmiany też zostaną odrzucone.",
+        "discardFailed": "Nie odrzucono oczekujących zmian",
+        "discarded": "Odrzucono oczekujące zmiany"
+      },
+      "host": {
+        "title": "Obsługa przez host",
+        "description": "Sprzęt i opcje obsługiwane przez host dla wybranego emulatora i typu maszyny. Obsługa nie gwarantuje poprawnego uruchomienia.",
+        "loadFailed": "Nie udało się odczytać obsługi przez host",
+        "notReported": "Nie podano",
+        "status": {
+          "supported": "Obsługiwane",
+          "unsupported": "Nieobsługiwane",
+          "unknown": "Nieznane"
+        },
+        "unsupportedTitle": "{count, plural, one {# wartość nie jest obsługiwana przez ten host} few {# wartości nie są obsługiwane przez ten host} many {# wartości nie jest obsługiwanych przez ten host} other {# wartości nie jest obsługiwane przez ten host}}",
+        "unsupportedDescription": "Maszyna może się tu nie uruchomić. Wybierz obsługiwaną wartość lub przenieś maszynę na host, który ją oferuje.",
+        "target": "Cel",
+        "targetHint": "Kombinacja, o którą zapytano host.",
+        "emulator": "Emulator",
+        "arch": "Architektura",
+        "machine": "Typ maszyny",
+        "virtType": "Wirtualizacja",
+        "maxVcpus": "Najwięcej wirtualnych procesorów",
+        "cpuModes": "Tryby procesora",
+        "resolvesTo": "Na tym hoście: {model}",
+        "firmware": "Oprogramowanie układowe",
+        "firmwareAuto": "Automatyczne oprogramowanie układowe",
+        "secureBoot": "Secure Boot",
+        "features": "Funkcje",
+        "featuresHint": "Opcjonalne funkcje platformy, takie jak szyfrowanie pamięci.",
+        "launchSecurity": "Zabezpieczenia uruchomienia",
+        "checks": "Wartości maszyny",
+        "checksHint": "Każda wartość maszyny, o której host informuje; najpierw nieobsługiwane.",
+        "noChecks": "Host nie podaje niczego do sprawdzenia dla tej maszyny."
+      }
+    },
+    "capabilities": {
+      "title": "Możliwości",
+      "description": "Co konsola może teraz zrobić dla tej maszyny.",
+      "names": {
+        "vnc": "VNC",
+        "keyboard": "Klawiatura",
+        "pointer": "Wskaźnik",
+        "clipboard": "Schowek",
+        "automation": "Przepływ pracy",
+        "viewerInput": "Sterowanie z podglądu"
+      },
+      "about": {
+        "vnc": "Pokazuje ekran i przekazuje klawisze oraz kliknięcia do gościa.",
+        "keyboard": "Klawisze wpisane w konsoli są wysyłane w tym układzie.",
+        "pointer": "Wskaźnik tabletu dokładnie podąża za kursorem; wskaźnik względny przesuwa się o przesunięcia.",
+        "clipboard": "Kopiuje tekst między przeglądarką a gościem przez agenta gościa.",
+        "automation": "Czy przepływ pracy używa konsoli.",
+        "viewerInput": "Czy można pisać i klikać w konsoli. Przepływ pracy, który jej używa, wstrzymuje sterowanie."
+      }
+    },
+    "performance": {
+      "title": "Wydajność",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# wirtualny procesor} few {# wirtualne procesory} many {# wirtualnych procesorów} other {# wirtualnego procesora}} · szczyt {peak}",
+      "memory": "Pamięć",
+      "memoryDetail": "szczyt {peak} · {total} widoczne dla maszyny",
+      "memoryDetailNoTotal": "szczyt {peak}",
+      "disk": "Operacje dyskowe",
+      "read": "Odczyt",
+      "write": "Zapis",
+      "receive": "Odbieranie",
+      "send": "Wysyłanie",
+      "diskDetail": "szczyt odczytu {read} · zapisu {write}",
+      "network": "Operacje sieciowe",
+      "networkDetail": "szczyt odbioru {received} · wysyłania {sent}",
+      "failed": "Nie udało się odczytać wydajności maszyny na żywo.",
+      "empty": {
+        "unreachable": "Host jest nieosiągalny, więc wydajność na żywo jest niedostępna.",
+        "noStats": "Host nie zwrócił statystyk tej maszyny."
+      },
+      "sampling": "Jeśli maszyna ma sterownik balloon, wykres pokazuje zużycie pamięci wewnątrz niej. W przeciwnym razie pokazuje pamięć zajętą na hoście. Historia wykresów nie jest zapisywana."
+    },
+    "health": {
+      "title": "Kondycja",
+      "description": "Stan maszyny zgłaszany przez host, aktualizowany co 30 sekund.",
+      "loadFailed": "Nie udało się odczytać kondycji",
+      "findings": {
+        "stopped": {
+          "title": "Zatrzymana",
+          "description": "Uruchom maszynę, aby sprawdzić jej dyski, pamięć i system."
+        },
+        "healthy": {
+          "title": "Nic nie wymaga uwagi",
+          "description": "Brak błędów dysków, braku pamięci i ostrzeżeń hiperwizora."
+        },
+        "ioPaused": {
+          "title": "Wstrzymana po błędzie dysku",
+          "description": "Hiperwizor wstrzymał maszynę, gdy odczyt lub zapis na dysku się nie powiódł. Zwolnij miejsce lub napraw magazyn, a potem ją wznów."
+        },
+        "crashed": {
+          "title": "System gościa uległ awarii",
+          "description": "System gościa zatrzymał się z powodu awarii lub paniki jądra. Sprawdź jego logi przed ponownym uruchomieniem."
+        },
+        "watchdog": {
+          "title": "Wstrzymana przez watchdog",
+          "description": "System gościa przestał odpowiadać urządzeniu watchdog. Sprawdź go przed wznowieniem."
+        },
+        "diskError": {
+          "title": "Dysk {disk} zgłosił błąd wejścia/wyjścia",
+          "description": "Odczyt lub zapis na tym dysku nie powiódł się od uruchomienia maszyny. Sprawdź obraz i jego magazyn."
+        },
+        "diskFull": {
+          "title": "Na dysku {disk} zabrakło miejsca",
+          "description": "Magazyn tego dysku jest pełny. Zwolnij miejsce na hoście, a potem wznów maszynę."
+        },
+        "memoryLow": {
+          "title": "Mało pamięci w systemie gościa",
+          "description": "System gościa może jeszcze użyć {percent}% pamięci. Przydziel więcej pamięci lub zmniejsz obciążenie."
+        },
+        "pending": {
+          "title": "{count, plural, one {# zmiana sprzętu czeka na następne uruchomienie} few {# zmiany sprzętu czekają na następne uruchomienie} many {# zmian sprzętu czeka na następne uruchomienie} other {# zmiany sprzętu czeka na następne uruchomienie}}",
+          "description": "Wyłącz maszynę i uruchom ją ponownie, aby je zastosować."
+        },
+        "tainted": {
+          "title": "Hiperwizor oznaczył tę maszynę jako niezaufaną",
+          "description": "Działa z ustawieniami, których hiperwizor nie obsługuje, np. z własnymi argumentami. Problemy mogą być niepowtarzalne."
+        },
+        "deprecated": {
+          "title": "{count, plural, one {# przestarzałe ustawienie} few {# przestarzałe ustawienia} many {# przestarzałych ustawień} other {# przestarzałego ustawienia}}",
+          "description": "Przyszła wersja hiperwizora może je odrzucić. Komunikaty poniżej je wymieniają."
+        }
+      },
+      "disks": {
+        "title": "Dyski",
+        "description": "Rozmiar każdego dysku widziany przez gościa i miejsce, które jego obraz zajmuje na hoście.",
+        "empty": "Brak dysków.",
+        "unknown": "Rozmiar nieznany",
+        "meter": "Miejsce przydzielone na hoście dla {disk}",
+        "noSpace": "Brak miejsca",
+        "ioError": "Błąd we/wy",
+        "capacity": "Dysk {capacity}",
+        "allocated": "Przydzielono {allocated}",
+        "onHost": "{size} na hoście",
+        "overgrown": "więcej niż rozmiar dysku przez migawki lub metadane obrazu"
+      },
+      "memory": {
+        "title": "Pamięć",
+        "description": "Według sterownika balonu w systemie gościa.",
+        "stopped": "Znana, gdy maszyna działa.",
+        "notReported": "System gościa nie podaje danych o pamięci. Może brakować sterownika balonu.",
+        "inUse": "Używana przez gościa",
+        "ofTotal": "{used} z {total}",
+        "actual": "Przydzielona",
+        "available": "Widoczna dla gościa",
+        "usable": "Dostępna do użycia",
+        "unused": "Nieużywana",
+        "diskCaches": "Pamięć podręczna dysku",
+        "resident": "Używana na hoście",
+        "swapIn": "Wczytana z wymiany",
+        "swapOut": "Zapisana do wymiany",
+        "majorFaults": "Poważne błędy stron"
+      },
+      "messages": {
+        "title": "Komunikaty hiperwizora",
+        "description": "Ostrzeżenia, które hiperwizor zapisał dla tej maszyny.",
+        "kind": {
+          "tainting": "Niezaufana",
+          "deprecation": "Przestarzałe",
+          "io-error": "Błąd we/wy"
+        }
+      },
+      "guest": {
+        "title": "Agent gościa",
+        "description": "Co agent gościa QEMU podaje z wnętrza systemu gościa.",
+        "hint": "Dane agenta maszyny są pobierane na żądanie, ponieważ agent może odpowiadać wolno lub wcale.",
+        "stopped": "Uruchom maszynę, aby zapytać agenta gościa.",
+        "ask": "Zapytaj gościa",
+        "asking": "Pytanie",
+        "refresh": "Zapytaj ponownie",
+        "connected": "Agent połączony",
+        "loadFailed": "Nie udało się zapytać gościa",
+        "unavailable": {
+          "title": "Agent gościa nie odpowiada",
+          "description": "Zainstaluj i uruchom qemu-guest-agent w systemie gościa oraz dodaj do maszyny kanał agenta. Adresy z dzierżaw DHCP i hosta nadal są widoczne."
+        },
+        "hostname": "Nazwa hosta",
+        "os": "System operacyjny",
+        "kernel": "Jądro",
+        "arch": "Architektura",
+        "timezone": "Strefa czasowa",
+        "readAt": "Zapytano",
+        "filesystems": "Systemy plików",
+        "used": "{used} z {total}",
+        "meter": "Zajęte miejsce na {mountpoint}",
+        "addresses": "Adresy sieciowe",
+        "source": {
+          "agent": "Agent gościa",
+          "lease": "Dzierżawa DHCP",
+          "arp": "Sąsiedzi hosta"
+        },
+        "sourceUnavailable": "Niedostępne",
+        "noAddresses": "Brak adresów"
+      }
+    },
+    "tuning": {
+      "unavailable": "Nie udało się odczytać dostrojenia.",
+      "failed": "Zmiany nie zostały zastosowane",
+      "refused": "Część zmiany została odrzucona",
+      "outOfRange": "Podaj liczbę całkowitą od {min, number} do {max, number}.",
+      "noNodes": "Wybierz co najmniej jeden węzeł.",
+      "refusals": {
+        "value_out_of_range": "Wartość jest niepoprawna lub poza zakresem.",
+        "cpus_out_of_range": "Host nie ma jednego z wybranych procesorów lub węzłów.",
+        "unknown_device": "Maszyna nie ma już tego urządzenia."
+      },
+      "noLimit": "Bez limitu",
+      "notSet": "Nie ustawiono",
+      "sections": {
+        "scheduling": "Czas procesora",
+        "schedulingHint": "Ile czasu procesora hosta dostaje maszyna, gdy host jest obciążony.",
+        "memory": "Pamięć",
+        "memoryHint": "Pamięć, którą gość ma teraz, i limity tego, co daje mu host.",
+        "shaping": "Ograniczenia sieci",
+        "shapingHint": "Limity przepustowości dla każdego interfejsu. Puste średnie oznacza brak limitu.",
+        "events": "Zdarzenia gościa",
+        "eventsHint": "Co się dzieje, gdy gość się wyłącza, uruchamia ponownie lub ulega awarii.",
+        "pinning": "Przypinanie procesorów"
+      },
+      "pinning": {
+        "label": "Przypinanie procesorów",
+        "thread": "Wątek",
+        "allowed": "Dozwolone",
+        "cell": "{row} na procesorze hosta {cpu, number}",
+        "runningOn": "{row} ostatnio działał na procesorze {cpu, number}",
+        "any": "Dowolny",
+        "vcpu": "vCPU {number, number}",
+        "emulator": "Emulator",
+        "iothread": "Wątek I/O {number, number}",
+        "hint": "Wybierz procesory hosta dostępne dla każdego vCPU lub wątku QEMU. Pusty wiersz zezwala na użycie dowolnego procesora. Zaznaczaj pola kliknięciem lub przeciągnięciem.",
+        "hintLive": "Wybierz procesory hosta dostępne dla każdego vCPU lub wątku QEMU. Pusty wiersz zezwala na użycie dowolnego procesora. Zaznaczaj pola kliknięciem lub przeciągnięciem.",
+        "spread": "Po jednym procesorze",
+        "release": "Odepnij wszystko",
+        "host": "{cpus, plural, one {# procesor hosta} few {# procesory hosta} many {# procesorów hosta} other {# procesora hosta}}, online: {online, number}",
+        "emulatorHint": "Własne wątki QEMU, które emulują urządzenia i obsługują maszynę.",
+        "iothreadHint": "Wątek obsługujący wejście/wyjście przypisanych do niego dysków.",
+        "legend": {
+          "label": "Legenda",
+          "pinned": "Może działać na tym procesorze",
+          "any": "Nieprzypięty: działa na dowolnym procesorze",
+          "running": "Gdzie vCPU działał ostatnio",
+          "offline": "Procesor hosta wyłączony"
+        }
+      },
+      "fields": {
+        "iothreads": "Wątki I/O",
+        "iothreadsHint": "Osobne wątki dla operacji dyskowych, które możesz przypiąć powyżej.",
+        "removeIothread": "Usuń wątek I/O {number, number}",
+        "addIothread": "Dodaj wątek",
+        "cpuShares": "Waga procesora",
+        "cpuSharesHint": "Względem innych maszyn; zwykle 1024.",
+        "cpuCap": "Limit na vCPU",
+        "cpuCapHint": "Najwyżej taka część jednego procesora hosta na każdy vCPU.",
+        "balloon": "Bieżąca pamięć",
+        "balloonHint": "Pamięć widoczna teraz dla gościa, przez sterownik balonowy, do jej maksimum.",
+        "statsPeriod": "Statystyki pamięci",
+        "statsPeriodHint": "Jak często gość zgłasza użycie pamięci. 0 wyłącza.",
+        "limits": {
+          "hardLimitKib": "Twardy limit",
+          "hardLimitKibHint": "Najwięcej pamięci, ile host da maszynie, razem z samym QEMU.",
+          "softLimitKib": "Miękki limit",
+          "softLimitKibHint": "Preferowany limit pamięci w przypadku niedoboru pamięci na hoście.",
+          "swapHardLimitKib": "Limit pamięci i swapu",
+          "swapHardLimitKibHint": "Najwięcej pamięci razem ze swapem, ile maszyna może użyć."
+        },
+        "numaMode": "Rozmieszczenie NUMA",
+        "numaNodes": "Węzły NUMA",
+        "numaNodesHint": "Węzły NUMA hosta używane do przydzielania pamięci maszyny.",
+        "numaNode": "Węzeł {number, number}",
+        "numaFree": "Wolne: {free}",
+        "weightUnit": "waga",
+        "vcpus": "Wirtualne procesory"
+      },
+      "numaModeLabels": {
+        "strict": "Ścisłe",
+        "preferred": "Preferowane",
+        "interleave": "Przeplatane",
+        "restrictive": "Ograniczone"
+      },
+      "numaModes": {
+        "strict": "Pamięć pochodzi tylko z wybranych węzłów.",
+        "preferred": "Pamięć pochodzi najpierw z wybranego węzła, potem z dowolnego.",
+        "interleave": "Pamięć jest rozłożona na wybrane węzły.",
+        "restrictive": "Jak ścisłe, ale host może przenosić pamięć między wybranymi węzłami."
+      },
+      "shaping": {
+        "inbound": "Przychodzący",
+        "outbound": "Wychodzący",
+        "average": "Średnio",
+        "peak": "Szczyt",
+        "burst": "Seria",
+        "unlimited": "Bez limitu",
+        "limited": "Ograniczone",
+        "notFound": "Działająca maszyna nie ma jeszcze interfejsu o tym adresie."
+      },
+      "events": {
+        "poweroff": "Po wyłączeniu",
+        "reboot": "Po ponownym uruchomieniu",
+        "crash": "Po awarii"
+      },
+      "actions": {
+        "destroy": "Zatrzymaj maszynę",
+        "restart": "Uruchom ponownie",
+        "rename-restart": "Zachowaj i uruchom kopię pod nową nazwą",
+        "preserve": "Zachowaj do analizy",
+        "coredump-destroy": "Zapisz zrzut pamięci i zatrzymaj",
+        "coredump-restart": "Zapisz zrzut pamięci i uruchom ponownie"
+      },
+      "appliesNow": "Działa od razu",
+      "off": "Wyłączone",
+      "appliesNextStart": "Przy następnym uruchomieniu"
+    },
+    "storage": {
+      "speedInvalid": "Podaj liczbę całkowitą od 0 do {max, number}.",
+      "disks": {
+        "title": "Magazyn",
+        "description": "Rozmiar dysku, pliki, przez które czyta, i zadania na nim.",
+        "unavailable": "Nie udało się odczytać magazynu dysku.",
+        "guestSize": "Rozmiar",
+        "guestSizeHint": "Tyle widzi gość",
+        "fileSize": "Na hoście",
+        "fileSizeHint": "Miejsce zajmowane teraz przez pliki",
+        "layers": "Obrazy",
+        "layersHint": "{count, plural, one {Czyta przez # obraz bazowy} few {Czyta przez # obrazy bazowe} many {Czyta przez # obrazów bazowych} other {Czyta przez # obrazu bazowego}}",
+        "layersSingle": "Jeden samodzielny plik",
+        "chain": "Łańcuch obrazów",
+        "writable": "Aktywny obraz",
+        "backing": "Obraz bazowy {number, number}",
+        "unknownSource": "Nieznane źródło",
+        "stoppedHint": "Uruchom maszynę, aby powiększyć dysk lub uruchomić na nim zadanie.",
+        "resize": "Powiększ",
+        "startJob": "Zadanie dysku"
+      },
+      "jobs": {
+        "kinds": {
+          "pull": "Spłaszczanie",
+          "copy": "Kopiowanie",
+          "commit": "Scalanie",
+          "active-commit": "Scalanie aktywnego obrazu",
+          "backup": "Kopia zapasowa",
+          "unknown": "Zadanie dyskowe"
+        },
+        "ready": "Gotowe",
+        "starting": "Uruchamianie…",
+        "progress": "{done} z {total}",
+        "readyHint": "Obrazy są zsynchronizowane. Przełącz na nowy obraz lub zachowaj oryginał.",
+        "speed": "Limit prędkości",
+        "unlimited": "Bez limitu",
+        "setSpeed": "Ustaw",
+        "pivot": "Przełącz",
+        "keepOriginal": "Zachowaj oryginał",
+        "cancel": "Anuluj",
+        "pivoted": "{disk} używa teraz nowego obrazu",
+        "ended": "Zadanie na {disk} zakończone",
+        "speedSet": "Zmieniono prędkość zadania na {disk}"
+      },
+      "resize": {
+        "title": "Zmień rozmiar {disk}",
+        "description": "Powiększa dysk działającej maszyny. Gość musi potem powiększyć partycję i system plików.",
+        "submit": "Zmień rozmiar",
+        "pending": "Zmienianie rozmiaru…",
+        "failed": "Nie zmieniono rozmiaru dysku.",
+        "size": "Nowy rozmiar",
+        "current": "Teraz {size}. Dysk można tylko powiększyć.",
+        "problems": {
+          "invalid": "Podaj rozmiar w GiB.",
+          "notLarger": "Podaj rozmiar większy od obecnego."
+        },
+        "done": "{disk} ma teraz {size}"
+      },
+      "job": {
+        "title": "Zadanie dyskowe na {disk}",
+        "submit": "Uruchom",
+        "pending": "Uruchamianie…",
+        "failed": "Zadanie nie zostało uruchomione.",
+        "done": "Uruchomiono zadanie na {disk}",
+        "kind": "Zadanie",
+        "backing": "Obraz bazowy {index, number}",
+        "kinds": {
+          "flatten": {
+            "label": "Spłaszcz",
+            "description": "Kopiuje dane z obrazów bazowych do aktywnego, więc dysk zależy od mniejszej liczby plików."
+          },
+          "commit": {
+            "label": "Scal",
+            "description": "Scala obraz w dół, do obrazu bazowego pod nim. Scalanie aktywnego obrazu czeka na przełączenie."
+          },
+          "copy": {
+            "label": "Kopiuj",
+            "description": "Tworzy kopię lustrzaną dysku w nowym pliku. Po synchronizacji przełącz na kopię lub zachowaj oryginał."
+          }
+        },
+        "keepBelow": "Zachowaj obrazy od",
+        "keepBelowHint": "Spłaszcz do tego obrazu i zachowaj go wraz z niższymi.",
+        "wholeChain": "Spłaszcz cały łańcuch",
+        "from": "Scal od",
+        "fromActiveHint": "Gość nadal zapisuje podczas scalania; przełącz, gdy będzie gotowe.",
+        "fromBackingHint": "Scala obraz bazowy, a aktywny pozostaje bez zmian.",
+        "activeImage": "Aktywny obraz",
+        "into": "Do",
+        "nextBelow": "Obraz bezpośrednio niżej: {image}",
+        "chooseBase": "Wybierz obraz, do którego scalić.",
+        "noBase": "Nie ma niższego obrazu do scalenia.",
+        "destination": "Plik docelowy",
+        "destinationHint": "Ścieżka bezwzględna na hoście maszyny.",
+        "destinationInvalid": "Podaj ścieżkę bezwzględną pliku, bez „..” i znaków sterujących.",
+        "format": "Format",
+        "shallow": "Kopiuj tylko górny obraz",
+        "reuse": "Zapisz do istniejącego pliku",
+        "speed": "Limit prędkości",
+        "speedHint": "Puste działa tak szybko, jak pozwala host.",
+        "unlimited": "Bez limitu",
+        "destinationPlaceholder": "/var/lib/libvirt/images/copy.qcow2"
+      },
+      "checkpoints": {
+        "title": "Punkty kopii",
+        "description": "Punkty kontrolne śledzą zmienione bloki dysku na potrzeby kopii przyrostowych. Nie są migawkami.",
+        "empty": "Brak punktów kopii.",
+        "createdUnknown": "Czas nieznany",
+        "create": {
+          "action": "Dodaj punkt kopii",
+          "title": "Dodaj punkt kopii",
+          "description": "Zaczyna śledzić zmienione bloki na wybranych dyskach na potrzeby późniejszej kopii przyrostowej.",
+          "submit": "Utwórz",
+          "pending": "Tworzenie…",
+          "failed": "Nie dodano punktu kopii.",
+          "done": "Dodano punkt kopii {name}",
+          "name": "Nazwa",
+          "problems": {
+            "required": "Podaj nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+            "taken": "Punkt kopii o tej nazwie już istnieje."
+          },
+          "notes": "Notatki",
+          "disks": "Dyski",
+          "noDisks": "Wybierz co najmniej jeden dysk.",
+          "quiesce": "Zamroź systemy plików gościa na czas tworzenia",
+          "quiesceHint": "Wymaga agenta gościa."
+        },
+        "delete": {
+          "action": "Usuń",
+          "title": "Usunąć {name}?",
+          "description": "Dane na dyskach pozostaną bez zmian, ale nie będzie można tworzyć kolejnych kopii przyrostowych od tego punktu.",
+          "confirm": "Usuń",
+          "pending": "Usuwanie…",
+          "done": "Usunięto punkt kopii {name}",
+          "childrenQuestion": "Zależą od niego późniejsze punkty kopii.",
+          "children": {
+            "none": "Tylko ten",
+            "children": "Razem z późniejszymi",
+            "children-only": "Tylko późniejsze"
+          }
+        },
+        "latest": "Najnowszy"
+      },
+      "backup": {
+        "title": "Kopie zapasowe",
+        "description": "Twórz pełne lub przyrostowe kopie dysków działającej maszyny. Pliki kopii są zapisywane na jej hoście.",
+        "cancelled": "Kopia zapasowa została anulowana",
+        "incremental": "Przyrostowa od {name}",
+        "full": "Pełna kopia",
+        "modes": {
+          "push": "Na hosta",
+          "pull": "Pobierana przez klienta",
+          "unknown": "Nieznany"
+        },
+        "cancel": "Anuluj",
+        "starting": "Uruchamianie…",
+        "progress": "{done} z {total}",
+        "create": {
+          "action": "Utwórz kopię",
+          "title": "Kopia zapasowa dysków",
+          "description": "Każdy dysk zostanie zapisany jako osobny plik, na przykład vda.qcow2, a maszyna działa dalej.",
+          "submit": "Rozpocznij",
+          "pending": "Uruchamianie…",
+          "failed": "Kopia zapasowa nie została rozpoczęta.",
+          "started": "Rozpoczęto kopię zapasową",
+          "directory": "Katalog",
+          "directoryHint": "Istniejący katalog na hoście maszyny.",
+          "directoryInvalid": "Podaj ścieżkę bezwzględną poniżej /, bez „..” i znaków sterujących.",
+          "disks": "Dyski",
+          "noDisks": "Wybierz co najmniej jeden dysk.",
+          "kind": "Zakres",
+          "fullHint": "Kopiuje każdy blok każdego dysku.",
+          "incrementalHint": "Kopiuje tylko zmiany od {name}.",
+          "full": "Wszystko",
+          "since": "Zmiany od {name}",
+          "mark": "Dodaj z nią punkt kopii",
+          "markHint": "Zapisz punkt kontrolny o nazwie {name} na potrzeby kolejnej kopii przyrostowej.",
+          "directoryPlaceholder": "/var/backups/machines"
+        },
+        "descriptionStopped": "Kopiuje dyski działającej maszyny do katalogu na jej hoście. Uruchom maszynę, aby wykonać kopię.",
+        "unavailable": "Nie udało się odczytać kopii zapasowych.",
+        "running": "Trwa kopia zapasowa",
+        "fullOnly": "Ten host wykonuje tylko pełne kopie: nie śledzi zmienionych bloków.",
+        "emptyTitle": "Brak kopii zapasowych",
+        "emptyDescription": "Wykonaj kopię teraz albo najpierw dodaj punkt kopii, aby kolejne kopie obejmowały tylko zmiany.",
+        "emptyStopped": "Uruchom maszynę, aby wykonać kopię.",
+        "addPoint": "Dodaj punkt kopii"
+      },
+      "guest": {
+        "title": "Systemy plików gościa",
+        "hint": "Zamrożenie wstrzymuje zapis na dyskach maszyny, zapewniając spójność zewnętrznej kopii. Wznów zapis zaraz po zakończeniu kopiowania.",
+        "freeze": "Zamroź",
+        "thaw": "Odmroź",
+        "frozen": "{count, plural, one {Zamrożono # system plików} few {Zamrożono # systemy plików} many {Zamrożono # systemów plików} other {Zamrożono # systemu plików}}",
+        "thawed": "{count, plural, one {Odmrożono # system plików} few {Odmrożono # systemy plików} many {Odmrożono # systemów plików} other {Odmrożono # systemu plików}}",
+        "confirm": {
+          "title": "Zamrozić systemy plików gościa?",
+          "description": "Aplikacje zapisujące dane na dysku będą czekać do wznowienia zapisu w systemach plików.",
+          "pending": "Zamrażanie…"
+        }
+      }
+    },
+    "workflows": {
+      "run": "Uruchom przepływ pracy",
+      "description": "Uruchamia na tej maszynie jeden z twoich przepływów pracy dla maszyn wirtualnych.",
+      "workflow": "Przepływ pracy",
+      "search": "Szukaj przepływów pracy",
+      "loading": "Wczytywanie przepływów pracy…",
+      "loadFailed": "Nie udało się wczytać przepływów pracy.",
+      "retry": "Spróbuj ponownie",
+      "empty": "Nie masz przepływów pracy dla maszyn wirtualnych.",
+      "unavailable": "Żądany przepływ pracy jest niedostępny. Wybierz inny.",
+      "queuing": "Dodawanie do kolejki…",
+      "failed": "Nie udało się uruchomić przepływu pracy",
+      "failedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ pracy.",
+      "noOwner": {
+        "title": "Ta maszyna nie ma właściciela",
+        "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+      },
+      "otherOwner": {
+        "title": "Ta maszyna należy do innego konta",
+        "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+      }
+    },
+    "files": {
+      "source": "Źródło plików",
+      "home": "Folder domowy",
+      "shared": "Folder udostępniony",
+      "empty": {
+        "title": "Brak połączenia SSH",
+        "description": "Rebroid przegląda pliki tej maszyny przez SSH. Zainstaluj w niej serwer SSH, na przykład openssh-server w systemie Ubuntu, a potem dodaj połączenie.",
+        "askOwner": "Rebroid przegląda pliki tej maszyny przez SSH. Połączenie może dodać osoba, która może skonfigurować jej konsolę.",
+        "add": "Dodaj połączenie SSH"
+      }
+    }
+  },
+  "provisioning": {
+    "title": "Nowa maszyna wirtualna",
+    "description": "Wybierz system i rozmiar. Reszta zaczyna się od tego, czego ten system potrzebuje.",
+    "host": "Host",
+    "hostDescription": "Gdzie działa maszyna.",
+    "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
+    "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",
+    "system": {
+      "title": "System",
+      "description": "Ustawia zalecany sprzęt i ikonę maszyny.",
+      "families": {
+        "linux": "Linux",
+        "windows": "Windows",
+        "bsd": "BSD",
+        "other": "Inne"
+      }
+    },
+    "presets": {
+      "ubuntu": "Ubuntu",
+      "debian": "Debian",
+      "fedora": "Fedora",
+      "rhel": "Red Hat Enterprise Linux",
+      "arch": "Arch Linux",
+      "opensuse": "openSUSE",
+      "linux": "Inny Linux",
+      "windows-11": "Windows 11",
+      "windows-10": "Windows 10",
+      "windows-server": "Windows Server",
+      "freebsd": "FreeBSD",
+      "other": "Inny system"
+    },
+    "name": {
+      "title": "Nazwa",
+      "label": "Nazwa",
+      "placeholder": "Serwer WWW",
+      "hostName": "Nazwa na hoście",
+      "hostNameInvalid": "Użyj do 64 liter, cyfr, kropek, podkreśleń i myślników, zaczynając od litery lub cyfry."
+    },
+    "size": {
+      "title": "Rozmiar",
+      "description": "Procesory i pamięć. Możesz je później zmienić w zakładce Sprzęt.",
+      "small": "Mały",
+      "medium": "Średni",
+      "large": "Duży",
+      "custom": "Własny",
+      "customDetail": "Własne procesory i pamięć",
+      "spec": "{vcpus, plural, one {# vCPU} few {# vCPU} many {# vCPU} other {# vCPU}} · {memory}",
+      "recommended": "Zalecany",
+      "vcpus": "Wirtualne procesory",
+      "vcpusDescription": "Host ma {count, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
+      "memory": "Pamięć",
+      "memoryDescription": "Host ma {memory}."
+    },
+    "disk": {
+      "title": "Dysk",
+      "description": "Gdzie znajduje się system maszyny.",
+      "source": {
+        "new": "Nowy dysk",
+        "clone": "Kopia obrazu",
+        "existing": "Istniejący dysk",
+        "none": "Bez dysku"
+      },
+      "size": "Rozmiar",
+      "pool": "Magazyn",
+      "poolSpace": "{name} · wolne {free}",
+      "image": "Obraz dysku",
+      "imagePlaceholder": "Wybierz obraz dysku",
+      "imagesEmpty": "Uruchomione magazyny hosta nie mają obrazów dysków.",
+      "volume": "Dysk",
+      "mode": {
+        "linked": "Połączona",
+        "linkedDescription": "Gotowa od razu i zajmuje miejsce tylko na zmiany. Obraz musi pozostać niezmieniony, dopóki maszyna istnieje.",
+        "copy": "Pełna kopia",
+        "copyDescription": "Niezależny dysk. Kopiowanie trwa tym dłużej, im większy jest obraz."
+      },
+      "grow": "Powiększ do",
+      "growDescription": "Pozostaw wyłączone, aby zachować rozmiar obrazu.",
+      "none": "Maszyna uruchomi się z obrazu instalacyjnego i nie będzie miała gdzie instalować, dopóki nie dodasz dysku."
+    },
+    "install": {
+      "title": "Obraz instalacyjny",
+      "description": "Maszyna uruchamia się najpierw z niego.",
+      "label": "Obraz",
+      "none": "Brak",
+      "empty": "Uruchomione magazyny hosta nie mają obrazów ISO. Prześlij obraz w Magazynach."
+    },
+    "network": {
+      "title": "Sieć",
+      "none": "Bez sieci",
+      "bridge": "Mostek hosta",
+      "bridgeName": "Nazwa mostka",
+      "change": "Zmień",
+      "changeLabel": "Zmień sieć",
+      "add": "Nowa sieć",
+      "manage": "Zarządzaj sieciami",
+      "states": {
+        "active": "Aktywna",
+        "inactive": "Zatrzymana"
+      },
+      "forward": {
+        "isolated": "Izolowana",
+        "nat": "NAT",
+        "route": "Routowana",
+        "open": "Otwarta",
+        "bridge": "Mostkowana",
+        "private": "Prywatna",
+        "vepa": "VEPA",
+        "passthrough": "Passthrough",
+        "hostdev": "Urządzenie hosta",
+        "other": "Inna"
+      },
+      "dhcp": "DHCP {span}",
+      "noFacts": "Sieć libvirt na tym hoście.",
+      "inactiveDescription": "Zatrzymana. Uruchomi się razem z maszyną, jeśli libvirt może ją uruchomić.",
+      "noneDescription": "Maszyna uruchomi się bez karty sieciowej.",
+      "bridgeDescription": "Łączy się bezpośrednio z mostkiem hosta {name}.",
+      "fixedIp": "Stały adres IP",
+      "fixedIpDescription": "Sieć zawsze przydziela tej maszynie ten sam adres.",
+      "fixedIpUnavailable": "Ta sieć nie przydziela adresów.",
+      "address": "Adres",
+      "mac": "Adres MAC",
+      "macPlaceholder": "Generowany",
+      "dialog": {
+        "title": "Wybierz sieć",
+        "description": "Sieci na hoście {host} oraz mostek samego hosta.",
+        "autostart": "{mode} · Uruchamia się z hostem",
+        "subnet": "Podsieć",
+        "dhcp": "Przydzielane adresy",
+        "noDhcp": "Brak",
+        "device": "Urządzenie mostka",
+        "bridgeDetail": "Łączy się bezpośrednio z mostkiem na hoście, poza sieciami libvirt.",
+        "bridgeNameInvalid": "Użyj do 15 liter, cyfr, kropek, myślników lub podkreśleń.",
+        "submit": "Użyj tej sieci"
+      }
+    },
+    "advanced": {
+      "title": "Zaawansowane",
+      "description": "Oprogramowanie układowe, urządzenia i inne szczegóły sprzętu.",
+      "firmware": "Oprogramowanie układowe",
+      "firmwareOptions": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefi-secure": "UEFI + Secure Boot"
+      },
+      "tpm": "TPM 2.0",
+      "tpmDescription": "Emulowany układ bezpieczeństwa.",
+      "cpuMode": "Model procesora",
+      "cpuModes": {
+        "host-passthrough": "Przekazanie procesora hosta",
+        "host-model": "Model procesora hosta"
+      },
+      "diskBus": "Magistrala dysku",
+      "nicModel": "Karta sieciowa",
+      "video": "Grafika",
+      "clock": "Zegar",
+      "clocks": {
+        "utc": "UTC",
+        "localtime": "Czas lokalny"
+      },
+      "hyperv": "Rozszerzenia Hyper-V",
+      "hypervDescription": "Funkcje parawirtualizacji używane przez systemy Windows.",
+      "guestAgent": "Kanał agenta gościa",
+      "guestAgentDescription": "Gdy agent jest dostępny, umożliwia Rebroidowi odczyt adresów IP maszyny i zamrażanie jej systemów plików.",
+      "sound": "Karta dźwiękowa",
+      "autostart": "Uruchamiaj razem z hostem"
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "untitled": "Nowa maszyna",
+      "system": "System",
+      "hardware": "Sprzęt",
+      "disk": "Dysk",
+      "image": "Uruchamia się z",
+      "network": "Sieć",
+      "diskNew": "Nowy dysk {size}",
+      "diskClone": "Kopia {name}",
+      "diskLinked": "Połączony z {name}",
+      "diskExisting": "{name}",
+      "diskNone": "Brak",
+      "imageNone": "Swojego dysku",
+      "start": "Uruchom po utworzeniu",
+      "create": "Utwórz maszynę",
+      "creating": "Tworzenie…",
+      "reviewXml": "Przejrzyj XML",
+      "saveTemplate": "Zapisz jako szablon",
+      "createShort": "Utwórz",
+      "fixFields": "Popraw zaznaczone pola"
+    },
+    "problems": {
+      "diskImageMissing": "Wybierz obraz dysku.",
+      "diskOrImageMissing": "Maszyna potrzebuje dysku lub obrazu instalacyjnego.",
+      "poolMissing": "Wybierz magazyn.",
+      "diskTooSmall": "Dysk musi mieć co najmniej 1 GiB.",
+      "memoryTooLow": "{system} potrzebuje co najmniej {memory}.",
+      "tooManyCpus": "Host pozwala na najwyżej {count} vCPU na maszynę.",
+      "tooMuchMemory": "Host ma {memory} pamięci.",
+      "templateExistingDisk": "Szablon nie może przydzielać jednego istniejącego dysku. Użyj jego kopii.",
+      "fixedIpInvalid": "Wpisz adres IPv4, np. 192.168.122.50.",
+      "fixedIpOutside": "Użyj adresu w tej sieci, innego niż jej własny.",
+      "macInvalid": "Wpisz adres MAC unicast, np. 52:54:00:12:34:56."
+    },
+    "xml": {
+      "title": "Przejrzyj XML",
+      "description": "Sprawdź lub edytuj XML libvirt przed utworzeniem maszyny. Po edycji konfiguracja XML zastępuje ustawienia formularza.",
+      "label": "XML domeny",
+      "edited": "Zmieniono",
+      "reset": "Wróć do formularza",
+      "loading": "Tworzenie XML…",
+      "create": "Utwórz z XML",
+      "empty": "XML jest pusty.",
+      "tooLong": "XML jest dłuższy niż {max, number} znaków."
+    },
+    "created": "Utworzono {name}.",
+    "createdStarting": "Utworzono {name}; maszyna się uruchamia.",
+    "autostartFailed": "Nie udało się włączyć autostartu.",
+    "shortcuts": {
+      "newPool": "Nowy magazyn",
+      "upload": "Prześlij do {pool}"
+    }
+  },
+  "templates": {
+    "title": "Szablony",
+    "description": "Wstępnie skonfigurowane maszyny wirtualne, które użytkownicy mogą tworzyć samodzielnie.",
+    "browseDescription": "Maszyny wirtualne, które można uruchomić z szablonu.",
+    "new": "Nowy szablon",
+    "edit": "Edytuj szablon",
+    "empty": "Brak szablonów",
+    "emptyDescription": "Utwórz szablon, aby użytkownicy z odpowiednimi uprawnieniami mogli tworzyć maszyny o ustalonej konfiguracji sprzętowej.",
+    "columns": {
+      "name": "Nazwa",
+      "system": "System",
+      "hardware": "Sprzęt",
+      "limit": "Limit na osobę",
+      "state": "Stan",
+      "host": "Host",
+      "yours": "Twoje"
+    },
+    "enabled": "Dostępny",
+    "disabled": "Ukryty",
+    "unlimited": "Bez limitu",
+    "limit": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
+    "editAction": "Edytuj",
+    "deleteAction": "Usuń",
+    "delete": {
+      "title": "Usunąć {name}?",
+      "description": "Maszyny już utworzone z tego szablonu pozostaną.",
+      "confirm": "Usuń szablon",
+      "pending": "Usuwanie…",
+      "done": "Usunięto {name}."
+    },
+    "form": {
+      "details": "Szablon",
+      "name": "Nazwa",
+      "namePlaceholder": "Stacja robocza Ubuntu",
+      "descriptionLabel": "Opis",
+      "descriptionPlaceholder": "Do czego służy maszyna",
+      "limit": "Limit na osobę",
+      "limitNone": "Bez limitu",
+      "limitSet": "Najwyżej",
+      "enabled": "Dostępny dla użytkowników",
+      "enabledDescription": "Wyłączone szablony są widoczne tylko dla administratorów.",
+      "save": "Zapisz szablon",
+      "saving": "Zapisywanie…",
+      "saved": "Zapisano {name}.",
+      "nameMissing": "Wpisz nazwę."
+    },
+    "summary": {
+      "disk": {
+        "new": "Nowy dysk {size}",
+        "clone": "Kopia obrazu",
+        "existing": "Istniejący dysk",
+        "none": "Bez dysku"
+      }
+    },
+    "ownedUnlimited": "Utworzono: {used}",
+    "owned": "{used} z {limit}",
+    "limitReached": "Limit osiągnięty",
+    "hiddenReason": "Szablon jest ukryty.",
+    "searchPlaceholder": "Szukaj szablonów",
+    "editTemplate": "Edytuj {name}",
+    "createFrom": "Utwórz maszynę z szablonu {name}",
+    "createMachine": "Utwórz maszynę",
+    "browseEmpty": "Brak szablonów do użycia",
+    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny."
+  },
+  "newMachine": {
+    "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",
+    "scratch": "Od zera",
+    "scratchDescription": "Sam wybierz system, rozmiar, dysk i sieć.",
+    "manageTemplates": "Zarządzaj szablonami",
+    "empty": "Brak dostępnych szablonów",
+    "emptyDescription": "Administrator udostępnia szablony do tworzenia maszyn.",
+    "used": "Użyto {used} z {limit}",
+    "limitReached": "Osiągnięto limit",
+    "hidden": "Ukryty",
+    "dialog": {
+      "title": "Utwórz z szablonu {name}",
+      "description": "Maszyna należy do Ciebie. Nazwę możesz później zmienić.",
+      "name": "Nazwa",
+      "start": "Uruchom po utworzeniu",
+      "create": "Utwórz maszynę",
+      "creating": "Tworzenie…"
+    }
+  },
+  "delete": {
+    "action": "Usuń",
+    "title": "Usunąć {name}?",
+    "description": "Definicja maszyny, jej migawki i zapisany stan zostaną usunięte z hosta. Tego nie można cofnąć.",
+    "loading": "Odczytywanie dysków maszyny…",
+    "disks": "Dyski",
+    "disksDescription": "Wybrane dyski zostaną usunięte razem z maszyną. Pozostałe pozostaną w swoim magazynie.",
+    "noDisks": "Maszyna nie ma dysków.",
+    "sharedWith": "Używany też przez {names}",
+    "notDeletable": "Nie możesz go usunąć",
+    "noVolume": "Poza magazynem libvirt",
+    "cdrom": "Obraz instalacyjny",
+    "running": "Maszyna jest uruchomiona.",
+    "forceOff": "Najpierw ją wyłącz",
+    "forceOffDescription": "Jak odłączenie zasilania: niezapisana praca w gościu przepadnie.",
+    "forceOffPending": "Wyłączanie…",
+    "confirm": "Usuń maszynę",
+    "pending": "Usuwanie…",
+    "done": "Usunięto {name}.",
+    "partial": "Usunięto {name}, ale nie udało się usunąć {count, plural, one {dysku} few {# dysków} many {# dysków} other {# dysku}}: {names}."
+  }
+}

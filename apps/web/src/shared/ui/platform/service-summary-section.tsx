@@ -13,7 +13,7 @@ import type { DetailField } from '@/shared/ui/detail-fields'
 export type ServiceFact = DetailField & { description?: ReactNode }
 
 const rowClassName =
-  'flex min-w-0 items-center justify-between gap-x-8 gap-y-2 px-5 py-4 max-sm:px-4 touch:py-5 @max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch'
+  'flex min-w-0 items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-sm:px-4 touch:py-5 @max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch'
 
 const ServiceFactRow = ({ fact, loading }: { fact: ServiceFact; loading: boolean }) => {
   const t = useTranslations('sharedUi.detailFields')

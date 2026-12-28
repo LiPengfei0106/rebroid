@@ -1,8 +1,13 @@
 import { formatBytes } from '@/lib/format-bytes'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformTranslator } from './platform-translator'
 import type { Locale } from '@/i18n/locales'
 import type {
+  DockerResourceRef,
+  OnDockerHost,
   PlatformVolume,
   PlatformVolumeSize,
   PlatformVolumesGridQuery,
@@ -15,7 +20,7 @@ type VolumesGridHrefInput = {
 }
 
 export const buildVolumesGridHref = ({ gridQuery, patch }: VolumesGridHrefInput) =>
-  buildPlatformGridHref({ basePath: '/runtime/volumes', gridQuery, patch })
+  buildPlatformGridHref({ basePath: pagePath('/admin/docker/volumes'), gridQuery, patch })
 
 /**
  * - `current`: measured at `measuredAt`; the volume may have changed since.
@@ -53,12 +58,25 @@ export const volumeSizeSummary = (
   }
 }
 
-/** The volume's own page. */
-export const volumeHref = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
+/** What names a volume in an action: Docker knows it by its name, on one host. */
+export const volumeRef = ({ hostId, name }: { hostId: string; name: string }): DockerResourceRef => ({
+  hostId,
+  id: name
+})
+
+/** The volume's own page on its host. */
+export const volumeHref = ({ hostId, name }: { hostId: string; name: string }) =>
+  pagePath('/admin/docker/volumes/[hostId]/[name]', { hostId, name })
+
+/** The volumes whose sizes can be measured: only those of Rebroid's own host. */
+export const measurableVolumes = <T extends { hostId: string }>(volumes: readonly T[]) =>
+  volumes.filter(volume => isLocalDockerHost(volume.hostId))
 
 /** Volumes that have never been measured, so the page can say how to measure them. */
-export const unmeasuredVolumeNames = (volumes: Pick<PlatformVolume, 'name' | 'size'>[]) =>
-  volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').map(volume => volume.name)
+export const unmeasuredVolumeNames = (volumes: OnDockerHost<Pick<PlatformVolume, 'name' | 'size'>>[]) =>
+  measurableVolumes(volumes)
+    .filter(volume => volume.size.bytes === null && volume.size.state === 'unknown')
+    .map(volume => volume.name)
 
 export type VolumeRemovalBlock = { reason: 'deviceData' } | { reason: 'mounted'; containers: number }
 
@@ -99,9 +117,9 @@ export const volumeNameBatches = (names: readonly string[]) => {
   return batches
 }
 
-/** The device that owns the volume, while it still exists. */
-export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
-  volume.applicationId && !volume.orphaned ? `/devices/${encodeURIComponent(volume.applicationId)}` : undefined
+/** The machine that owns the volume, while it still exists. */
+export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'labels' | 'orphaned'>) =>
+  volume.applicationId && !volume.orphaned ? resourceMachineHref(volume.labels, volume.applicationId) : undefined
 
 /** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
 export const volumeMeasurementProgress = (t: PlatformTranslator, left: number, peak: number) => {
@@ -120,5 +138,5 @@ export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: Platform
 }
 
 /** Sizes that cannot be measured because no helper image is available. */
-export const hasUnavailableVolumeSizes = (volumes: Pick<PlatformVolume, 'size'>[]) =>
-  volumes.some(volume => volume.size.state === 'unavailable')
+export const hasUnavailableVolumeSizes = (volumes: OnDockerHost<Pick<PlatformVolume, 'size'>>[]) =>
+  measurableVolumes(volumes).some(volume => volume.size.state === 'unavailable')

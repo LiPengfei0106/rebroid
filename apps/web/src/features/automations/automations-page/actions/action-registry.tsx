@@ -25,8 +25,11 @@ import { waitForTextAction } from './android/wait-for-text.action'
 import { waitAction } from './android/wait.action'
 import { assertFileExistsAction } from './assertions/file-exists.action'
 import { textExistsAction, textMissingAction } from './assertions/text-assertions.action'
+import { runContainerCommandAction } from './container/run-command.action'
 import { logAction } from './debug/log.action'
-import { saveScreenshotAction } from './debug/save-screenshot.action'
+import { mouseClickAction } from './desktop/mouse-click.action'
+import { mouseScrollAction } from './desktop/mouse-scroll.action'
+import { pressKeysAction } from './desktop/press-keys.action'
 import { deleteFileAction } from './files/delete-file.action'
 import { fileExistsAction } from './files/file-exists.action'
 import { listFilesAction } from './files/list-files.action'
@@ -34,6 +37,14 @@ import { pullFileAction } from './files/pull-file.action'
 import { pushFileAction } from './files/push-file.action'
 import { failAction } from './flow/fail.action'
 import { stopAction } from './flow/stop.action'
+import {
+  forceOffMachineAction,
+  restartMachineAction,
+  shutdownMachineAction,
+  startMachineAction
+} from './machine/power.action'
+import { createSnapshotAction, revertSnapshotAction } from './machine/snapshot.action'
+import { waitForMachineStateAction } from './machine/wait-for-state.action'
 import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
 import { removeAllowedCidrAction } from './network/remove-allowed-cidr.action'
@@ -43,7 +54,11 @@ import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
 import { visionObserveAction } from './vision/observe.action'
-import type { AutomationActionDefinition, AutomationActionTranslator } from './automation-action-definition'
+import type {
+  AutomationActionDefinition,
+  AutomationActionIconKey,
+  AutomationActionTranslator
+} from './automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const actionDefinitions = [
@@ -62,6 +77,9 @@ const actionDefinitions = [
   tapNormalizedAction,
   swipeAction,
   swipeNormalizedAction,
+  mouseClickAction,
+  mouseScrollAction,
+  pressKeysAction,
   inputTextAction,
   setClipboardAction,
   getClipboardAction,
@@ -85,29 +103,40 @@ const actionDefinitions = [
   stopAction,
   failAction,
   logAction,
-  saveScreenshotAction,
   visionObserveAction,
   visionLocateAction,
+  startMachineAction,
+  waitForMachineStateAction,
+  shutdownMachineAction,
+  restartMachineAction,
+  forceOffMachineAction,
+  createSnapshotAction,
+  revertSnapshotAction,
+  runContainerCommandAction,
   aiRunAction
 ] satisfies AutomationActionDefinition[]
 
 const actionDefinitionByUses = new Map(actionDefinitions.map(definition => [definition.uses, definition]))
 
-const fallbackAppearance = (uses: string): Pick<AutomationActionDefinition, 'category' | 'iconKey'> => {
-  if (uses.startsWith('ai.')) return { category: 'AI', iconKey: 'sparkles' }
-  if (uses.startsWith('vision.')) return { category: 'Vision', iconKey: 'search' }
-  if (uses.startsWith('container.network.')) return { category: 'Network', iconKey: 'network' }
-  if (uses.startsWith('assert.')) return { category: 'Assertions', iconKey: 'check' }
-  if (uses.startsWith('flow.')) return { category: 'Flow', iconKey: 'route' }
-  if (uses.startsWith('debug.') || uses.startsWith('artifact.')) return { category: 'Debug', iconKey: 'debug' }
-  if (uses.includes('File')) return { category: 'Files', iconKey: 'file' }
-  return { category: 'Device', iconKey: 'device' }
+const fallbackIcon = (uses: string): AutomationActionIconKey => {
+  if (uses.startsWith('ai.')) return 'sparkles'
+  if (uses.startsWith('vision.')) return 'search'
+  if (uses.startsWith('android.network.')) return 'network'
+  if (uses.startsWith('screen.')) return 'click'
+  if (uses.startsWith('mouse.')) return 'mouse'
+  if (uses.startsWith('keyboard.')) return 'keyboard'
+  if (uses.startsWith('clipboard.')) return 'message'
+  if (uses.startsWith('assert.')) return 'check'
+  if (uses.startsWith('flow.')) return 'route'
+  if (uses.startsWith('debug.')) return 'debug'
+  if (uses.includes('File')) return 'file'
+  return 'device'
 }
 
 const createFallbackDefinition = (uses: string, command?: AutomationCommand): AutomationActionDefinition => {
   return {
     uses,
-    ...fallbackAppearance(uses),
+    iconKey: fallbackIcon(uses),
     label: command?.label ?? uses,
     description: command?.description,
     defaultInput: () => ({ ...command?.editor.inputDefaults }),
@@ -120,7 +149,7 @@ const createFallbackDefinition = (uses: string, command?: AutomationCommand): Au
         .map(([key, value]) => `${key}: ${String(value)}`)
         .join(', ')
     },
-    renderEditor: props => <SchemaActionFields {...props} />
+    Editor: SchemaActionFields
   }
 }
 
@@ -143,19 +172,6 @@ export const normalizeActionInput = (uses: string, input: Record<string, unknown
 export const getActionUiStateFromInput = (uses: string, input: Record<string, unknown>) => {
   const definition = getAutomationActionDefinition(uses)
   return definition.fromBackendInput ? definition.fromBackendInput(input) : {}
-}
-
-export const getBackendActionInput = (
-  uses: string,
-  input: Record<string, unknown>,
-  uiState: Record<string, unknown> = {}
-) => {
-  if (Object.values(input).some(hasRuntimeBinding)) return input
-  const definition = getAutomationActionDefinition(uses)
-  const normalizedInput = normalizeActionInput(uses, input)
-  return definition.toBackendInput
-    ? { ...normalizedInput, ...definition.toBackendInput(normalizedInput, uiState) }
-    : normalizedInput
 }
 
 export const summarizeActionInput = (

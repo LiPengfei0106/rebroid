@@ -17,13 +17,17 @@ vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   createEgressGatewayAction: vi.fn(),
   updateEgressGatewayAction: vi.fn(),
   deleteEgressGatewayAction: vi.fn(),
+  deleteEgressGatewaysAction: vi.fn(),
   testEgressGatewayAction: vi.fn(),
+  testEgressGatewaysAction: vi.fn(),
   getEgressGatewayAttachPlanAction: vi.fn(),
   attachEgressGatewayAction: vi.fn(),
-  rebuildEgressGatewayAction: vi.fn()
+  rebuildEgressGatewayAction: vi.fn(),
+  rebuildEgressGatewaysAction: vi.fn()
 }))
-vi.mock('next/navigation', () => ({
-  usePathname: () => '/security/egress-gateways',
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/admin/networking/egress-gateways',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -89,7 +93,7 @@ const surfshark = gateway({
   deviceCount: 1
 })
 
-const fakeApi = (): EgressGatewaysApi => ({
+const fakeSingleApi = (): Omit<EgressGatewaysApi, 'removeMany' | 'testMany' | 'rebuildMany'> => ({
   list: vi.fn(() => Promise.resolve(actionOk(list))),
   candidates: vi.fn(() =>
     Promise.resolve(
@@ -149,6 +153,17 @@ const fakeApi = (): EgressGatewaysApi => ({
     )
   )
 })
+
+/** Answers each bulk call with what the fake would answer for every gateway on its own. */
+const fakeApi = (): EgressGatewaysApi => {
+  const api = fakeSingleApi()
+  return {
+    ...api,
+    removeMany: vi.fn(async ids => actionOk(await Promise.all(ids.map(api.remove)))),
+    testMany: vi.fn(async ids => actionOk(await Promise.all(ids.map(api.test)))),
+    rebuildMany: vi.fn(async ids => actionOk(await Promise.all(ids.map((id: string) => api.rebuild(id, {})))))
+  }
+}
 
 const surfsharkPlan = {
   containerName: 'torrents-surfshark-1',
@@ -221,7 +236,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(screen.getByText('Egress gateways are unavailable')).toBeVisible()
     expect(screen.getByText(/Firewall enforcement is turned off\./)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Open Feature management' })).toHaveAttribute('href', '/platform/features')
+    expect(screen.getByRole('link', { name: 'Open Features' })).toHaveAttribute('href', '/admin/system/features')
   })
 
   it('points a host that cannot route at the host requirements', () => {
@@ -235,7 +250,7 @@ describe('EgressGatewaysPageClient', () => {
       'href',
       expect.stringContaining('egress-gateways.md#host-requirements')
     )
-    expect(screen.getByText(/Gateways can be added once this host can route device traffic/)).toBeVisible()
+    expect(screen.getByText(/This host isn't ready to route device traffic/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
   })
 
@@ -308,7 +323,8 @@ describe('EgressGatewaysPageClient', () => {
         message: 'Set these devices to Direct or another gateway before deleting Sweden VPN: Signal, Wallet.',
         devices: [
           { id: 'app-signal', name: 'Signal' },
-          { id: 'app-wallet', name: 'Wallet' }
+          { id: 'app-wallet', name: 'Wallet' },
+          { id: 'template-kiosk', name: 'Kiosk', kind: 'workspace' }
         ]
       })
     )
@@ -325,9 +341,13 @@ describe('EgressGatewaysPageClient', () => {
     const refusal = await screen.findByRole('dialog', { name: 'Sweden VPN is still in use' })
     expect(within(refusal).getByRole('link', { name: 'Signal' })).toHaveAttribute(
       'href',
-      '/devices/app-signal?view=network'
+      '/machines/android/app-signal/network'
     )
     expect(within(refusal).getByRole('link', { name: 'Wallet' })).toBeVisible()
+    expect(within(refusal).getByRole('link', { name: 'Kiosk' })).toHaveAttribute(
+      'href',
+      '/admin/workspaces/template-kiosk'
+    )
     fireEvent.click(within(refusal).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(row('Sweden VPN')).getByText('Connected')).toBeVisible()
@@ -386,6 +406,36 @@ describe('EgressGatewaysPageClient', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-se', { containerName: 'gluetun-de' }))
     expect(await within(row('Sweden VPN')).findByText('gluetun-de')).toBeVisible()
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN now uses gluetun-de' }))
+  })
+
+  it('shows why a move failed in its confirmation, and in the form once that is closed', async () => {
+    const api = fakeApi()
+    vi.mocked(api.update).mockResolvedValueOnce(
+      actionError({ code: 'upstream_unavailable', message: 'Docker did not answer in time.' })
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Sweden VPN', 'Edit gateway')
+    const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
+    const picker = await within(edit).findByRole('combobox', { name: /^Container/ })
+    await waitFor(() => expect(picker).not.toHaveAttribute('data-disabled'))
+    fireEvent.click(picker)
+    fireEvent.change(picker, { target: { value: 'gluetun-de' } })
+    const option = await screen.findByRole('option', { name: /gluetun-de/ })
+    fireEvent.pointerDown(option)
+    fireEvent.click(option)
+    fireEvent.click(within(edit).getByRole('button', { name: 'Move gateway' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Move Sweden VPN to gluetun-de?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Move gateway' }))
+
+    expect(await within(confirm).findByText(/Docker did not answer in time/)).toBeVisible()
+    expect(within(edit).queryByText(/Docker did not answer in time/)).toBeNull()
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    expect(await within(edit).findByText(/Docker did not answer in time/)).toBeInTheDocument()
   })
 
   it('completes setup inside the details: Attach for me, or attach manually with the compose snippet', async () => {
@@ -550,7 +600,7 @@ describe('EgressGatewaysPageClient', () => {
     )
     await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
-    expect(within(dialog).getByText(/saves this only once torrents-surfshark-1 is attached/)).toBeVisible()
+    expect(within(dialog).getByText(/This setting is saved after torrents-surfshark-1 is attached/)).toBeVisible()
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Keep attached' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
 
@@ -686,7 +736,7 @@ describe('EgressGatewaysPageClient', () => {
     const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
     fireEvent.click(within(edit).getByRole('checkbox'))
     expect(within(edit).getByText('Saving does not attach torrents-surfshark-1')).toBeVisible()
-    expect(within(edit).getByText(/Saving restarts nothing/)).toBeVisible()
+    expect(within(edit).getByText(/Saving won't restart the container/)).toBeVisible()
     expect(within(edit).getByText(/Rebroid restarts torrents-surfshark-1 and the containers that share/)).toBeVisible()
     fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true }))
@@ -720,7 +770,7 @@ describe('EgressGatewaysPageClient', () => {
     const details = await screen.findByRole('dialog', { name: 'Sweden VPN' })
     expect(within(details).getByRole('link', { name: 'gluetun-se' })).toHaveAttribute(
       'href',
-      '/runtime/containers/c0ffee'
+      '/admin/docker/containers/local/c0ffee'
     )
   })
 
@@ -775,6 +825,24 @@ describe('EgressGatewaysPageClient', () => {
   })
 })
 
+it('orders gateways by name first, and by how much their state needs attention from the header', () => {
+  render(
+    <EgressGatewaysPageClient
+      initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+      api={fakeApi()}
+    />
+  )
+  const names = () =>
+    screen
+      .getAllByRole('row')
+      .flatMap(element => within(element).queryByText(/^(Netherlands|Surfshark|Sweden VPN)$/)?.textContent ?? [])
+  expect(names()).toEqual(['Netherlands', 'Surfshark', 'Sweden VPN'])
+  fireEvent.click(screen.getByRole('button', { name: 'State' }))
+  expect(names()).toEqual(['Surfshark', 'Netherlands', 'Sweden VPN'])
+  fireEvent.click(screen.getByRole('button', { name: 'State' }))
+  expect(names()).toEqual(['Sweden VPN', 'Netherlands', 'Surfshark'])
+})
+
 describe('EgressGatewaysPageClient bulk actions', () => {
   const germany = gateway({
     id: 'gw-de',
@@ -810,13 +878,11 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     const targets = within(dialog).getByRole('list', { name: 'Gateways to delete' })
     expect(within(targets).getByText('Netherlands')).toBeVisible()
     expect(within(targets).queryByText('Sweden VPN')).toBeNull()
-    expect(api.remove).not.toHaveBeenCalled()
+    expect(api.removeMany).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete gateways' }))
 
     await waitFor(() => expect(screen.queryByText('Netherlands')).toBeNull())
-    expect(api.remove).toHaveBeenCalledTimes(2)
-    expect(api.remove).toHaveBeenCalledWith('gw-nl')
-    expect(api.remove).toHaveBeenCalledWith('gw-de')
+    expect(vi.mocked(api.removeMany).mock.calls.map(([ids]) => ids.toSorted())).toEqual([['gw-de', 'gw-nl']])
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Some gateways could not be deleted',
@@ -844,7 +910,7 @@ describe('EgressGatewaysPageClient bulk actions', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete Germany?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete gateway' }))
-    await waitFor(() => expect(api.remove).toHaveBeenCalledExactlyOnceWith('gw-de'))
+    await waitFor(() => expect(api.removeMany).toHaveBeenCalledExactlyOnceWith(['gw-de']))
 
     await filterGridByText('')
     expect(isSelected('Netherlands')).not.toBeChecked()
@@ -879,12 +945,11 @@ describe('EgressGatewaysPageClient bulk actions', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Rebuild 2 gateways?' })
     expect(within(dialog).getByText(/does not restart a VPN container here/)).toBeVisible()
-    expect(api.rebuild).not.toHaveBeenCalled()
+    expect(api.rebuildMany).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rebuild gateways' }))
 
-    await waitFor(() => expect(api.rebuild).toHaveBeenCalledTimes(2))
-    expect(api.rebuild).toHaveBeenCalledWith('gw-se', {})
-    expect(api.rebuild).toHaveBeenCalledWith('gw-nl', {})
+    await waitFor(() => expect(api.rebuildMany).toHaveBeenCalledOnce())
+    expect(vi.mocked(api.rebuildMany).mock.calls[0][0].toSorted()).toEqual(['gw-nl', 'gw-se'])
     expect(await within(row('Sweden VPN')).findByText('Reconnecting')).toBeVisible()
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -913,8 +978,7 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Selected gateways reach the internet' }))
     )
-    expect(api.test).toHaveBeenCalledTimes(1)
-    expect(api.test).toHaveBeenCalledWith('gw-nl')
+    expect(api.testMany).toHaveBeenCalledExactlyOnceWith(['gw-nl'])
     expect(within(row('Netherlands')).getByText('45.83.220.10 · Netherlands')).toBeVisible()
     expect(isSelected('Netherlands')).not.toBeChecked()
     expect(isSelected('Germany')).toBeChecked()
@@ -947,6 +1011,38 @@ describe('EgressGatewaysPageClient bulk actions', () => {
 
     test.finish()
     await waitFor(() => expect(within(details).getByRole('button', { name: 'Test connection' })).toBeEnabled())
-    expect(api.test).toHaveBeenCalledTimes(1)
+    expect(api.testMany).toHaveBeenCalledOnce()
+  })
+
+  it('updates each rebuilt gateway when its answer arrives, before the rest are rebuilt', async () => {
+    const api = fakeApi()
+    const rest = Promise.withResolvers<Awaited<ReturnType<EgressGatewaysApi['rebuildMany']>>>()
+    vi.mocked(api.rebuildMany)
+      .mockImplementationOnce(async ([first]) => actionOk([await api.rebuild(first, {})]))
+      .mockReturnValueOnce(rest.promise)
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [list.gateways[0], germany] }}
+        api={api}
+      />
+    )
+    selectRows('Sweden VPN', 'Germany')
+    fireEvent.contextMenu(row('Sweden VPN'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rebuild selected (2)' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Rebuild 2 gateways?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rebuild gateways' }))
+
+    await waitFor(() => expect(api.rebuildMany).toHaveBeenCalledTimes(2))
+    const [[both], [left]] = vi.mocked(api.rebuildMany).mock.calls
+    expect(left).toEqual(both.slice(1))
+    await waitFor(() => expect(screen.getAllByText('Reconnecting')).toHaveLength(1))
+    expect(toast).not.toHaveBeenCalled()
+
+    rest.resolve(actionError({ code: 'upstream_unavailable', message: 'Docker did not answer.' }))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ description: expect.stringContaining('1 succeeded, 1 failed.') })
+      )
+    )
   })
 })

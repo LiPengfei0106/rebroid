@@ -1,7 +1,6 @@
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { SerialQueue } from '../../common/serial-queue';
-import { orchestratorMigrations } from '../../database/migrations';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
@@ -11,18 +10,15 @@ import {
 } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from './automation-runs.repository';
 import { decodeRunHistoryCursor } from './run-history-cursor';
+import { openTestDatabase } from '../../database/testing/open-test-database';
+
+const app = { targetHostId: '', targetDeviceId: 'app' };
 
 let db: SerializedSqliteDataSource;
 let runs: AutomationRunsRepository;
 
 beforeEach(async () => {
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([Automation, AutomationRun, AutomationRunEvent]);
   runs = new AutomationRunsRepository(
     db.getRepository(AutomationRun),
     new SerialQueue(),
@@ -98,6 +94,22 @@ it('searches and pages retained workflow history beyond the first fifty runs', a
     sort: 'steps:desc',
   });
   expect(targets.items.map(({ run }) => run.id)).toEqual([failed.id]);
+  const uuid = '7d1c0c5e-0000-4000-8000-000000000001';
+  const onMachine = { ...old, targetDeviceId: uuid, createdAt: new Date() };
+  const [here, elsewhere] = await repository.save([
+    { ...onMachine, targetKind: 'virtual-machine', targetHostId: 'lab' },
+    { ...onMachine, targetKind: 'virtual-machine', targetHostId: 'attic' },
+  ]);
+  const machines = await runs.searchHistory('workflow', {
+    ...scope,
+    q: 'Build server',
+    matchingTargetIds: ['old-device', uuid],
+    matchingVirtualMachines: [{ hostId: 'lab', uuid }],
+  });
+  expect(machines.items.map(({ run }) => run.id).sort()).toEqual(
+    [failed.id, here.id].sort(),
+  );
+  await repository.delete([here.id, elsewhere.id]);
   const page = await runs.searchHistory('workflow', {
     ...scope,
     page: 2,
@@ -180,12 +192,12 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
     );
   }
 
-  const first = await runs.listApplicationWorkflows('owner', 'app', 0, 1, '');
+  const first = await runs.listApplicationWorkflows('owner', app, 0, 1, '');
   expect(first).toMatchObject({
     total: 2,
     items: [{ run: { id: failed.id }, automationName: null }],
   });
-  const second = await runs.listApplicationWorkflows('owner', 'app', 1, 1, '');
+  const second = await runs.listApplicationWorkflows('owner', app, 1, 1, '');
   expect(second).toMatchObject({
     total: 2,
     items: [
@@ -213,27 +225,53 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
     expect.anything(),
   );
   await expect(
-    runs.listApplicationWorkflows('owner', 'app', 0, 25, 'INVENTORY'),
+    runs.listApplicationWorkflows('owner', app, 0, 25, 'INVENTORY'),
   ).resolves.toMatchObject({ total: 1 });
   await expect(
-    runs.listApplicationWorkflows('owner', 'app', 0, 25, '%'),
+    runs.listApplicationWorkflows('owner', app, 0, 25, '%'),
   ).resolves.toMatchObject({ total: 0 });
   await expect(
-    runs.listApplicationWorkflows('owner', 'app', 0, 25, '', 'workflow'),
+    runs.listApplicationWorkflows('owner', app, 0, 25, '', 'workflow'),
   ).resolves.toMatchObject({
     total: 1,
     items: [{ run: { id: completed.id } }],
   });
   await expect(
-    runs.findApplicationWorkflow('owner', 'app', failed.id),
+    runs.findApplicationWorkflow('owner', app, failed.id),
   ).resolves.toMatchObject({
     run: { error: 'Runtime unavailable' },
   });
   for (const excluded of [otherApp, otherOwner, adHoc, stepTrial]) {
     await expect(
-      runs.findApplicationWorkflow('owner', 'app', excluded.id),
+      runs.findApplicationWorkflow('owner', app, excluded.id),
     ).resolves.toBeNull();
   }
+});
+
+it('keeps the runs of one UUID on two hosts apart', async () => {
+  const save = (targetHostId: string) =>
+    db.getRepository(AutomationRun).save({
+      automationId: 'workflow',
+      ownerUserId: 'owner',
+      targetKind: 'virtual-machine',
+      targetHostId,
+      targetDeviceId: 'uuid',
+      trigger: AutomationRunTrigger.Manual,
+      status: AutomationRunStatus.Success,
+    });
+  const here = await save('host-a');
+  const there = await save('host-b');
+  const machine = { targetHostId: 'host-a', targetDeviceId: 'uuid' };
+
+  await expect(
+    runs.listApplicationWorkflows('owner', machine, 0, 25, ''),
+  ).resolves.toMatchObject({ total: 1, items: [{ run: { id: here.id } }] });
+  await expect(
+    runs.findApplicationWorkflow('owner', machine, here.id),
+  ).resolves.toMatchObject({ run: { id: here.id } });
+  await expect(
+    runs.findApplicationWorkflow('owner', machine, there.id),
+  ).resolves.toBeNull();
 });
 
 it('prunes only expired finished workflow and ad hoc AI runs with their results and events', async () => {

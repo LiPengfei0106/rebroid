@@ -1,29 +1,34 @@
 import type { FormEventHandler } from 'react'
+import { runtimeSettingsLimits } from '@rebroid/core/contracts/settings-forms'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
+import {
+  keepRunningSeconds,
+  maxIdleMinutes,
+  minutesFromSeconds,
+  secondsFromMinutes
+} from '@/shared/model/settings/idle-timeout'
 import {
   defaultOrchestratorUiSettings,
   type OrchestratorUiSettings
 } from '@/shared/model/settings/orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { AndroidContainerSecuritySection } from './android-container-security-section'
 import { AndroidRenderingSection } from './android-rendering-section'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 const numberValue = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
-const secondsPerMinute = 60
-/** The runtime contract's "keep running until someone stops it" timeout. */
-const keepRunningTimeoutSeconds = runtimeSettingsLimits.defaultInactivityTimeoutSeconds.min
 const keepRunning = (settings: OrchestratorUiSettings) =>
-  settings.defaultInactivityTimeoutSeconds === keepRunningTimeoutSeconds
+  settings.defaultInactivityTimeoutSeconds === keepRunningSeconds
 /** The timeout to offer when keep-running is turned off: the saved one, or the platform default. */
 const timeoutAfterKeepRunning = (savedSettings: OrchestratorUiSettings) =>
   savedSettings.defaultInactivityTimeoutSeconds > 0
@@ -116,6 +121,13 @@ export const PlatformRuntimeFieldsSection = ({
           disabled={disabled}
           onChange={androidRendering => onSettingsChange({ androidRendering })}
         />
+        <AndroidContainerSecuritySection
+          settings={settings.androidContainerSecurity}
+          savedSettings={savedSettings.androidContainerSecurity}
+          loading={loading}
+          disabled={disabled}
+          onChange={androidContainerSecurity => onSettingsChange({ androidContainerSecurity })}
+        />
 
         <SettingsSection
           title={t('lifecycle.title')}
@@ -128,7 +140,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('lifecycle.keepRunningDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={keepRunning(settings)}
@@ -136,7 +148,7 @@ export const PlatformRuntimeFieldsSection = ({
                 onCheckedChange={checked =>
                   onSettingsChange({
                     defaultInactivityTimeoutSeconds: checked
-                      ? keepRunningTimeoutSeconds
+                      ? keepRunningSeconds
                       : timeoutAfterKeepRunning(savedSettings)
                   })
                 }
@@ -156,25 +168,24 @@ export const PlatformRuntimeFieldsSection = ({
             }
           >
             {loading ? (
-              <Skeleton className='touch-control h-9 w-44' />
+              <NumberInputSkeleton />
             ) : (
-              <InlineUnitInput
+              <NumberInput
                 unit={t('lifecycle.minutes')}
-                value={
+                value={minutesFromSeconds(
                   keepRunning(settings)
-                    ? timeoutAfterKeepRunning(savedSettings) / secondsPerMinute
-                    : settings.defaultInactivityTimeoutSeconds / secondsPerMinute
-                }
+                    ? timeoutAfterKeepRunning(savedSettings)
+                    : settings.defaultInactivityTimeoutSeconds
+                )}
                 disabled={disabled || keepRunning(settings)}
                 min={1}
-                max={1440}
+                max={maxIdleMinutes}
+                step='any'
                 onChange={event =>
                   onSettingsChange({
-                    defaultInactivityTimeoutSeconds: Math.round(
-                      numberValue(
-                        Number(event.target.value) * secondsPerMinute,
-                        settings.defaultInactivityTimeoutSeconds
-                      )
+                    defaultInactivityTimeoutSeconds: numberValue(
+                      secondsFromMinutes(Number(event.target.value)),
+                      settings.defaultInactivityTimeoutSeconds
                     )
                   })
                 }
@@ -188,7 +199,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('lifecycle.cleanupOnStopDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={settings.removeRuntimeOnStop}
@@ -210,9 +221,9 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('uploads.maxApkSizeDescription')}
           >
             {loading ? (
-              <Skeleton className='touch-control h-9 w-44' />
+              <NumberInputSkeleton />
             ) : (
-              <InlineUnitInput
+              <NumberInput
                 unit='MB'
                 value={settings.maxApkUploadSizeMb}
                 disabled={disabled}
@@ -237,7 +248,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('dockerCleanup.itemDescription')}
           >
             <ResourceLink
-              href='/platform/scheduler'
+              href={pagePath('/admin/system/maintenance-tasks')}
               className='inline-flex min-h-8 items-center gap-1.5 text-sm whitespace-nowrap'
             >
               {t('dockerCleanup.open')}
@@ -261,7 +272,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('danger.removeDataDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={settings.removeDataOnDelete}

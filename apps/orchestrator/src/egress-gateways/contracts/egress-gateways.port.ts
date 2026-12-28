@@ -1,14 +1,5 @@
 export const EGRESS_GATEWAYS = Symbol('EGRESS_GATEWAYS');
 
-export const egressGatewayStates = [
-  'connected',
-  'reconnecting',
-  'container-stopped',
-  'tunnel-down',
-  'setup-required',
-  'failed',
-] as const;
-
 /**
  * `connected`: the VPN container runs and its adapter is healthy.
  * `reconnecting`: the adapter is starting, or unhealthy for less than 30 s.
@@ -18,7 +9,13 @@ export const egressGatewayStates = [
  * can attach it, such as declaring the egress network in its compose file.
  * `failed`: Rebroid could not set the gateway up; it retries with backoff.
  */
-export type EgressGatewayState = (typeof egressGatewayStates)[number];
+export type EgressGatewayState =
+  | 'connected'
+  | 'reconnecting'
+  | 'container-stopped'
+  | 'tunnel-down'
+  | 'setup-required'
+  | 'failed';
 
 /** How orchestrator messages name each state. */
 export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
@@ -31,15 +28,11 @@ export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
 };
 
 /** Why Rebroid cannot attach the egress network to the running VPN container. */
-export const egressGatewayProblemCodes = [
-  /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
-  'route-conflict',
-  /** Rebroid could not put back the tunnel routes it moved aside to attach the network; restart the container. */
-  'routes-not-restored',
-] as const;
-
 export type EgressGatewayProblemCode =
-  (typeof egressGatewayProblemCodes)[number];
+  /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
+  | 'route-conflict'
+  /** Rebroid could not put back the tunnel routes it moved aside to attach the network; restart the container. */
+  | 'routes-not-restored';
 
 export interface EgressGatewayView {
   id: string;
@@ -85,7 +78,7 @@ export interface EgressGatewayComposeNetwork {
 }
 
 /** A container that shares the VPN container's network namespace. */
-export interface EgressGatewayDependentContainer {
+interface EgressGatewayDependentContainer {
   id: string;
   name: string;
   running: boolean;
@@ -176,10 +169,12 @@ export interface EgressGatewayRouteSummary {
   state: EgressGatewayState;
 }
 
-/** A managed device that uses an egress gateway. */
+/** What uses an egress gateway: a managed device, unless it has a kind. */
 export interface EgressGatewayDevice {
   id: string;
   name: string;
+  /** A container workspace, or the template that others start from. */
+  kind?: 'container' | 'workspace';
 }
 
 /**
@@ -193,6 +188,8 @@ export interface EgressRoutedDevicesSource {
   countRouted(): Promise<Map<string, number>>;
   /** The devices that still exist among the ids. */
   findDevices(ids: readonly string[]): Promise<EgressGatewayDevice[]>;
+  /** The gateway's name or state changed, which its devices show as their route. */
+  routeChanged(gatewayId: string): Promise<void>;
 }
 
 /**
@@ -215,7 +212,6 @@ export interface EgressGatewaysPort {
   ): Promise<Map<string, EgressGatewayRouteSummary>>;
   /** Exact id, else exact name; null when neither matches. */
   findGateway(idOrName: string): Promise<EgressGatewayView | null>;
-  getAvailability(): Promise<EgressGatewaysAvailability>;
   listCandidates(): Promise<EgressGatewayCandidate[]>;
   /** Attaches the container to a new egress network and starts its adapter. */
   create(input: {

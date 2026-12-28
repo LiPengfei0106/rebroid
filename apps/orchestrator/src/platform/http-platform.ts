@@ -1,5 +1,4 @@
-import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
-import type { ValidationError } from 'class-validator';
+import type { Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import {
@@ -7,8 +6,10 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import fastifyHelmet from '@fastify/helmet';
+import { LogController } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import { HttpValidationPipe } from '../common/http-validation.pipe';
 import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
 import { PinoNestLogger } from './pino-nest-logger';
 import { secretHeaders } from '@rebroid/core/access/headers';
@@ -22,19 +23,6 @@ const redactedLogPaths = [
   ...secretHeaders.map((name) => `req.headers["${name}"]`),
   'res.headers["set-cookie"]',
 ];
-
-class HttpValidationPipe extends ValidationPipe {
-  override createExceptionFactory() {
-    const defaultFactory = super.createExceptionFactory();
-    return (errors: ValidationError[] = []) => {
-      const exception = defaultFactory(errors) as BadRequestException;
-      return new BadRequestException({
-        ...(exception.getResponse() as object),
-        fields: errors.map(({ property }) => property),
-      });
-    };
-  }
-}
 
 const shouldDisableResponseCache = (url: string) => {
   const path = url.split('?')[0] ?? url;
@@ -63,7 +51,7 @@ export const createFastifyAdapter = (
       const requestId = request.headers['x-request-id'];
       return typeof requestId === 'string' ? requestId : randomUUID();
     },
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
     logger: {
       level,
       stream,
@@ -133,11 +121,5 @@ export const configureFastifyPlatform = async (app: NestFastifyApplication) => {
   }
 
   app.useGlobalFilters(new HttpErrorEnvelopeFilter());
-  app.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
 };

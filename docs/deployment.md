@@ -1,22 +1,42 @@
 # Deployment
 
-Rebroid ships as a Docker Compose stack for a single Linux host. For settings not covered here, see [Configuration](configuration.md).
+How to install Rebroid on a Linux server with Docker Compose, open it from other computers, update it and set up each feature. [Configuration](configuration.md) lists every setting.
 
 ## Host requirements
 
-[Compatibility](compatibility.md#supported-hosts) lists the supported versions.
+- Native Linux on x86-64, with Docker Engine running as root and Docker Compose. Rootful Podman [works too](#podman). [Supported hosts](compatibility.md#supported-hosts) has the versions.
+- For Android devices: binder support and a few kernel modules. See [ReDroid host checks](#redroid-host-checks).
+- Internet access, to download images. If you use text recognition, its models (about 40 MB) download on the first start, from Hugging Face or a mirror.
+- For Google Play images: at least 10 GB of free disk and 3 GB of free memory, better 4 GB.
 
-- Native Linux on x86-64 (amd64), kernel 5.15 or later. Docker Desktop, Podman machine and other VM-backed desktop engines are not supported.
-- A **rootful** Docker Engine 26.0 or later, or rootful Podman 5.4 or later with Netavark. Rootless engines cannot run ReDroid's privileged containers or manage host firewall rules.
-- Docker Compose 2.30 or later.
-- Android binder support and the iptables filter modules in the kernel. See [ReDroid host checks](#redroid-host-checks).
-- For the optional [firewall agent](#components): a host firewall Rebroid can manage, either Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark. [Egress gateways](egress-gateways.md#host-requirements) need a little more.
-- Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
-- For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
-
-Rebroid starts privileged Android containers and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.
+Rebroid controls the container engine. Treat administrator access to Rebroid as root access to this host, and to every other host you add.
 
 ## Install
+
+There are three ways:
+
+- **[Quick start](../README.md#quick-start)**: copy the Compose file from the README. It covers Android devices, virtual machines, containers and remote desktops, but not connected phones and text recognition.
+- **[The full stack](#run-a-tagged-release)**: every service, from published images. The rest of this guide describes this one.
+- **[From source](#build-from-source)**: the full stack, built on your machine.
+
+Nothing needs configuring. On the first start Rebroid creates its secrets, a self-signed certificate and an administrator password, and keeps them in Docker volumes.
+
+### Run a tagged release
+
+Download the Compose file of the [latest release](https://github.com/maeek/rebroid/releases/latest) into a folder and set `REBROID_IMAGE_TAG` to the same release. Put that release in place of `vX.Y.Z`:
+
+```bash
+RELEASE=vX.Y.Z
+mkdir -p rebroid && cd rebroid
+curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/$RELEASE/deploy/compose.yaml
+echo REBROID_IMAGE_TAG=$RELEASE >> .env
+docker compose pull
+docker compose up -d --no-build
+```
+
+Without `REBROID_IMAGE_TAG`, every `pull` moves to the newest release, including new major versions. [Image tags](compatibility.md#image-tags) lists the other choices.
+
+To move from the quick start to the full stack, replace `compose.yaml` in the same folder. Docker Compose names the volumes after the folder, so in another folder Rebroid starts empty.
 
 ### Build from source
 
@@ -26,54 +46,16 @@ cd rebroid/deploy
 docker compose up -d --build
 ```
 
-Nothing needs configuring. Egress gateways use the published adapter image; to build it from this checkout as well, run `docker compose --profile egress-adapter build`. On first start the stack generates its internal secrets, a self-signed certificate and an initial administrator password, and stores them in Docker volumes.
+The first build takes a while. Egress gateways still use the published adapter image. To build that one too, run `docker compose --profile egress-adapter build`.
 
-Run every `docker compose` command in these guides from the `deploy` directory. Settings go in `deploy/.env`, which Compose reads; start from [`.env.example`](../deploy/.env.example). See [Configuration](configuration.md) for every setting.
+### Where settings go
 
-### Run a tagged release
+Run every `docker compose` command in the folder of your `compose.yaml`. The guides call it `deploy`, its name in the repository.
 
-Prebuilt, signed `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out the [latest release](https://github.com/maeek/rebroid/releases/latest) and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match. For example, for v1.0.0:
+- **`deploy/.env`** holds the settings, one `NAME=value` per line. [`.env.example`](../deploy/.env.example) shows the common ones.
+- **`deploy/compose.override.yaml`** holds your own changes to the services. Compose loads it by itself, unless `.env` sets `COMPOSE_FILE`: then add it to that list, such as `COMPOSE_FILE=compose.yaml:compose.proxy.yaml:compose.override.yaml`.
 
-```bash
-git checkout v1.0.0
-echo REBROID_IMAGE_TAG=v1.0.0 >> .env
-docker compose pull
-docker compose up -d --no-build
-```
-
-Without `REBROID_IMAGE_TAG`, Compose runs the `latest` images, which move to each new release, including new major versions, on the next `pull`. [Image tags](compatibility.md#image-tags) lists the other choices.
-
-Use `--no-build` wherever these guides say `--build`. Building replaces the downloaded images with images of your checkout under the same names.
-
-The first Google Play image build also builds its patch worker image locally, which takes a few extra minutes.
-
-## Components
-
-[`deploy/compose.yaml`](../deploy/compose.yaml) lists every service Rebroid runs, and all of them start by default. Three are optional.
-
-| Service           | What it does                                                                                                                   | Runs with                                                                                                    |          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | -------- |
-| `rebroid`         | The web console, its HTTPS entry point (nginx) and the orchestrator, which manages Android containers, workflows and settings. | root and the container engine socket for the orchestrator; the console and nginx run as an unprivileged user | Required |
-| `display-sidecar` | Streams the screens of virtual devices.                                                                                        | An unprivileged user, no capabilities                                                                        | Required |
-| `firewall-agent`  | Applies each device's outbound network rules on the host.                                                                      | root, the host network, only `NET_ADMIN` and `NET_RAW`                                                       | Optional |
-| `external-adb`    | Connects phones and VMs over your network or USB.                                                                              | An unprivileged user, no capabilities, your LAN and optionally USB                                           | Optional |
-| `ocr-sidecar`     | Reads text on device screens for workflows. About 1.1 GB.                                                                      | An unprivileged user, no capabilities                                                                                         | Optional |
-
-Without an optional service:
-
-- **`firewall-agent`**: devices get unrestricted outbound access, including to your LAN, and the per-device network access choice is unavailable. Only users with the **Use internet** permission can create devices, and devices cannot be cloned. Devices already set to **Approved destinations only** cannot start until you add the service back. [Egress gateways](egress-gateways.md) are unavailable too. Rebroid no longer runs a root container in the host network, and the host needs no manageable firewall.
-- **`external-adb`**: you cannot connect phones or VMs. Rebroid no longer runs a container that reaches your LAN or USB devices.
-- **`ocr-sidecar`**: workflows cannot read text on the screen, and the stack downloads about 1.1 GB less.
-
-Only `rebroid` publishes a TCP port on the host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
-
-To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` environment line named in its comment, then apply the change:
-
-```bash
-docker compose up -d --remove-orphans
-```
-
-Its feature then shows as unavailable under **Administration → Features & integrations → Feature management**. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
+Run `docker compose up -d` after each change. If you run published images, use `--no-build` wherever a guide says `--build`: a build replaces the downloaded images under the same names.
 
 ### First sign-in
 
@@ -81,48 +63,60 @@ Its feature then shows as unavailable under **Administration → Features & inte
 docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
-Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**. Once `admin` sets a new password, here or later under account settings, Rebroid deletes the generated password file. To move an instance from another host, choose **Restore from backup** instead. See [Restore a backup](operations.md#restore-a-backup).
+Open `https://localhost:3443` and sign in as `admin`. From another computer, set up [LAN access](#lan-access) first. Set a new password or choose **Skip password change**. Once `admin` has a new password, Rebroid deletes the file with the first one. To move an instance from another host, choose **Restore from backup** here. See [Restore a backup](operations.md#restore-a-backup).
+
+Then choose what Rebroid runs. You can select more than one:
+
+- **Android**: virtual Android devices and connected phones. It selects Docker too, which it needs.
+- **Docker**: the containers, images, networks and volumes of this host. [Containers](#containers) and the Docker of [other hosts](#virtual-machine-hosts) need it too.
+- **Virtual machines**: machines on this host or on other libvirt hosts, which you add afterwards.
+
+An option that is not available says why. For example, `Docker socket not found at <path>` means that the socket is not mounted into the `rebroid` service, and `the engine is not responding` that Docker or Podman is not running. Fix it and choose **Check again**.
+
+Rebroid asks this once. Change it later under **Administration → System → Features**.
 
 ## HTTPS
 
-The `rebroid` service terminates HTTPS on port `3443` with nginx, using a self-signed certificate it generates and stores in the `web-data` volume.
+The console is on port `3443`, over HTTPS with a self-signed certificate.
 
 ### LAN access
 
-Rebroid answers only to `localhost`, `127.0.0.1` and the names its certificate covers. To open it from other machines, list the host names or IPs browsers will use in `deploy/.env`:
+Rebroid answers only to `localhost`, `127.0.0.1` and the names you list. Add the host names and IP addresses browsers use to `deploy/.env`:
 
 ```bash
 REBROID_TLS_HOSTS=192.168.1.11,rebroid.lan
 ```
 
-Then apply it with `docker compose up -d`. Other names get `421 Misdirected Request`. When the list changes, the certificate is regenerated and must be trusted again.
+Apply it with `docker compose up -d`. Other names get `421 Misdirected Request`. A change to the list creates a new certificate, which you must trust again.
 
 ### Trust the certificate
 
-Export the certificate:
+Browsers warn about the self-signed certificate. To stop that, export it:
 
 ```bash
 docker compose cp rebroid:/app/web-data/certificates/rebroid-web.crt ./rebroid-web.crt
 ```
 
-Debian or Ubuntu:
+Then add it on each computer that opens Rebroid, and restart the browser. On Debian or Ubuntu:
 
 ```bash
 sudo cp rebroid-web.crt /usr/local/share/ca-certificates/rebroid-web.crt
 sudo update-ca-certificates
 ```
 
-macOS:
+On macOS:
 
 ```bash
 sudo security add-trusted-cert -d -r trustAsRoot -k /Library/Keychains/System.keychain rebroid-web.crt
 ```
 
-Restart the browser afterwards. Alternatively, put Rebroid behind a reverse proxy with a publicly trusted certificate.
+Or put Rebroid behind a reverse proxy with a publicly trusted certificate.
 
 ## Reverse proxy
 
-Use a dedicated hostname, such as `rebroid.example.com`, served at the root path, and add it to `deploy/.env`:
+Sign in and change the first password before you open Rebroid to the internet.
+
+Give Rebroid a host name of its own, such as `rebroid.example.com`, at the root path. Add it to `deploy/.env`:
 
 ```bash
 REBROID_TLS_HOSTS=rebroid.example.com
@@ -130,21 +124,22 @@ REBROID_TLS_HOSTS=rebroid.example.com
 
 Then connect the proxy in one of two ways.
 
-**Proxy on the host**, such as nginx or Caddy. Add the proxy overlay, which publishes HTTPS and the WebRTC UDP ports on `127.0.0.1` only, to `deploy/.env`:
+**Proxy on the host**, such as nginx or Caddy. Take [`compose.proxy.yaml`](../deploy/compose.proxy.yaml) from the `deploy` folder of your release and add it in `deploy/.env`. It publishes the ports of Rebroid on `127.0.0.1` only:
 
 ```bash
 COMPOSE_FILE=compose.yaml:compose.proxy.yaml
 ```
 
-Apply it with `docker compose up -d` and forward to `https://127.0.0.1:3443`. For a proxy on another host, set `REBROID_PROXY_BIND_ADDRESS` to a private interface and firewall the port so only the proxy can reach it.
+Apply it with `docker compose up -d` and forward to `https://127.0.0.1:3443`. For a proxy on another machine, set `REBROID_PROXY_BIND_ADDRESS` to a private address of this host and let only the proxy reach the port. With the quick start, leave `COMPOSE_FILE` out and change `3443:3443` in your `compose.yaml` to `127.0.0.1:3443:3443` instead.
 
-**Proxy in a container**, such as Nginx Proxy Manager or Traefik. Join `rebroid` to the proxy's Docker network in `deploy/compose.override.yaml`, replacing `proxy_network` with that network's name:
+**Proxy in a container**, such as Nginx Proxy Manager or Traefik. Join `rebroid` to the proxy's Docker network in `deploy/compose.override.yaml`, replacing `proxy_network` with the name of that network:
 
 ```yaml
 services:
   rebroid:
+    # With the quick start, write [default, proxy].
     networks: [proxy]
-    # Optional: stop publishing port 3443 on the host.
+    # Optional: do not publish 3443 on the host.
     ports: !reset []
 
 networks:
@@ -155,26 +150,30 @@ networks:
 
 Apply it with `docker compose up -d` and forward to `https://rebroid:3443`.
 
-Keep public access closed until you have signed in and changed the initial password.
-
 Your proxy must:
 
 - Connect to Rebroid over HTTPS. If it verifies the certificate, trust the exported [certificate](#trust-the-certificate) and verify the name `localhost` or a name in `REBROID_TLS_HOSTS`.
-- Preserve the browser's `Host` header, path, query and `Origin` header. The host name must be in `REBROID_TLS_HOSTS`.
-- Allow WebSocket upgrades and long-lived connections.
-- Disable buffering, caching and compression for proxied responses.
-- Accept request bodies up to 513 MiB for APK uploads. If the proxy is nginx with HTTP/2 on, also set `client_body_buffer_size 4m;`: nginx sizes each upload's HTTP/2 window from it, and the 16 KB default caps uploads near 1 MB/s on high-latency links such as a VPN.
-- Keep the site out of CDN caches and keep query strings out of access logs (event streams carry short-lived tokens in the query).
+- Pass on the browser's `Host` and `Origin` headers, path and query.
+- Allow WebSockets and long-lived connections.
+- Not buffer, cache or compress responses.
+- Accept request bodies up to 513 MiB for APK uploads, and of any size under `/backups/transfer/` and `/virtual-machines/transfer/`, for backups and virtual disks. On nginx with HTTP/2, also set `client_body_buffer_size 4m;`. Its default of 16 KB slows uploads to about 1 MB/s on connections with high latency, such as a VPN.
+- Keep the site out of CDN caches, and query strings out of access logs, because some hold short-lived tokens.
+
+Agents of [other hosts](#virtual-machine-hosts) connect through the proxy too, with a WebSocket at `/host-agents/connect`. Several proxies in a row work. If the proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses. The screens of [containers](#containers), under `/w/`, need the same exemption: they send no cookies, and Rebroid admits each with a ticket.
 
 ### Client addresses
 
-Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP or CIDR **as seen by the `rebroid` container** so sign-in rate limits and audit events record real client addresses. With Docker port publishing this can be a bridge gateway address; for a proxy container, use the proxy network's subnet. To find it, set `REBROID_LOG_LEVEL=debug`, restart with `docker compose up -d`, and check `remoteAddress` in the `edge` line for a request to `/login` in `docker compose logs rebroid`, or in the container's Logs tab with the source set to edge. Remove the setting afterwards. Your public proxy should replace any incoming `X-Forwarded-For` header.
+Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP address or CIDR, so that sign-in limits and the audit log use the real addresses of clients. It must be the address **the `rebroid` container sees**. For a proxy in a container, use the subnet of the proxy's network. For a proxy on the host, it can be the gateway address of a Docker network.
+
+To find it, set `REBROID_LOG_LEVEL=debug`, run `docker compose up -d`, open the sign-in page and look for `remoteAddress` in the `/login` line of `docker compose logs rebroid`. Remove the setting afterwards.
+
+The proxy must replace any `X-Forwarded-For` header that arrives from the internet.
 
 ### Examples
 
-nginx: use [deploy/examples/nginx-reverse-proxy.conf](../deploy/examples/nginx-reverse-proxy.conf).
+**nginx:** use [deploy/examples/nginx-reverse-proxy.conf](../deploy/examples/nginx-reverse-proxy.conf).
 
-Caddy on the same host, with the Rebroid certificate copied to `/etc/caddy/rebroid-web.crt`:
+**Caddy** on the same host, with the Rebroid certificate copied to `/etc/caddy/rebroid-web.crt`:
 
 ```caddyfile
 rebroid.example.com {
@@ -189,33 +188,120 @@ rebroid.example.com {
 }
 ```
 
-In Nginx Proxy Manager, set the proxy host's scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support**. If HTTP/2 support is on, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**, or turn HTTP/2 off, so APK uploads run at full speed.
+**Nginx Proxy Manager:** add the name to the proxy host, set the scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support**. If HTTP/2 is on, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**.
 
 ### WebRTC media
 
-Without extra setup, remote viewers fall back to WebSocket video through the HTTPS origin. For direct WebRTC:
+Android screens use WebRTC over UDP when the browser can reach it. After two failed attempts they continue over HTTPS, which is often less smooth, and try WebRTC again after 30 minutes. To make WebRTC work from outside:
 
-1. In `deploy/.env`, set `REBROID_WEBRTC_BIND_ADDRESS` to the host interface that receives UDP (with the proxy overlay).
-2. Set `DISPLAY_WEBRTC_ICE_HOST` to the IP or hostname browsers can reach over UDP. If the HTTPS hostname points at a CDN or another host, use a different name here.
-3. Allow or forward UDP `40000` (virtual devices) and `40002` (external devices).
+1. Allow or forward UDP ports `40000` (virtual devices) and `40002` (connected phones) to this host.
+2. With `compose.proxy.yaml`, set `REBROID_WEBRTC_BIND_ADDRESS` in `deploy/.env` to the address of this host that receives UDP.
+3. If the console's name does not lead to this host, for example behind a CDN, set `DISPLAY_WEBRTC_ICE_HOST` in `deploy/.env` to an IP address or name that does. With the quick start, set it under `environment` of the `display-sidecar` service instead.
 
 ### Check the proxy
 
-Request `/edge-health` through the proxy and expect `200`. Then sign in, upload an APK, and open a live screen, a workflow run and a container terminal to confirm WebSockets work.
+Request `/edge-health` through the proxy and expect `200`. Then sign in, upload an APK, and open a live screen, a workflow run and a container terminal to confirm that WebSockets work. If you use containers, open the screen of one as well.
+
+## Updates
+
+1. Read the upgrade notes of every release between yours and the new one, in the [release notes](https://github.com/maeek/rebroid/releases) or [CHANGELOG.md](../CHANGELOG.md). You can skip releases.
+2. Take a [backup](operations.md#backups) and keep a copy off the host. v0.7.0 has no backups yet: make a [manual copy](operations.md#manual-copy).
+3. Update, as shown below.
+4. Check **Administration → System → Health**: every service should be healthy, and **This host** should show the new version.
+5. [Update the agents](operations.md#update-an-agent) of your other hosts.
+
+Updates work from v0.7.0 or later. For earlier versions, install fresh and set up your devices and workflows again.
+
+You cannot go back to an older release: it refuses to start on the databases of a newer one. To undo an update, go back to the old Compose file and images, and restore the backup you made with them.
+
+**Quick start.** Its images follow the newest release. Compare your file with the one in the README first: a release may add a service or a volume to it.
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+**Tagged release.** Download the new Compose file, and change `REBROID_IMAGE_TAG` in `.env` to the same release. Put it in place of `vX.Y.Z` here too:
+
+```bash
+curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/vX.Y.Z/deploy/compose.yaml
+# set REBROID_IMAGE_TAG=vX.Y.Z in .env
+docker compose pull
+docker compose up -d --no-build
+```
+
+This replaces `compose.yaml`, so [remove services](#remove-a-service) again if you had removed any. Update `compose.proxy.yaml` and `compose.usb.yaml` too if you use them.
+
+**From source:**
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+### Offline hosts
+
+On a computer with internet access, [deploy/save-docker-images.sh](../deploy/save-docker-images.sh) builds the Rebroid images and saves them as archives. It needs a checkout of the repository with its dependencies installed ([setup](../CONTRIBUTING.md#local-development)). Copy the `deploy` folder to the offline host, load the archives with [deploy/load-docker-images.sh](../deploy/load-docker-images.sh), and start without building or downloading:
+
+```bash
+docker compose up -d --no-build --pull never
+```
+
+If you set `REBROID_IMAGE_TAG`, use the same value on both. The archives go to `deploy/docker-images`, or to the folder you pass to both scripts. The scripts use Docker, or Podman when Docker is missing. Set `CONTAINER_ENGINE` to choose. Archives made by older versions must be made again.
+
+The offline host still needs the Android images, the text recognition models and any Google Play packages it uses. The first Google Play image build also downloads packages for a helper image, which it builds on the host.
+
+## Components
+
+All services of [`deploy/compose.yaml`](../deploy/compose.yaml) start by default. Only `rebroid` is always needed.
+
+The `docker.sock` mount of `rebroid` is optional too. Without it, Docker, Android and containers are unavailable, and Rebroid manages virtual machines and other hosts only.
+
+| Service           | What it does                                                                                                           | Without it                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `rebroid`         | The console, and everything that manages machines, workflows and settings.                                             | Required.                                                                                |
+| `display-sidecar` | Connects Rebroid to virtual Android devices and shows their screens.                                                   | Virtual devices do not start, and **Health** reports a problem while Android is on.      |
+| `stream-relay`    | Shows the screens of [containers](#containers), [remote desktops](#remote-desktops), and RDP of machines on this host. | None of them works. RDP of machines on [other hosts](#virtual-machine-hosts) still does. |
+| `firewall-agent`  | Limits what devices and containers can reach.                                                                          | See below.                                                                               |
+| `external-adb`    | Connects phones and Android VMs over your network or USB.                                                              | You cannot connect any.                                                                  |
+| `ocr-sidecar`     | Reads text on screens for workflows.                                                                                   | Workflows cannot read text. Saves about 1.1 GB of download.                              |
+
+Without `firewall-agent`:
+
+- Devices can reach the internet and your LAN freely. Creating one needs the **Use internet egress** permission, and devices cannot be cloned.
+- Devices already set to **Approved destinations only** or **Internet only** do not start until the service is back.
+- [Containers](#containers) do not start, unless you let them reach your LAN.
+- [Egress gateways](egress-gateways.md) are not available.
+
+`rebroid` starts as root and has the socket of the container engine. `firewall-agent` runs as root in the host's network, with only `NET_ADMIN` and `NET_RAW`. The others run without root rights. `stream-relay` also uses the host's network and opens no port.
+
+Besides the UDP ports for [WebRTC](#webrtc-media), only port `3443` of `rebroid` is published. Do not publish ports of the other services, and do not attach other containers to the `platform` and `external-adb` networks: `ocr-sidecar` answers there without a password.
+
+`display-sidecar` is limited to 4 GB of memory, 4 CPUs and 4096 processes. Set other limits in `deploy/compose.override.yaml`.
+
+### Remove a service
+
+Delete the service from `deploy/compose.yaml`, together with the line under `rebroid` that its comment names. If you use `compose.proxy.yaml`, delete it there too. Then run:
+
+```bash
+docker compose up -d --remove-orphans
+```
+
+For `firewall-agent`, `external-adb` and `ocr-sidecar`, **Administration → System → Features** then shows their features as unavailable, and why. To add a service back, restore both parts from the `compose.yaml` of your release and run the same command. Rebroid notices within a minute, or when you choose **Check again** on that page.
 
 ## External Android devices
 
-Rebroid can connect USB phones and TCP-reachable Android devices or VMs through the optional `external-adb` service, which runs by default. See [Components](#components).
+Rebroid can connect phones over USB or your network, and Android VMs by their address. This needs the [`external-adb`](#components) service.
 
-1. Enable **External devices** under **Administration → Features & integrations → Feature management**.
-2. For TCP devices, open **Administration → Device settings → External devices (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address), or choose **Edit as text** to paste the whole list, one range per line. Nothing is allowed by default.
-3. Add the device from **Devices → Add device → Connect existing device**. See the [user guide](user-guide.md#external-android-devices).
+1. Turn on **External devices** under **Administration → System → Features**.
+2. For devices on your network, open **Administration → Android → External devices** and choose **Allow network**. Enter a range such as `10.20.0.0/24`, or a single address with `/32`. **Edit as text** changes the whole list at once. Nothing is allowed at first.
+3. Add the device under **Machines → New machine → External device**. The [user guide](user-guide.md#external-android-devices) has the steps.
 
-**Device LAN.** The broker blocks its own Compose networks. If phones sit on a directly attached LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `deploy/.env` to that interface's name as seen inside the broker container.
+**"Broker network is protected".** Rebroid refuses addresses on the networks of the `external-adb` container itself. If you attached that container directly to the LAN of your phones, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `deploy/.env` to the name of that network interface inside the container.
 
-**Wireless pairing.** Pairing with a six-digit code works across routed networks. QR pairing also needs the phone's mDNS announcements to reach the broker, which the default Docker bridge usually blocks; use code pairing or an mDNS reflector.
+**Wireless pairing.** Pairing with a six-digit code works across networks. Pairing with a QR code needs the phone's mDNS announcements, which usually do not reach a Docker container: use the code, or run an mDNS reflector.
 
-**USB.** In `deploy/.env`, add the USB overlay and list the approved host USB ports (as reported by `adb devices -l`) and the numeric group that owns the Android USB device nodes through your udev rules:
+**USB.** Take [`compose.usb.yaml`](../deploy/compose.usb.yaml) from the `deploy` folder of your release. In `deploy/.env`, add it, list the allowed USB ports as `adb devices -l` shows them on the host, and set the numeric group that may use Android USB devices, which your udev rules decide:
 
 ```bash
 COMPOSE_FILE=compose.yaml:compose.usb.yaml
@@ -223,103 +309,211 @@ EXTERNAL_ADB_USB_PORTS=1-2
 EXTERNAL_ADB_USB_GID=1002
 ```
 
-Apply it with `docker compose up -d`. Only administrators can enroll USB devices.
+Apply it with `docker compose up -d`. Only administrators can add USB devices.
 
-The broker's ADB keys live in the `external-adb-keys` volume. Deleting the volume means every device must approve the new key.
+The key your phones trust is in the `external-adb-keys` volume. If you delete it, every phone must approve a new key.
+
+## Virtual machine hosts
+
+Rebroid runs virtual machines on libvirt hosts: this one, others, or both. A host needs libvirt 8.0 and QEMU 6.2 or later. Turn on **Virtual machines** under **Administration → System → Features**, then connect the hosts:
+
+- **[This host](#use-the-libvirt-of-the-rebroid-host)**: mount its libvirt directories.
+- **[Another host, with an agent](#add-a-host-with-an-agent)** (recommended): a Rebroid container on that host connects to Rebroid. It can manage the Docker of the host too, and the host opens no port.
+- **[Another host, over SSH](#add-a-host-over-ssh)**: for hosts where the agent cannot run.
+
+Each way gives Rebroid full control of the host's libvirt, which is the same as root access to that host.
+
+### Use the libvirt of the Rebroid host
+
+The Compose file of the quick start has these lines as comments: remove the `#`. For the full stack, add them to `deploy/compose.override.yaml`. Then run `docker compose up -d`:
+
+```yaml
+services:
+  rebroid:
+    environment:
+      LIBVIRT_LOCAL_HOST_ENABLED: "true"
+    volumes:
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+```
+
+The host appears in the list by itself, as **This host**. Give it another name on its **Settings** page.
+
+### Add a host with an agent
+
+The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
+
+1. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
+2. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. The address of the page is filled in. Change it if the host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
+3. Select **Docker** to also manage the containers, images, networks and volumes of the host. This gives the agent the host's Docker socket. You see the choice only while Docker is on in Rebroid.
+4. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It holds a secret and works once, within an hour.
+5. The dialog shows the name and address of the host when its agent connects. Check that it is the one you meant.
+
+The container is named `rebroid-host-agent`. It keeps its key in a volume, uses the host's network and opens no port.
+
+- **SELinux.** If the agent's log says that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `security_opt: [label=disable]` to the service.
+- **Docker socket in another place.** If it is not `/var/run/docker.sock`, change the part before the colon in that mount.
+- **Podman.** Replace `docker` with `podman` in the command. This is not tested yet.
+- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first.
+
+[Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and hosts that stay unreachable.
+
+### Add a host over SSH
+
+SSH is slower, some features need an agent, and the host's Docker is not available. The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
+
+1. Choose **Add host**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
+2. On the host, run the command Rebroid shows as that user. It adds Rebroid's key to `authorized_keys`, limited to libvirt and port forwarding.
+3. Choose **I added the key**. Rebroid connects by itself.
+
+To move the host to an agent later, choose **Switch to an agent** on its page. Its machines keep their owners, tags and notes. There is no way back to SSH except removing the host and adding it again.
+
+If the host's SSH key changes, Rebroid stops connecting until an administrator chooses **Accept new key** on the host's page.
+
+### RDP
+
+A Windows machine, or a Linux guest with a suitable RDP server, can be shown over RDP instead of through its own screen. Rebroid installs nothing in the guest.
+
+1. In Windows, sign in through the console and turn on **Settings → System → Remote Desktop**. Windows Home does not accept Remote Desktop connections.
+2. Check that the guest's firewall allows TCP port 3389 from its host. Windows opens the port itself, unless a policy or another firewall blocks it.
+3. Open **Console** on the machine's page and choose **RDP**. See the [user guide](user-guide.md#rdp).
+
+A Linux guest needs GNOME Remote Desktop in headless single-user mode, because its multi-user mode does not work, or xrdp 0.10.7 or newer, because older versions have known security holes.
+
+The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-docker-or-rdp-to-a-host).
+
+## Remote desktops
+
+Users can open computers that Rebroid does not manage, over RDP, VNC or SSH.
+
+1. Check that the [`stream-relay`](#components) service runs. It makes the connections, from this host's network.
+2. Turn on **Remote desktops** under **Administration → System → Features**. It is off at first.
+3. Under **Administration → Security → Groups**, give the permissions to the people who need them. No group has them at first.
+
+Whoever has **Add remote desktops** can reach every computer that this host can reach, on any port, and learn whether it answers. Rebroid always refuses this host itself, its containers, cloud metadata addresses and special ranges. Containers on a network whose bridge you named yourself (`com.docker.network.bridge.name`) are not recognised.
+
+[Connections of a virtual machine](user-guide.md#more-ways-to-connect) use the same feature.
+
+## Containers
+
+Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux desktops in containers and show their screens in the console.
+
+1. Check that the [`firewall-agent` and `stream-relay`](#components) services run. The firewall keeps containers away from Rebroid, this host and your LAN, and they start only while it is available.
+2. Turn on **Containers** under **Administration → System → Features**. It needs Docker and is off at first.
+3. Under **Administration → Security → Groups**, give the people who may use containers their permissions. No group has them at first.
+4. Under **Administration → Apps and desktops → Workspaces**, add what they can start. Users see nothing until there is a [workspace](user-guide.md#workspaces).
+
+Containers run on this host only. Their images come from Docker Hub, and the first start of each downloads 0.5–1.5 GB. [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
+
+## ReDroid host checks
+
+Android devices run in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which use the host's kernel. If Android stops right after starting, check these.
+
+**Binder.** At least one of these commands must find it:
+
+```bash
+grep -w binder /proc/filesystems
+ls -l /dev/binder /dev/hwbinder /dev/vndbinder
+```
+
+If not, load it, and see the [ReDroid documentation](https://github.com/remote-android/redroid-doc) for your distribution and for loading it at every start:
+
+```bash
+sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+```
+
+The [Restricted and Hardened](#android-container-profiles) profiles need the first command to find it.
+
+**Other kernel modules.**
+
+| Module                                                         | Needed for                                                                                                                                                                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Keeping apps on a device away from its control port. Without them, devices with the default [profile](#android-container-profiles) fail to start with "Could not block apps on the device from connecting to it". |
+| `xt_owner`, `xt_addrtype`                                      | Keeping apps away from the other local ports of the device too. Without them, devices still start, and **Health** shows a warning.                                                                                |
+| `loop`                                                         | Android 16.                                                                                                                                                                                                       |
+
+Load them now and at every start:
+
+```bash
+sudo modprobe -a ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype loop
+printf '%s\n' ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype loop | sudo tee /etc/modules-load.d/rebroid.conf
+```
+
+If `modprobe` cannot find a module, install the extra kernel modules of your distribution, such as `linux-modules-extra-$(uname -r)` on Ubuntu. Restart affected devices afterwards.
+
+**Engine.** `docker info` must not list `rootless` under **Security Options**.
+
+**SELinux.** You may need `CONTAINER_SECURITY_OPTS=label=disable` in `deploy/.env`. [Configuration](configuration.md#android-runtime) lists the other options.
+
+Rebroid is tested with ReDroid images of Android 13 to 16. Other images may work.
+
+## Android GPU rendering on Linux
+
+Android renders in software by default. To use the host's GPU:
+
+1. On the host, find the GPU's render node with `ls -l /dev/dri/renderD*`. With several GPUs, `ls -l /dev/dri/by-path` tells them apart.
+2. Under **Administration → Android → Defaults → Rendering**, choose **Host GPU**, enter the node, such as `/dev/dri/renderD128`, and save.
+3. Stop and start a device to apply it. Persistent profiles are kept.
+4. Check that Android uses the GPU, for example in the GLES line of `adb shell dumpsys SurfaceFlinger`. SwiftShader or llvmpipe there means that it still renders in software.
+
+If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, choose **Restart display service** under **Administration → Android → Display**, which interrupts open screens, and try again.
+
+## Android container profiles
+
+Android containers need far-reaching access to the host. Choose how much under **Administration → Android → Defaults → Container security**:
+
+| Profile    | How Android starts                                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Privileged | With `--privileged`: every capability, every host device and no AppArmor, SELinux or seccomp confinement.                              |
+| Restricted | Without `--privileged`, with the access listed below. This is the default.                                                             |
+| Hardened   | Like Restricted, with less access to devices, `/sys` and system calls. Not yet verified with every ReDroid image and container engine. |
+
+A change applies to a device when you stop and start it. Persistent profiles are kept. If Android does not finish booting, or stops right away with exit code 0, choose the previous profile, save, and stop and start the device again.
+
+**Administration → Security → Security audit** shows the result of your settings and what the host still exposes. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` count only until settings are first saved in the console, which happens when you choose what Rebroid runs. A server that saved **Privileged** before **Restricted** became the default keeps it until you change it there.
+
+No profile makes root in Android harmless to the host: **Restricted** and **Hardened** leave it fewer ways out. Give accounts only to people you trust with the server.
+
+<details>
+<summary><b>What Restricted and Hardened allow</b></summary>
+
+<br>
+
+A **Restricted** container gets only this:
+
+- The capabilities `SYS_ADMIN`, `NET_ADMIN`, `NET_RAW`, `NET_BIND_SERVICE`, `SYS_PTRACE`, `SYS_NICE`, `SYS_RESOURCE`, `IPC_LOCK`, `KILL`, `CHOWN`, `FOWNER`, `FSETID`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `SETUID`, `SETGID`, `SETPCAP`, `WAKE_ALARM`, `BLOCK_SUSPEND`, `AUDIT_CONTROL`, `SYSLOG`, `SYS_CHROOT` and `MKNOD`.
+- The host's `/sys`, writable, with the file systems mounted beneath it.
+- Every character device the container creates, which binder needs.
+- The host's loop devices, which Android 16 needs. Root in Android can therefore read and change files the host has mounted through a loop device.
+- No AppArmor or SELinux confinement, like Privileged.
+- `/dev/dma_heap`, `/dev/uinput` and `/dev/fuse` when the host has them, and the devices in `REDROID_DEVICES` and `REDROID_OPTIONAL_DEVICES`. The live screen needs `/dev/dma_heap`, which kernels built with `CONFIG_DMABUF_HEAPS` have.
+
+A **Hardened** container gets the same, except:
+
+- Of the character devices, only those of binder and the ones named above.
+- The host's `/sys` without the file systems mounted beneath it.
+- The engine's default seccomp filter, which also blocks `open_by_handle_at`.
+
+Hardened needs Rebroid on the same host as the container engine. Otherwise devices do not start with it. It is not verified with Podman.
+
+With both profiles, Android still changes some kernel settings of the whole host. Other host devices are not visible in Android: add any it needs with `REDROID_DEVICES`. **Host GPU** rendering adds its own.
+
+</details>
 
 ## Podman
 
-Rootful Podman with Netavark works through its Docker-compatible socket. Mount it with this line in `deploy/.env`:
+Rootful Podman with Netavark works through its Docker-compatible socket. Set it in `deploy/.env`:
 
 ```bash
 CONTAINER_ENGINE_SOCKET=/run/podman/podman.sock
 ```
 
-and point Compose at it when you run it:
+and point Compose at it each time you run it:
 
 ```bash
-DOCKER_HOST=unix:///run/podman/podman.sock docker compose up -d --build
+DOCKER_HOST=unix:///run/podman/podman.sock docker compose up -d --no-build
 ```
 
-If SELinux blocks the orchestrator from opening the socket, set `security_opt: [label=disable]` on the `rebroid` service in `deploy/compose.override.yaml`.
+With the quick start, change the part before the colon in the `docker.sock` mount instead of `.env`.
 
-## ReDroid host checks
-
-If Android exits right after starting, check the host:
-
-```bash
-docker info
-ls -la /dev/binderfs /dev/binder /dev/hwbinder /dev/vndbinder
-```
-
-The binder devices must exist. See the [ReDroid documentation](https://github.com/remote-android/redroid-doc) for kernel module setup on your distribution.
-
-Each device adds iptables rules inside Android that keep its own apps away from its ADB service. They need these host kernel modules:
-
-| Module                                                         | Needed for                                                                                                                                                                   |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, privileged devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
-| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, privileged devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
-
-Load them and keep them loaded after a reboot:
-
-```bash
-sudo modprobe -a ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype
-printf '%s\n' ip_tables ip6_tables iptable_filter ip6table_filter xt_owner xt_addrtype | sudo tee /etc/modules-load.d/rebroid.conf
-```
-
-Restart affected devices afterwards.
-
-If `modprobe` cannot find a module, install your distribution's extra kernel modules, such as `linux-modules-extra-$(uname -r)` on Ubuntu. On SELinux hosts, setting `CONTAINER_SECURITY_OPTS=label=disable` in `deploy/.env` may be required. Other runtime options are listed in [Configuration](configuration.md#android-runtime).
-
-Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
-
-## Android GPU rendering on Linux
-
-Android uses software rendering by default. To render with the host GPU:
-
-1. On the Docker host, find the GPU's render node with `ls -l /dev/dri/renderD*` (use `ls -l /dev/dri/by-path` to tell several GPUs apart).
-2. Under **Administration → Device settings → Android defaults → Hardware Acceleration**, choose **Host GPU**, enter the node (for example `/dev/dri/renderD128`) and save.
-3. Stop and start a device to apply it. Persistent profiles are kept.
-4. Confirm that Android reports the GPU, for example in the GLES line of `adb shell dumpsys SurfaceFlinger`. A renderer such as SwiftShader or llvmpipe means rendering is still in software.
-
-If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, use **Restart display service** under **Administration → Device settings → Display service** (this interrupts open viewers) and retry.
-
-## Updates
-
-Read the [release notes](https://github.com/maeek/rebroid/releases) or [CHANGELOG.md](../CHANGELOG.md) of every release between yours and the new one, and do what their upgrade notes say. You can skip releases.
-
-- **Minimum version:** updates are supported from v0.7.0 or later. Earlier versions cannot be upgraded: install fresh and set up your devices and workflows again.
-- **Back up first:** take a [backup](operations.md#backups) and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy).
-- **No downgrades:** Rebroid migrates its databases when the new version starts, and older versions refuse to start on them. To go back, restore the backup you took before updating with the older version running.
-
-If you run releases, check out the new release tag, set `REBROID_IMAGE_TAG` in `.env` to it, then pull. For example, for v1.0.1:
-
-```bash
-git fetch --tags
-git checkout v1.0.1
-# set REBROID_IMAGE_TAG=v1.0.1 in .env
-docker compose pull
-docker compose up -d --no-build
-```
-
-If you build from source:
-
-```bash
-git pull
-docker compose up -d --build
-```
-
-After updating, check **Administration → Server → System health**: every service should be healthy and **This host** should show the new version.
-
-Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
-
-### Offline hosts
-
-[deploy/save-docker-images.sh](../deploy/save-docker-images.sh) builds the Rebroid images with Docker or Podman and exports them to archives with an `images.txt` list. [deploy/load-docker-images.sh](../deploy/load-docker-images.sh) loads that list on the target host with Docker or Podman. Both accept an optional archive directory and honour `CONTAINER_ENGINE`. Export archives made by older versions again. Then start without building:
-
-```bash
-docker compose up -d --no-build --pull never
-```
-
-The target host still needs access to ReDroid images, OCR models and any Google Play packages it uses. The first Google Play image build also downloads packages for its patch worker.
+If SELinux keeps Rebroid from opening the socket, set `security_opt: [label=disable]` on the `rebroid` service in `deploy/compose.override.yaml`.

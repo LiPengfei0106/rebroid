@@ -1,4 +1,5 @@
 {
+  "skipReason": "{reason, select, androidOff {Android was turned off.} virtualMachinesOff {Virtual machines were turned off.} virtualMachineLost {The virtual machine was deleted, or it no longer belongs to you.} hostRemoved {The host of the virtual machine was removed from Rebroid.} hostAway {The host of the virtual machine was not connected.} virtualMachineBusy {Another run was active on the virtual machine.} deviceLost {The device was removed, or it no longer belongs to you.} deviceBusy {Another run was active on the device.} dockerOff {Docker was turned off or not available.} containerEngineAway {The container engine did not answer.} containerLost {There was no container with this name.} containerProtected {The container belongs to Rebroid.} containersUnidentified {Rebroid could not tell which containers are its own.} containerBusy {Another run was active on the container.} containerNotAllowed {Your account could not run this workflow on containers. Only administrators can.} accountNotAllowed {Your account could not run this workflow on the machine.} other {The workflow is for another type of machine.}}",
   "options": {
     "workflowSummary": "{count, plural, one {# step} other {# steps}} · {id}",
     "verifiedConnection": "Verified connection",
@@ -10,7 +11,7 @@
     "untitledName": "New workflow schedule",
     "cannotCreate": "Cannot create schedule",
     "missingWorkflow": "Choose an available workflow before scheduling it.",
-    "missingDevice": "Add a target device you own before scheduling this workflow.",
+    "missingMachine": "There is no machine to schedule a workflow on.",
     "updated": "Schedule updated",
     "created": "Schedule created",
     "saveFailed": "Could not save schedule"
@@ -37,12 +38,11 @@
   "form": {
     "editTitle": "Edit schedule",
     "newTitle": "New schedule",
-    "descriptionForWorkflow": "Run {workflow} at set times on a device.",
-    "description": "Choose a workflow, target device, and schedule.",
-    "deviceLegend": "Device",
+    "descriptionForWorkflow": "Run {workflow} at set times.",
+    "description": "Choose a workflow, a machine and a schedule.",
     "descriptionAndTags": "Description and tags",
     "detailsLegend": "Schedule details",
-    "workflowLegend": "Workflow and target",
+    "workflowLegend": "Workflow and machine",
     "workflowLabel": "Workflow",
     "workflowHint": "Search by name, description, ID, or tag.",
     "workflowMissing": "This workflow is no longer available. Choose another workflow.",
@@ -56,10 +56,8 @@
   "fields": {
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
-    "target": "Target device",
-    "targetHint": "Search by name, package, image, or ID.",
-    "targetMissing": "This device is no longer available. Choose another device.",
-    "searchDevices": "Search devices",
+    "containerByName": "The schedule uses the container that has this name when it runs.",
+    "containerMissing": "No available container has this name now.",
     "externalNote": "The device needs a verified connection when the schedule runs, unless you let workflows connect it.",
     "startIfNeeded": "Start app if needed",
     "startIfNeededOn": "Each scheduled run can start this app if it is stopped.",
@@ -82,11 +80,12 @@
     "title": "No schedules yet",
     "newWorkflow": "New workflow",
     "createDevice": "Create virtual device",
-    "viewDevices": "View devices",
-    "description": "Choose a workflow, a device and a time to run it.",
-    "missingBoth": "A schedule needs a workflow and a target device.",
+    "viewDevices": "View machines",
+    "viewContainers": "View containers",
+    "description": "Choose a workflow, a machine and a time to run it.",
+    "missingBoth": "A schedule needs a workflow and a machine.",
     "missingWorkflow": "Create a workflow before adding a schedule.",
-    "missingDevice": "Choose a target you own to run the workflow on a schedule."
+    "missingMachine": "There is no machine to schedule a workflow on."
   },
   "table": {
     "enableNamed": "Enable {name}",
@@ -100,6 +99,7 @@
       "enabled": "Enabled"
     },
     "verifiedAttachmentRequired": "Verified attachment required",
+    "container": "Docker container",
     "profile": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
     "noRunScheduled": "No run scheduled",
     "queueing": "Queueing…",
@@ -110,11 +110,13 @@
     "deleteSelected": "Delete selected ({count, number})",
     "edit": "Edit",
     "runNow": "Run now",
+    "enable": "Enable",
+    "disable": "Disable",
+    "openWorkflow": "Open workflow",
     "delete": "Delete"
   },
   "toolbar": {
     "searchPlaceholder": "Search schedules",
-    "searchScope": "Schedules",
     "searchDetail": "Schedule",
     "anyState": "Any state",
     "enabling": "Enabling…",
@@ -128,9 +130,7 @@
   },
   "page": {
     "itemPlural": "schedules",
-    "section": "Automations",
-    "title": "Schedules",
-    "description": "Run a workflow automatically on a target device.",
+    "description": "Run a workflow automatically on a machine.",
     "newSchedule": "New schedule",
     "deleteTitle": "Delete {name}?",
     "deleteTitleFallback": "Delete schedule?",

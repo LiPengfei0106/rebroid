@@ -1,15 +1,6 @@
-import { ValidationPipe } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../../feature-flags/feature-flags.service';
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
+import { FeatureDisabledException } from '../../../feature-flags/feature-flags.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsController } from '../../controllers/android-apps.controller';
@@ -18,7 +9,6 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { AndroidAppsStatusService } from '../../common/services/android-apps-status.service';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -54,7 +44,7 @@ describe('application network policy', () => {
     });
     reconcilePolicy.mockReset().mockResolvedValue(undefined);
     reapplyRunningPolicy.mockReset().mockResolvedValue(undefined);
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [AndroidAppsNetworkController, AndroidAppsController],
       providers: [
         AndroidAppsNetworkPolicyService,
@@ -66,7 +56,6 @@ describe('application network policy', () => {
               findById: async () => ({ ...app }),
               findForList: async () => [{ ...app }],
             } as never,
-            new AndroidAppsStatusService(),
             { displayLabels: async () => new Map<string, string>() },
             {
               describeGateways: async (ids: string[]) =>
@@ -80,15 +69,7 @@ describe('application network policy', () => {
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: () => {
-              if (!firewallEnabled)
-                throw new FeatureDisabledException('feature.firewall');
-            },
-          },
-        },
+
         {
           provide: AndroidAppsRuntimeNetworkService,
           useValue: { reconcilePolicy, reapplyRunningPolicy },
@@ -107,18 +88,13 @@ describe('application network policy', () => {
           useValue: { setEgressRoute },
         },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(
-      new ValidationPipe({ transform: true, whitelist: true }),
-    );
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: {
+        assertEnabled: (feature: string) => {
+          if (feature === 'feature.firewall' && !firewallEnabled)
+            throw new FeatureDisabledException('feature.firewall');
+        },
+      },
+    });
   });
 
   afterEach(() => server.close());
@@ -176,7 +152,7 @@ describe('application network policy', () => {
       enabled: false,
       allowCidrs: ['10.0.0.0/8'],
     });
-    expect(save).toHaveBeenCalledWith(app.id, {
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: app.id }), {
       networkPolicyEnabled: false,
       networkPolicyAllowCidrs: '["10.0.0.0/8"]',
     });

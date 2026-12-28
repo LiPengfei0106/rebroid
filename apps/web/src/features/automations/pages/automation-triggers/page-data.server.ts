@@ -1,15 +1,11 @@
 import { runSafeAction } from '@/server/actions/safe-action'
-import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
+import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { validatedSearchParam } from '@/shared/model/search-params'
 import { workflowGridQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
 import { hasPermission } from '@/shared/permissions/permissions'
-import {
-  toTriggerApplication,
-  toTriggerExternalDevice
-} from '../../automations-page/triggers/automation-trigger-resource-options'
+import { loadScheduleMachines } from './schedule-machines.server'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 
 const enabledValues = new Set<NonNullable<AutomationTriggersGridQuery['enabled']>>(['true', 'false'])
@@ -22,23 +18,16 @@ export const loadAutomationTriggersPageData = (searchParams: WorkflowGridSearchP
         ...workflowGridQueryFromSearchParams(searchParams),
         enabled: validatedSearchParam(searchParams.enabled, enabledValues)
       }
-      const [applications, external, automations, triggersPage] = await Promise.all([
-        listVisibleApplications(),
-        listExternalWorkflowDevices(user),
+      const [machines, automations, triggersPage, addable] = await Promise.all([
+        loadScheduleMachines(user),
         orchestratorAutomationsClient.listOptions(user.ownerUserId),
-        orchestratorAutomationsClient.listTriggersGrid(user.ownerUserId, gridQuery)
+        orchestratorAutomationsClient.listTriggersGrid(user.ownerUserId, gridQuery),
+        loadAddableKinds(user)
       ])
       return {
-        applications: [
-          ...applications.map(({ id, name }) => ({ id, name })),
-          ...external.map(({ id, name }) => ({ id, name, external: true }))
-        ],
-        targetApps: [
-          ...applications.filter(app => app.ownerUserId === user.ownerUserId).map(toTriggerApplication),
-          ...external.map(toTriggerExternalDevice)
-        ],
+        ...machines,
         canRun: hasPermission(user.permissions, 'automations:run'),
-        canCreateApp: hasPermission(user.permissions, 'applications:create'),
+        canCreateApp: addable.includes('android'),
         automations,
         gridQuery,
         triggersPage

@@ -1,11 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   assertUnattendedWorkflow,
   workflowUsesAi,
 } from './automation-runner-policy';
-import type { AndroidAutomationTarget } from '../../android-apps/contracts/android-apps-automation.port';
+import {
+  WORKFLOW_TARGETS,
+  type PreparedTarget,
+  type TargetPreparationPhase,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -15,24 +21,27 @@ import { AutomationRunEventBus } from '../events/automation-run-event-bus.servic
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
 import type { RunnableAutomation } from './automation-runnable';
-import { shortcutRuntimeKey } from './shortcut-runtime-key';
 import { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationStepExecutorService } from './automation-step-executor.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { MetricsService } from '../../metrics/metrics.service';
-import {
-  AutomationRunnerTargetService,
-  type AutomationTargetPreparationPhase,
-  type PreparedAutomationTarget,
-} from './automation-runner-target.service';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { assertTargetRuns } from './assert-target-runs';
 import { AutomationTargetRelease } from './automation-target-release';
-import { AutomationAuthorizationError } from './automation-run-authorization.service';
+import {
+  AutomationAuthorizationError,
+  AutomationRunAuthorizationService,
+} from './automation-run-authorization.service';
 import { automationPublicFailure } from './automation-public-failure';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import type {
   AdmitAutomationTargetWork,
   AutomationRunTargetOptions,
 } from './automation-runner-options';
+import {
+  targetAuthorizationOf,
+  workflowTargetOf,
+} from './automation-target-request';
 
 interface AutomationRunExecutionInput {
   runId: string;
@@ -43,13 +52,6 @@ interface AutomationRunExecutionInput {
   admitTargetWork: AdmitAutomationTargetWork;
 }
 
-const preparationMessages: Record<AutomationTargetPreparationPhase, string> = {
-  'checking-target': 'Checking the app and profile.',
-  'starting-app': 'Starting the app with the selected profile.',
-  'waiting-for-android': 'Waiting for Android to be ready.',
-  'connecting-device': 'Connecting the remembered device.',
-};
-
 @Injectable()
 export class AutomationRunExecutionService {
   private readonly logger = new Logger(AutomationRunExecutionService.name);
@@ -59,11 +61,14 @@ export class AutomationRunExecutionService {
     private readonly events: AutomationRunEventBus,
     private readonly runnableResolver: AutomationRunnableResolverService,
     private readonly stepExecutor: AutomationStepExecutorService,
-    private readonly targets: AutomationRunnerTargetService,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
     private readonly ephemeralAutomations: EphemeralAutomationRegistryService,
     private readonly metrics: MetricsService,
     private readonly features: FeatureFlagsService,
     private readonly egressRoutes: AutomationEgressRoutesService,
+    private readonly authorization: AutomationRunAuthorizationService,
+    private readonly commands: AutomationCommandRegistryService,
   ) {}
 
   async execute(input: AutomationRunExecutionInput) {
@@ -84,12 +89,8 @@ export class AutomationRunExecutionService {
       this.assertAiAvailable(runnable);
       await input.targetOptions.assertInputBindings?.();
       await this.assertEgressRoutesAvailable(input, runnable);
-      const { target, release, ...permissions } = await this.prepareTarget(
-        input,
-        queuedRun,
-        runnable,
-      );
-      targetRelease.hold(release);
+      const target = await this.prepareTarget(input, queuedRun, runnable);
+      targetRelease.hold(target.release);
       if (input.abortSignal.aborted) return;
       this.assertAiAvailable(runnable);
       // Starting the device can take a while; a gateway may be gone by now.
@@ -103,10 +104,13 @@ export class AutomationRunExecutionService {
         return;
       endExecution = this.metrics.beginAutomationRunExecution();
 
-      const state = this.executionState(input, queuedRun, runnable, run, {
+      const state = this.executionState(
+        input,
+        queuedRun,
+        runnable,
+        run,
         target,
-        ...permissions,
-      });
+      );
       const execution = await this.stepExecutor.executeSteps(
         runnable.definition.spec.steps,
         state,
@@ -118,10 +122,7 @@ export class AutomationRunExecutionService {
         },
       );
       if (input.abortSignal.aborted) return;
-      if (!execution.failed && target.kind === 'external') {
-        await state.authorizeTarget?.(input.abortSignal);
-        await this.targets.assertStillCurrent(target, input.abortSignal);
-      }
+      if (!execution.failed) await target.confirm?.(input.abortSignal);
       await targetRelease.releaseThenFinish(() =>
         this.finishRun(
           run.id,
@@ -189,37 +190,49 @@ export class AutomationRunExecutionService {
     );
   }
 
-  private prepareTarget(
+  private async prepareTarget(
     input: AutomationRunExecutionInput,
     queuedRun: AutomationRun,
     runnable: RunnableAutomation,
   ) {
-    return this.targets.prepareTarget({
-      runId: queuedRun.id,
-      ownerUserId: queuedRun.ownerUserId,
-      targetDeviceId: queuedRun.targetDeviceId,
-      definition: runnable.definition,
-      options: {
-        ...input.targetOptions,
-        ...(queuedRun.targetKind === 'external' && {
+    const { ownerUserId } = queuedRun;
+    const { definition } = runnable;
+    const target = workflowTargetOf(queuedRun.targetDeviceId, {
+      ...input.targetOptions,
+      ...(queuedRun.targetKind &&
+        queuedRun.targetKind !== 'managed' && {
           targetKind: queuedRun.targetKind,
+          targetHostId: queuedRun.targetHostId,
           targetAttachmentId: queuedRun.targetAttachmentId,
         }),
-      },
-      abortSignal: input.abortSignal,
-      admitTargetWork: input.admitTargetWork,
-      onPreparationPhase: runnable.ephemeral
+    });
+    const provider = this.targets.providerOf(target.kind);
+    // The workflow may have been edited since the run was queued.
+    assertTargetRuns(provider, definition, this.commands);
+    return provider.prepare({
+      runId: queuedRun.id,
+      workflowName: runnable.entity.name,
+      ownerUserId,
+      target,
+      definition,
+      needsOf: this.commands.needsOf,
+      authorization: targetAuthorizationOf(
+        this.authorization,
+        { ownerUserId, target, definition },
+        input.targetOptions,
+      ),
+      signal: input.abortSignal,
+      admitWork: input.admitTargetWork,
+      onPhase: runnable.ephemeral
         ? undefined
-        : (phase, profile) =>
-            this.recordPreparationPhase(input, queuedRun, phase, profile),
+        : (phase) => this.recordPreparationPhase(input, queuedRun, phase),
     });
   }
 
   private async recordPreparationPhase(
     input: AutomationRunExecutionInput,
     queuedRun: AutomationRun,
-    phase: AutomationTargetPreparationPhase,
-    profile: Record<string, unknown> | undefined,
+    { phase, message, data }: TargetPreparationPhase,
   ) {
     if (input.abortSignal.aborted) return;
     try {
@@ -227,8 +240,8 @@ export class AutomationRunExecutionService {
         runId: queuedRun.id,
         ownerUserId: queuedRun.ownerUserId,
         type: 'run.preparing',
-        message: preparationMessages[phase],
-        data: { phase, ...profile },
+        message,
+        data: { phase, ...data },
       });
     } catch {
       this.logger.warn(
@@ -238,20 +251,15 @@ export class AutomationRunExecutionService {
   }
 
   /** Moves the queued run to Running and binds it to the prepared target. */
-  private startRun(queuedRun: AutomationRun, target: AndroidAutomationTarget) {
+  private startRun(
+    queuedRun: AutomationRun,
+    { binding, runtimeKey }: PreparedTarget,
+  ) {
     return this.events.transitionRun(queuedRun.id, {
       status: AutomationRunStatus.Running,
       ...(queuedRun.shortcutId &&
-        target.kind !== 'external' && {
-          shortcutRuntimeKey: shortcutRuntimeKey(target),
-        }),
-      targetProfileMode: target.kind === 'external' ? null : target.profileMode,
-      targetProfileName:
-        target.kind === 'external' ? null : target.profileName || 'default',
-      ...(target.kind === 'external' &&
-        target.attachmentId !== queuedRun.targetAttachmentId && {
-          targetAttachmentId: target.attachmentId,
-        }),
+        runtimeKey && { shortcutRuntimeKey: runtimeKey }),
+      ...binding,
       startedAt: new Date(),
       error: null,
     });
@@ -262,7 +270,7 @@ export class AutomationRunExecutionService {
     queuedRun: AutomationRun,
     runnable: RunnableAutomation,
     run: AutomationRun,
-    { target, ...permissions }: Omit<PreparedAutomationTarget, 'release'>,
+    target: PreparedTarget,
   ): AutomationExecutionState {
     return {
       ...(input.targetOptions.inputs && {
@@ -274,14 +282,13 @@ export class AutomationRunExecutionService {
           await input.targetOptions.assertWebhookGrant?.();
         },
         secretInputs: new Set(
-          runnable.definition.spec.inputs
-            ?.filter((i) => i.type === 'secret')
+          valueInputs(runnable.definition.spec.inputs)
+            .filter((i) => i.type === 'secret')
             .map((i) => i.key),
         ),
       }),
-      app: target,
+      ...target.grant,
       target,
-      ...permissions,
       runId: run.id,
       trigger: run.trigger,
       targetProfileMode: run.targetProfileMode,
@@ -292,7 +299,7 @@ export class AutomationRunExecutionService {
 
   private async finishRun(
     runId: string,
-    status: AutomationRunStatus.Success | AutomationRunStatus.Failed,
+    status: 'success' | 'failed',
     error: string | null,
     data?: Record<string, unknown>,
   ) {

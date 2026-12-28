@@ -1,0 +1,280 @@
+/* Every kind has a silhouette of its own. They share the graphite casing of the rendered external handset, and green
+   marks what is in use. */
+.artwork {
+  container-type: inline-size;
+  display: grid;
+  aspect-ratio: 7 / 4;
+  place-items: center;
+}
+
+.handsets {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.handset {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  height: 48cqi;
+  flex: none;
+  aspect-ratio: 384 / 812;
+  place-items: center;
+}
+
+.handset::before {
+  position: absolute;
+  inset: 5% 9%;
+  z-index: 1;
+  border-radius: 2.4cqi;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in oklab, var(--color-primary) 50%, transparent),
+    transparent 70%
+  );
+  content: '';
+}
+
+.handsetBehind {
+  height: 38cqi;
+  flex: none;
+  margin-inline: -3cqi;
+  aspect-ratio: 384 / 812;
+  background: url('/illustrations/device-frame.webp') center / contain no-repeat;
+  filter: brightness(0.7);
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mark {
+  z-index: 2;
+  width: 54%;
+  aspect-ratio: 430 / 252;
+  background: url('/auth-android-backdrop.svg') center / contain no-repeat;
+  filter: grayscale(1) brightness(1.4);
+}
+
+.monitor {
+  position: relative;
+  width: 66cqi;
+  height: 40cqi;
+  margin-bottom: 8cqi;
+  padding: 1.4cqi;
+  border: max(1px, 0.6cqi) solid #494d51;
+  border-radius: 2.4cqi;
+  background: linear-gradient(145deg, #30363c, #191d23);
+}
+
+/* The neck and the foot of the stand. */
+.monitor::before,
+.monitor::after {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  content: '';
+}
+
+.monitor::before {
+  top: 100%;
+  width: 12cqi;
+  height: 6cqi;
+  background: linear-gradient(#1f242a, #3a4046);
+}
+
+.monitor::after {
+  top: calc(100% + 5.6cqi);
+  width: 27cqi;
+  height: 2cqi;
+  border-radius: 1cqi 1cqi 0.4cqi 0.4cqi;
+  background: linear-gradient(#64696f, #4a4e52);
+}
+
+.desktop {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 1.2cqi;
+  background:
+    radial-gradient(circle at 75% 20%, color-mix(in oklab, var(--color-primary) 45%, transparent), transparent 55%),
+    linear-gradient(160deg, #2b3640, #161b21);
+}
+
+.desktopWindow {
+  display: grid;
+  width: 52%;
+  align-content: start;
+  gap: 1.6cqi;
+  padding: 5cqi 3cqi 3cqi;
+  border-radius: 1cqi;
+  background:
+    linear-gradient(#4a4e52, #4a4e52) top / 100% 3cqi no-repeat,
+    #20262c;
+  box-shadow: 0 1cqi 2cqi -1cqi #0009;
+}
+
+.desktopLine,
+.desktopLineShort {
+  height: 1.2cqi;
+  border-radius: 1cqi;
+  background: #5b6168;
+}
+
+.desktopLineShort {
+  width: 60%;
+  background: var(--color-primary);
+}
+
+.taskbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9%;
+  background: #0f1317d9;
+}
+
+.shipment {
+  display: grid;
+  width: 62cqi;
+  grid-template-columns: repeat(3, 17cqi);
+  justify-content: space-between;
+  row-gap: 3cqi;
+}
+
+.app {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: max(1px, 0.5cqi) solid #494d51;
+  border-radius: 4cqi;
+  background: linear-gradient(145deg, #353c43, #1c2127);
+  color: #c3c8ce;
+}
+
+.app:nth-child(2) {
+  border-color: transparent;
+  background: var(--color-primary);
+  color: #10151a;
+}
+
+.appGlyph {
+  width: 10cqi;
+  height: 10cqi;
+}
+
+/* One long freight container with corrugated sides, between its two end frames. */
+.hold {
+  grid-column: 1 / -1;
+  height: 22cqi;
+  border: 1.4cqi solid #64696f;
+  border-block-width: 1.8cqi;
+  border-radius: 1cqi;
+  background: repeating-linear-gradient(90deg, #3f464d 0 2cqi, #2b3137 2cqi 3.4cqi);
+}
+
+.remote {
+  display: grid;
+  width: 82cqi;
+  grid-template-columns: 46cqi minmax(0, 1fr) 17cqi;
+  align-items: end;
+  column-gap: 3cqi;
+}
+
+.laptop {
+  position: relative;
+  display: grid;
+  height: 29cqi;
+  margin-inline: 4cqi;
+  margin-bottom: 3.4cqi;
+  place-items: center;
+  border: 1.4cqi solid #494d51;
+  border-bottom-width: 0.8cqi;
+  border-radius: 2cqi 2cqi 0 0;
+  background:
+    radial-gradient(circle at 70% 25%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 65%),
+    linear-gradient(160deg, #2b3640, #161b21);
+}
+
+/* The keyboard half, seen from the front. */
+.laptop::after {
+  position: absolute;
+  inset: 100% -5.4cqi auto;
+  height: 3.4cqi;
+  border-radius: 0.6cqi 0.6cqi 2.4cqi 2.4cqi;
+  background: linear-gradient(#7a7f85, #4a4e52);
+  content: '';
+}
+
+.pointer {
+  width: 9cqi;
+  height: 9cqi;
+  color: #e7eaed;
+}
+
+.line {
+  height: max(1px, 0.8cqi);
+  align-self: center;
+  background: repeating-linear-gradient(90deg, var(--color-primary) 0 1.6cqi, #0000 1.6cqi 2.8cqi);
+}
+
+/* A tower with two drive bays and its power light. */
+.tower {
+  position: relative;
+  height: 42cqi;
+  border: max(1px, 0.6cqi) solid #494d51;
+  border-radius: 1.6cqi;
+  background:
+    linear-gradient(#5b6168, #5b6168) 50% 5cqi / 10cqi 1.4cqi no-repeat,
+    linear-gradient(#5b6168, #5b6168) 50% 9cqi / 10cqi 1.4cqi no-repeat,
+    linear-gradient(145deg, #30363c, #191d23);
+}
+
+.tower::after {
+  position: absolute;
+  inset: auto 0 5cqi;
+  width: 2.4cqi;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: var(--color-primary);
+  content: '';
+}
+
+.whale {
+  width: 62cqi;
+  height: auto;
+  overflow: visible;
+}
+
+.whaleBody {
+  fill: #3f464d;
+  stroke: #64696f;
+  stroke-linejoin: round;
+  stroke-width: 0.3;
+}
+
+.whaleEye {
+  fill: #e7eaed;
+}
+
+.cargo,
+.cargoActive {
+  fill: #2b3137;
+  stroke: #64696f;
+  stroke-linecap: round;
+  stroke-width: 0.24;
+}
+
+.cargoActive {
+  fill: var(--color-primary);
+  stroke: #10151a66;
+}

@@ -2,13 +2,17 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { PinnedConsoleContext, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
+import { ConsoleMiniPlayerDisplay } from './console-mini-player-display'
 import { MiniPlayerDisplay } from './mini-player-display'
 import { MiniPlayerLauncher } from './mini-player-launcher'
 import { PinnedViewerContext, type DockedViewer } from './pinned-viewer-context'
 
 type ViewerEntry = { registration: symbol; viewer: DockedViewer; attached: boolean; generationOffset: number }
+type ConsoleEntry = { registration: symbol; console: DockedConsole; attached: boolean }
 type ViewerState = {
   viewers: Record<string, ViewerEntry>
+  consoles: Record<string, ConsoleEntry>
   pinned?: string
   restoring?: string
   expanded: boolean
@@ -19,12 +23,13 @@ const closePlayer = (state: ViewerState) => ({
   pinned: undefined,
   restoring: undefined,
   expanded: false,
-  viewers: Object.fromEntries(Object.entries(state.viewers).filter(([, viewer]) => viewer.attached))
+  viewers: Object.fromEntries(Object.entries(state.viewers).filter(([, viewer]) => viewer.attached)),
+  consoles: Object.fromEntries(Object.entries(state.consoles).filter(([, entry]) => entry.attached))
 })
 
 export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
   const isDesktop = useDesktopViewport() === true
-  const [state, setState] = useState<ViewerState>({ viewers: {}, expanded: false })
+  const [state, setState] = useState<ViewerState>({ viewers: {}, consoles: {}, expanded: false })
   const [hostElements] = useState(() => new Map<string, HTMLDivElement>())
   const currentState = useRef(state)
   useLayoutEffect(() => {
@@ -75,9 +80,33 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [])
 
+  const registerConsole = useCallback((registration: symbol, docked: DockedConsole) => {
+    setState(current => {
+      const next = {
+        ...current,
+        consoles: { ...current.consoles, [docked.id]: { registration, console: docked, attached: true } }
+      }
+      return current.restoring === docked.id ? closePlayer(next) : next
+    })
+  }, [])
+
+  const unregisterConsole = useCallback((registration: symbol) => {
+    setState(current => {
+      const entry = Object.entries(current.consoles).find(([, value]) => value.registration === registration)
+      if (!entry) return current
+      const [id, value] = entry
+      const consoles = { ...current.consoles }
+      if (current.pinned === id) consoles[id] = { ...value, attached: false }
+      else delete consoles[id]
+      return { ...current, consoles }
+    })
+  }, [])
+
   // Pins a registered viewer as the mini player on any screen size, for pages that ask for one explicitly.
   const pin = useCallback((id: string) => {
-    setState(current => (current.viewers[id] ? { ...closePlayer(current), pinned: id } : current))
+    setState(current =>
+      current.viewers[id] || current.consoles[id] ? { ...closePlayer(current), pinned: id } : current
+    )
   }, [])
   const closePinned = useCallback(() => setState(closePlayer), [])
 
@@ -89,7 +118,11 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
   )
 
   const restore = useCallback((id: string) => {
-    setState(current => (current.viewers[id]?.attached ? closePlayer(current) : { ...current, restoring: id }))
+    setState(current =>
+      current.viewers[id]?.attached || current.consoles[id]?.attached
+        ? closePlayer(current)
+        : { ...current, restoring: id }
+    )
   }, [])
 
   const requestFullscreen = useCallback(
@@ -117,33 +150,57 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
     [isDesktop, activePin, getSession, hostElements, register, unregister, minimize, restore, requestFullscreen]
   )
 
+  const consoleContext = useMemo(
+    () => ({ pinnedId: activePin, registerConsole, unregisterConsole, restore }),
+    [activePin, registerConsole, unregisterConsole, restore]
+  )
+
   return (
     <PinnedViewerContext.Provider value={context}>
-      {children}
-      <MiniPlayerLauncher
-        pinnedAppId={activePin}
-        pin={pin}
-        closePinned={closePinned}
-      />
-      {Object.entries(state.viewers).map(([id, entry]) => {
-        const floating = activePin === id
-        if (!floating && !entry.attached) return null
-        // This host stays outside the scrolling shell and survives route changes while minimized.
-        return (
-          <MiniPlayerDisplay
-            key={id}
-            viewer={entry.viewer}
-            attached={entry.attached}
-            floating={floating}
-            expanded={floating && state.expanded}
-            onExpandedChange={expanded => setState(current => ({ ...current, expanded }))}
-            onRestore={() => restore(id)}
-            onClose={() => setState(closePlayer)}
-            onMinimize={isDesktop ? () => minimize(id) : undefined}
-            hostElements={hostElements}
-          />
-        )
-      })}
+      <PinnedConsoleContext.Provider value={consoleContext}>
+        {children}
+        <MiniPlayerLauncher
+          pinnedAppId={activePin}
+          pin={pin}
+          closePinned={closePinned}
+        />
+        {Object.entries(state.consoles).map(([id, entry]) => {
+          const floating = activePin === id
+          if (!floating && !entry.attached) return null
+          return (
+            <ConsoleMiniPlayerDisplay
+              key={id}
+              console={entry.console}
+              attached={entry.attached}
+              floating={floating}
+              expanded={floating && state.expanded}
+              onExpandedChange={expanded => setState(current => ({ ...current, expanded }))}
+              onRestore={() => restore(id)}
+              onClose={() => setState(closePlayer)}
+              onPin={isDesktop ? () => minimize(id) : undefined}
+            />
+          )
+        })}
+        {Object.entries(state.viewers).map(([id, entry]) => {
+          const floating = activePin === id
+          if (!floating && !entry.attached) return null
+          // This host stays outside the scrolling shell and survives route changes while minimized.
+          return (
+            <MiniPlayerDisplay
+              key={id}
+              viewer={entry.viewer}
+              attached={entry.attached}
+              floating={floating}
+              expanded={floating && state.expanded}
+              onExpandedChange={expanded => setState(current => ({ ...current, expanded }))}
+              onRestore={() => restore(id)}
+              onClose={() => setState(closePlayer)}
+              onMinimize={isDesktop ? () => minimize(id) : undefined}
+              hostElements={hostElements}
+            />
+          )
+        })}
+      </PinnedConsoleContext.Provider>
     </PinnedViewerContext.Provider>
   )
 }

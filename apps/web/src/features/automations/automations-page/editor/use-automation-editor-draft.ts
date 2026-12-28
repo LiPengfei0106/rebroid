@@ -20,12 +20,15 @@ export const useAutomationEditorDraft = ({
   yamlDraft,
   visualYaml,
   hasBrokenReferences,
+  hasUnsupportedSteps = false,
   saving = false,
   validateImmediately = false,
   changeEditorView
 }: EditorSnapshot & {
   visualYaml: string | null
   hasBrokenReferences: boolean
+  /** Steps that do not work on the declared type. In YAML the server's validation says so. */
+  hasUnsupportedSteps?: boolean
   saving?: boolean
   validateImmediately?: boolean
   changeEditorView: ReturnType<typeof useAutomationEditorHistory>['changeEditorView']
@@ -42,7 +45,7 @@ export const useAutomationEditorDraft = ({
   const yamlError = currentValidation?.error ?? null
   const currentYaml = yamlOpen ? yamlDraft : visualYaml
   const visualError = !yamlOpen && visualYaml === null ? t('invalidSteps') : null
-  const canSaveOrExport = yamlOpen ? currentValidation?.error === null : !hasBrokenReferences
+  const canSaveOrExport = yamlOpen ? currentValidation?.error === null : !hasBrokenReferences && !hasUnsupportedSteps
   const yamlForSaveOrExport = canSaveOrExport ? currentYaml : null
 
   const openYamlEditor = () => {

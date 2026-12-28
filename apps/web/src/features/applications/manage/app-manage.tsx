@@ -18,7 +18,6 @@ import {
   withDisplayArgs,
   type DeviceDisplayValues
 } from '@/features/applications/components/device-form/display-values'
-import { AppResourceHeader } from '@/features/applications/detail/app-resource-layout'
 import { AppResourceNavigation } from '@/features/applications/detail/app-resource-navigation'
 import { AppViewerStatusSection } from '@/features/applications/detail/app-viewer-status-section'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
@@ -26,9 +25,9 @@ import { mapAndroidApplicationToAppDefinition } from '@/features/applications/do
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
 import {
   updateApkAction,
@@ -51,11 +50,11 @@ import {
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
 import { resolveDeviceSettingsAccess } from '@/shared/permissions/device-config'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { AppResourceHeader } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { appRuntimeFields, type AppRuntimeFieldErrors } from '../model/app-runtime-settings'
 import { AppManageEnvironmentSection } from './app-manage-environment-section'
 import { useAppManageApk } from './use-app-manage-apk'
@@ -100,7 +99,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     isForeignOwnedApp,
     canViewAuditActivity
   } = useApplicationViewerApp()
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const [isPreparingIcon, setIsPreparingIcon] = useState(false)
   const [iconError, setIconError] = useState<string>()
   const [nameError, setNameError] = useState<string>()
@@ -243,68 +242,62 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const handleSave = async () => {
     if (!isDirty || isSaving || isPreparingIcon || isDisplayInvalid) return
     if (Object.keys(runtimeValidation.validate()).length > 0) return
-    saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    setNameError(undefined)
-    setRuntimeErrors({})
-    setIconError(undefined)
-    let savedApp = currentApp
-    try {
-      if (isSettingsDirty) {
-        const result = await updateApplicationAction(currentApp.id, buildAppManageUpdateInput(draft, modified))
-        if (!result.ok && result.error.fieldErrors) {
-          const errors = result.error.fieldErrors
-          const nextRuntimeErrors: AppRuntimeFieldErrors = {}
-          for (const field of appRuntimeFields) {
-            if (errors[field]?.length) nextRuntimeErrors[field] = errors[field].join(' ')
+    await run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        setNameError(undefined)
+        setRuntimeErrors({})
+        setIconError(undefined)
+        let savedApp = currentApp
+        if (isSettingsDirty) {
+          const result = await updateApplicationAction(currentApp.id, buildAppManageUpdateInput(draft, modified))
+          if (!result.ok && result.error.fieldErrors) {
+            const errors = result.error.fieldErrors
+            const nextRuntimeErrors: AppRuntimeFieldErrors = {}
+            for (const field of appRuntimeFields) {
+              if (errors[field]?.length) nextRuntimeErrors[field] = errors[field].join(' ')
+            }
+            if (errors.name?.length || Object.keys(nextRuntimeErrors).length > 0) {
+              setNameError(errors.name?.join(' '))
+              setRuntimeErrors(nextRuntimeErrors)
+              return
+            }
           }
-          if (errors.name?.length || Object.keys(nextRuntimeErrors).length > 0) {
-            setNameError(errors.name?.join(' '))
-            setRuntimeErrors(nextRuntimeErrors)
+          const nextApp = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
+          savedApp = mergeAppConfiguration(nextApp, currentApp)
+          setApp(current => mergeAppConfiguration(nextApp, current ?? currentApp))
+          resetSettings()
+          setDisplayEdit(null)
+          if (nextApp.name !== currentApp.name) notifyRecentAppsUpdated()
+        }
+        if (isIconDirty) {
+          try {
+            const icon = unwrapActionResult(await setAppIconAction(currentApp.id, draft.icon))
+            savedApp = { ...savedApp, icon }
+            setApp(current => (current ? { ...current, icon } : current))
+            resetIcon()
+            notifyRecentAppsUpdated()
+          } catch (error) {
+            const message = failureText.message(error, t('iconSaveFailed'))
+            setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
             return
           }
         }
-        const nextApp = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
-        savedApp = mergeAppConfiguration(nextApp, currentApp)
-        setApp(current => mergeAppConfiguration(nextApp, current ?? currentApp))
-        resetSettings()
-        setDisplayEdit(null)
-        if (nextApp.name !== currentApp.name) notifyRecentAppsUpdated()
-      }
-      if (isIconDirty) {
-        try {
-          const icon = unwrapActionResult(await setAppIconAction(currentApp.id, draft.icon))
-          savedApp = { ...savedApp, icon }
-          setApp(current => (current ? { ...current, icon } : current))
-          resetIcon()
-          notifyRecentAppsUpdated()
-        } catch (error) {
-          const message = failureText.message(error, t('iconSaveFailed'))
-          setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
-          return
+        if (apk.selected) {
+          try {
+            unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
+            apk.clear()
+          } catch (error) {
+            const message = failureText.message(error, t('apkChangeFailed'))
+            apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
+            return
+          }
         }
-      }
-      if (apk.selected) {
-        try {
-          unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
-          apk.clear()
-        } catch (error) {
-          const message = failureText.message(error, t('apkChangeFailed'))
-          apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
-          return
-        }
-      }
-      saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+        saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
+        router.refresh()
+      },
+      { failed: t('saveFailed') }
+    )
   }
 
   return (
@@ -434,25 +427,24 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
 
               {canChangeSessionLimit || canChangeResources ? (
                 <SettingsSection title={t('sectionLifecycle')}>
-                  <SettingsBlock>
-                    <AppLifecycleFields
-                      disabled={isSaving}
-                      showSession={canChangeSessionLimit}
-                      showResources={canChangeResources}
-                      values={draft}
-                      resourceLimits={resourceLimits}
-                      onChange={updateRuntime}
-                      modified={modified}
-                      errors={{ ...runtimeErrors, ...runtimeValidation.errors }}
-                    />
-                  </SettingsBlock>
+                  <AppLifecycleFields
+                    disabled={isSaving}
+                    showSession={canChangeSessionLimit}
+                    showResources={canChangeResources}
+                    values={draft}
+                    resourceLimits={resourceLimits}
+                    onChange={updateRuntime}
+                    modified={modified}
+                    errors={{ ...runtimeErrors, ...runtimeValidation.errors }}
+                  />
                 </SettingsSection>
               ) : null}
             </SettingsSections>
           </fieldset>
         </EditorFormContext.Provider>
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={changeCount}
+          dirty={hasUnsavedChanges}
           note={saveNote}
           saving={isSaving}
           saved={saveFeedback.saved}
@@ -461,10 +453,6 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           onDiscard={discard}
         />
       </PageContent>
-      <UnsavedChangesGuard
-        dirty={hasUnsavedChanges}
-        onDiscard={discard}
-      />
     </EditorPage>
   )
 }

@@ -1,38 +1,34 @@
-import type { AndroidAppsAutomationPort } from '../../android-apps/contracts/android-apps-automation.port';
-import { ConflictException } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationTargetExecutor } from '../commands/automation-command.types';
+import { portsFor } from '../commands/target-ports';
 import type {
   AutomationExecutionState,
   AutomationStepExecutionOptions,
 } from './automation-runner-execution.types';
 
-const commandsWithoutTargetWork = new Set([
-  'ai.run',
-  'android.wait',
-  'debug.log',
-  'flow.stop',
-  'flow.fail',
-]);
+type NeedsOf = (uses: string) => readonly TargetCapability[];
 
-export const capturesScreen = (uses: string) =>
-  uses === 'vision.observe' || uses === 'vision.locate';
+/** Commands that hold the target only while they read its screen, not while they think about it. */
+export const readsScreenItself = (uses: string) =>
+  uses === 'ai.run' || uses === 'vision.observe' || uses === 'vision.locate';
 
 export function createStepCommandDispatch(
-  applications: AndroidAppsAutomationPort,
   state: AutomationExecutionState,
   options: AutomationStepExecutionOptions,
   stepUses: string,
+  needsOf: NeedsOf,
 ) {
+  const { target } = state;
   const pendingAiWork = new Set<Promise<unknown>>();
-  const runWithTarget: AutomationTargetExecutor = async (signal, operation) => {
+  const runWithTarget = async <T>(
+    signal: AbortSignal | undefined,
+    operation: (adapters: TargetAdapters) => Promise<T>,
+  ): Promise<T> => {
     signal?.throwIfAborted();
     const pending = options.admitTargetWork(() =>
-      applications.withAutomationTarget(state.target, signal, (app) => {
-        state.app = app;
-        return operation(app);
-      }),
+      target.use(state, signal, operation),
     );
     if (stepUses !== 'ai.run' || !signal) return pending;
     pendingAiWork.add(pending);
@@ -43,33 +39,28 @@ export function createStepCommandDispatch(
   function dispatch<T>(
     uses: string,
     signal: AbortSignal | undefined,
-    execute: (app: AutomationExecutionState['app']) => Promise<T>,
+    execute: (ports: TargetAdapters) => Promise<T>,
   ) {
+    const needs = needsOf(uses);
+    const ports = portsFor(target.adapters(state), uses, needs);
     if (
-      state.target.kind === 'external' &&
-      !externalAutomationCapability(uses)
-    ) {
-      throw new ConflictException(
-        `Command "${uses}" requires a managed device.`,
+      readsScreenItself(uses) ||
+      (needs.length === 0 && !target.holdsDuring?.(uses))
+    )
+      return execute(ports);
+    const run = () =>
+      runWithTarget(signal, (adapters) =>
+        execute(portsFor(adapters, uses, needs)),
       );
-    }
-    if (
-      (commandsWithoutTargetWork.has(uses) &&
-        !(state.target.kind === 'external' && uses === 'android.wait')) ||
-      capturesScreen(uses)
-    ) {
-      return execute(state.app);
-    }
-    if (state.authorizeTarget) {
-      return state
-        .authorizeTarget(signal, uses)
-        .then(() => runWithTarget(signal, execute));
-    }
-    return runWithTarget(signal, execute);
+    return target.reauthorize
+      ? target.reauthorize(signal, uses).then(run)
+      : run();
   }
   const withTarget: AutomationTargetExecutor = async (signal, operation) => {
-    await state.authorizeTarget?.(signal, stepUses);
-    return runWithTarget(signal, operation);
+    await target.reauthorize?.(signal, stepUses);
+    return runWithTarget(signal, (adapters) =>
+      operation(portsFor(adapters, stepUses, ['screen']).screen),
+    );
   };
 
   return {

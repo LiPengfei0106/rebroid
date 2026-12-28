@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { afterClosingBackEntry, previousPageUrl } from '@/lib/navigation/back-layers'
+import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useBackLayer } from './use-back-layer'
+import type { Route } from 'next'
 
 type PendingNavigation = { href: string } | { back: true }
 
@@ -32,27 +33,17 @@ const shouldInterceptNavigationClick = (event: MouseEvent, currentHref: string) 
 export const useUnsavedNavigation = ({
   hasUnsavedChanges,
   push,
-  preservesDraft,
   onDiscard
 }: {
   hasUnsavedChanges: boolean
-  push: (href: string) => void
-  preservesDraft?: (destination: URL, current: URL) => boolean
+  push: (href: Route) => void
   onDiscard?: () => void
 }) => {
   const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null)
   const confirmedNavigationRef = useRef(false)
-  useBackLayer(
-    hasUnsavedChanges,
-    () => {
-      const destination = preservesDraft ? previousPageUrl() : null
-      if (destination && preservesDraft?.(destination, new URL(window.location.href))) return 'continue'
-      setPendingNavigation({ back: true })
-    },
-    'guard'
-  )
+  useBackLayer(hasUnsavedChanges, () => setPendingNavigation({ back: true }), 'guard')
 
-  const requestNavigation = (href: string) => {
+  const requestNavigation = (href: Route) => {
     if (hasUnsavedChanges) setPendingNavigation({ href })
     else push(href)
   }
@@ -70,7 +61,7 @@ export const useUnsavedNavigation = ({
       }
       const url = new URL(pendingNavigation.href, window.location.href)
       if (url.origin === window.location.origin) {
-        push(`${url.pathname}${url.search}${url.hash}`)
+        push(`${url.pathname}${url.search}${url.hash}` as Route)
         return
       }
       window.location.assign(url.href)
@@ -94,8 +85,6 @@ export const useUnsavedNavigation = ({
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null
       if (!(link instanceof HTMLAnchorElement)) return
 
-      if (preservesDraft?.(new URL(link.href), new URL(window.location.href))) return
-
       event.preventDefault()
       event.stopPropagation()
       setPendingNavigation({ href: link.href })
@@ -107,7 +96,7 @@ export const useUnsavedNavigation = ({
       window.removeEventListener('beforeunload', handleBeforeUnload)
       document.removeEventListener('click', handleDocumentClick, true)
     }
-  }, [hasUnsavedChanges, preservesDraft])
+  }, [hasUnsavedChanges])
 
   return {
     confirmPendingNavigation,

@@ -1,52 +1,44 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { PageHeader } from '@/shared/ui/page/page-header'
+import { PageHeader, type RegisteredPage, type UnregisteredPage } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from './page-load-failure'
 import type { StateViewAction } from '@/shared/ui/state-view'
 
 export const PlatformRouteUnavailable = ({
-  title,
   leading,
   description,
-  section,
-  trail,
-  backAction,
+  backAction = 'home',
   requestId,
-  before,
+  engineUnavailable = false,
   failureTitle,
-  failureDescription
+  failureDescription,
+  ...page
 }: {
-  title: string
   leading?: ReactNode
   description: string
-  section?: { label: string; href?: string }
-  trail?: { label: string; href?: string }[]
-  backAction?: StateViewAction | null
+  /** The way back; null for none. */
+  backAction?: StateViewAction | 'home' | null
   requestId?: string
-  /** Rendered above the failure, inside the page content. */
-  before?: ReactNode
+  /** Names the container engine as what did not answer, instead of the orchestrator. */
+  engineUnavailable?: boolean
   failureTitle?: string
   failureDescription?: string
-}) => {
+} & (RegisteredPage | UnregisteredPage)) => {
   const t = useTranslations('sharedUi.platformUnavailable')
-  const action = backAction === undefined ? { label: t('back'), href: '/platform' } : backAction
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        title={title}
+        {...page}
         leading={leading}
         description={description}
-        section={section}
-        trail={trail}
       />
       <PageContent>
-        {before}
         <PageLoadFailure
           requestId={requestId}
-          title={failureTitle ?? t('title')}
-          description={failureDescription ?? t('description')}
-          backAction={action ?? undefined}
+          title={failureTitle ?? t(engineUnavailable ? 'engineTitle' : 'title')}
+          description={failureDescription ?? t(engineUnavailable ? 'engineDescription' : 'description')}
+          backAction={backAction ?? undefined}
         />
       </PageContent>
     </StandardPage>

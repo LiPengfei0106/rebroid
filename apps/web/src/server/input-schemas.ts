@@ -1,0 +1,12 @@
+import { cronExpressionField, displayNameField } from '@rebroid/core/contracts/fields'
+import { z } from 'zod'
+import { cronExpressionLength } from '@/shared/model/input-limits'
+
+/** A device, workflow, schedule, maintenance task or image recipe name, untrimmed. */
+export const displayNameSchema = displayNameField
+
+/** A cron expression as stored, untrimmed. */
+export const cronExpressionSchema = cronExpressionField
+
+/** A cron expression typed by a person, with surrounding whitespace removed first. */
+export const trimmedCronExpressionSchema = z.string().trim().min(cronExpressionLength.min).max(cronExpressionLength.max)

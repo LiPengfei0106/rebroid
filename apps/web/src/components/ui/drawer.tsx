@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { dialogSurfaceClassName, overlayClassName, triggerResetClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { useModalBack } from './use-modal-back'
@@ -52,7 +53,11 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Backdrop
     ref={ref}
-    className={cn('fixed inset-0 z-50', overlayClassName, className)}
+    className={cn(
+      'fixed inset-0 z-50 transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none',
+      overlayClassName,
+      className
+    )}
     {...props}
   />
 ))
@@ -62,7 +67,7 @@ const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Popup>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Popup> & { backdropClassName?: string }
 >(({ className, backdropClassName, children, ...props }, ref) => (
-  <DrawerPortal>
+  <DrawerPortal container={usePortalContainer()}>
     <DrawerOverlay className={backdropClassName} />
     {/* Clipping keeps the translated popup from turning its viewport into a scroll container during a swipe. */}
     <DrawerPrimitive.Viewport className='pointer-events-none fixed inset-0 z-50 flex items-end overflow-clip'>
@@ -94,7 +99,7 @@ const DrawerTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-medium leading-none tracking-tight', className)}
+    className={cn('text-lg font-medium leading-snug tracking-tight [overflow-wrap:anywhere]', className)}
     {...props}
   />
 ))

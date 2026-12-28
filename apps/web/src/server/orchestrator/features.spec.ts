@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireFeature } from './features'
 import { OrchestratorRequestError } from './request'
 import { orchestratorSettingsClient } from './settings/client'
+import { clearFeatureManifest } from './settings/feature-manifest-cache'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({
@@ -14,6 +15,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('./settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 
+beforeEach(clearFeatureManifest)
+
 describe('feature availability failures', () => {
   it('waits for a request before making a guarded feature read', async () => {
     const request = Promise.withResolvers<void>()
@@ -21,6 +24,7 @@ describe('feature availability failures', () => {
     const error = new OrchestratorRequestError('offline', 502)
     vi.mocked(orchestratorSettingsClient.getFeatures).mockRejectedValueOnce(error)
     const result = requireFeature('feature.workflows')
+    // oxlint-disable-next-line jest/valid-expect -- awaited below, once the rejection can happen
     const failure = expect(result).rejects.toBe(error)
     try {
       expect(orchestratorSettingsClient.getFeatures).not.toHaveBeenCalled()

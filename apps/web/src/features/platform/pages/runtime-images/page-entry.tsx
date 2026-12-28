@@ -1,42 +1,9 @@
-import { Suspense } from 'react'
-import { getTranslations } from 'next-intl/server'
-import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { RuntimeImagesPageClient, RuntimeImagesPageLoading } from '../../components/runtime-images-page-client'
-import { loadRuntimeImagesPageData } from './page-data.server'
-import type { PlatformGridSearchParams } from '@/shared/model/platform/platform-grid-search'
+import { listPlatformImagesGridAction } from '@/server/orchestrator/platform/image-actions'
+import { RuntimeImagesPageClient } from '../../components/runtime-images-page-client'
+import { runtimeInventoryPageEntry } from '../runtime-inventory-page-entry'
 
-const RuntimeImagesPageContent = async ({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) => {
-  const query = (await searchParams) ?? {}
-  const result = await readOrchestratorPage(() => loadRuntimeImagesPageData(query))
-
-  if (!result.ok) {
-    const [t, pages] = await Promise.all([
-      getTranslations('platformPages.runtimeInventory.images'),
-      getTranslations('shell.navigation.pages')
-    ])
-    return (
-      <PlatformRouteUnavailable
-        title={t('title')}
-        description={t('description')}
-        requestId={result.failure.requestId}
-        section={{ label: pages('docker') }}
-      />
-    )
-  }
-
-  return (
-    <RuntimeImagesPageClient
-      imagesGrid={result.data.imagesGrid}
-      gridQuery={result.data.gridQuery}
-    />
-  )
-}
-
-export function RuntimeImagesPageEntry({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) {
-  return (
-    <Suspense fallback={<RuntimeImagesPageLoading />}>
-      <RuntimeImagesPageContent searchParams={searchParams} />
-    </Suspense>
-  )
-}
+export const RuntimeImagesPageEntry = runtimeInventoryPageEntry({
+  resource: 'images',
+  read: listPlatformImagesGridAction,
+  Page: RuntimeImagesPageClient
+})

@@ -1,6 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import type {
   DockerEgressAdapterHealth,
   DockerEgressAdapterPort,
@@ -29,6 +28,7 @@ import { EgressGatewayAttachService } from './egress-gateway-attach.service';
 import { EgressGatewaySweeperService } from './egress-gateway-sweeper.service';
 import { EgressGatewaysService } from './egress-gateways.service';
 import { cidrContains } from '../utils/egress-route-split';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const start = Date.parse('2026-12-13T10:00:00Z');
 
@@ -322,7 +322,6 @@ class FakeEngine {
       return removed;
     },
     adapterContainerName: (gatewayId) => `rebroid-egress-adapter-${gatewayId}`,
-    ensureImage: async () => undefined,
     runAdapter: async (request) => {
       this.exitedAdapters.delete(request.gatewayId);
       this.adapters.set(request.gatewayId, request);
@@ -401,6 +400,7 @@ describe('EgressGatewaysService', () => {
   let availability: { available: boolean; reason: string | null };
   const containerReplaced = jest.fn();
   const reapply = jest.fn<Promise<void>, [string]>();
+  const routeChanged = jest.fn(async (_gatewayId: string) => {});
 
   const build = async () => {
     repository = new EgressGatewaysRepository(db.getRepository(EgressGateway));
@@ -422,6 +422,7 @@ describe('EgressGatewaysService', () => {
         engine.adapterPort,
       ),
       sweeper,
+      devices,
     );
     service = new EgressGatewaysService(
       repository,
@@ -429,6 +430,7 @@ describe('EgressGatewaysService', () => {
       sweeper,
       {
         availability: async () => availability,
+        availabilityForList: async () => availability,
       } as EgressGatewayAvailabilityService,
       devices,
       features,
@@ -437,6 +439,7 @@ describe('EgressGatewaysService', () => {
       } as unknown as ConfigService,
       engine.networksPort,
       engine.adapterPort,
+      { readForPage: (read) => read() },
     );
     service.registerRouteReapplier(reapply);
     const deviceRows = (where: string, values: unknown[] = []) =>
@@ -465,6 +468,7 @@ describe('EgressGatewaysService', () => {
         (
           await deviceRows(`id IN (${ids.map(() => '?').join(', ')})`, [...ids])
         ).map(({ id, name }) => ({ id, name })),
+      routeChanged,
     });
     service.registerPendingRestores(async (gatewayId) =>
       [...pendingRestores]
@@ -491,15 +495,10 @@ describe('EgressGatewaysService', () => {
       now: start,
       doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [EgressGateway],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
+    db = await openTestDatabase([EgressGateway], {
       prepareDatabase: (connection: { pragma(value: string): void }) =>
         connection.pragma('foreign_keys = ON'),
-    }).initialize();
+    });
     engine = new FakeEngine();
     engine.addContainer('gluetun', 'aaa111');
     availability = { available: true, reason: null };
@@ -507,6 +506,7 @@ describe('EgressGatewaysService', () => {
     egressEnabled = true;
     containerReplaced.mockClear();
     reapply.mockClear();
+    routeChanged.mockReset().mockResolvedValue(undefined);
     await build();
   });
 
@@ -815,6 +815,31 @@ describe('EgressGatewaysService', () => {
       at: new Date().toISOString(),
     });
     expect(await state()).toBe('container-stopped');
+  });
+
+  it('tells the devices when the name or state they show changes, and only then', async () => {
+    const heard: string[] = [];
+    routeChanged.mockImplementation(async (id) => {
+      const gateway = (await service.describeGateways([id])).get(id);
+      heard.push(`${gateway?.name} ${gateway?.state}`);
+    });
+    const { id } = await createGateway();
+    await advance(EGRESS_HEALTH_POLL_MS);
+    await advance(10 * EGRESS_HEALTH_POLL_MS);
+    expect(heard).toEqual(['Sweden VPN connected']);
+
+    await service.update(id, { name: 'Sweden VPN' });
+    await service.update(id, { name: 'Stockholm' });
+    emit('die', 'aaa111');
+    await advance(0);
+    expect(heard.slice(1)).toEqual([
+      'Stockholm connected',
+      'Stockholm container-stopped',
+    ]);
+
+    engine.addContainer('wireguard', 'bbb222');
+    await service.update(id, { containerName: 'wireguard' });
+    expect(heard.slice(3)).toEqual(['Stockholm reconnecting']);
   });
 
   it('reports a failure with what failed and when it retries when the adapter cannot be started', async () => {

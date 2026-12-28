@@ -5,7 +5,7 @@ import { getBff } from '@/lib/http/bff'
 import { OperatorApksClient } from './operator-client'
 
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(window.location.search)
+  usePathname: () => window.location.pathname
 }))
 vi.mock('@/features/applications/apks/upload', () => ({ uploadApkWithProgress: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
@@ -47,7 +47,7 @@ it('retains the page-wide drag overlay across child elements and privately uploa
   const dataTransfer = { types: ['Files'], files: [blocked, ignored, accepted] }
   fireEvent.dragEnter(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
-  fireEvent.dragEnter(screen.getByRole('heading', { name: 'APK library' }), { dataTransfer })
+  fireEvent.dragEnter(screen.getByRole('button', { name: 'Upload APK' }), { dataTransfer })
   fireEvent.dragLeave(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
 
@@ -167,7 +167,7 @@ it('lets the operator add and remove dropped files inside the dialog before uplo
 })
 
 it('allows a create-only operator to use a shared exact file without publication or upload', () => {
-  window.history.replaceState(null, '', '/apks?apk=apk-1')
+  window.history.replaceState(null, '', '/registry/apks/apk-1')
   render(
     <OperatorApksClient
       entries={[published]}
@@ -178,7 +178,7 @@ it('allows a create-only operator to use a shared exact file without publication
   expect(inspector.getByText(published.sha256)).toBeVisible()
   expect(inspector.getByRole('link', { name: 'Create device with this APK' })).toHaveAttribute(
     'href',
-    '/devices/new?kind=managed&apk=apk-1'
+    '/machines/new/android?apk=apk-1'
   )
   expect(screen.queryByRole('button', { name: 'Publish shared APK' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Upload APK' })).not.toBeInTheDocument()
@@ -205,7 +205,7 @@ it('keeps an empty read-only library distinct from a failed refresh', async () =
   expect(await screen.findByRole('heading', { name: 'No APKs yet' })).toBeVisible()
 })
 
-it.each([false, true])('keeps Filters in the header and search in its dialog (loading %s)', loading => {
+it.each([false, true])('keeps Filters in the toolbar and search in its dialog (loading %s)', loading => {
   render(
     <OperatorApksClient
       entries={[]}
@@ -214,8 +214,7 @@ it.each([false, true])('keeps Filters in the header and search in its dialog (lo
       loading={loading}
     />
   )
-  const header = screen.getByRole('banner')
-  const filters = within(header).getByRole('button', { name: 'Filters' })
+  const filters = screen.getByRole('button', { name: 'Filters' })
   expect(filters).toHaveProperty('disabled', loading)
   if (!loading) {
     fireEvent.click(filters)
@@ -234,4 +233,27 @@ it('filters accessible APKs by their content hash and lets the operator clear th
   expect(screen.queryByText('Other')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Remove Contains text filter' }))
   expect(await screen.findByText('Other')).toBeVisible()
+})
+
+it('keeps the list and says so when the address names an APK the account cannot see', () => {
+  window.history.replaceState(null, '', '/registry/apks/blocked')
+  render(<OperatorApksClient entries={[published]} />)
+  expect(screen.getByText('Stockroom')).toBeVisible()
+  expect(screen.getByText('This APK is unavailable in your library.')).toBeVisible()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it.each([true, false])('offers in the menu of a row what the details offer (create %s)', async canCreate => {
+  render(
+    <OperatorApksClient
+      entries={[published]}
+      canCreate={canCreate}
+    />
+  )
+  fireEvent.contextMenu(screen.getAllByRole('row')[1])
+  const menu = within(await screen.findByRole('menu'))
+  const links = menu.queryAllByRole('menuitem').filter(item => item.hasAttribute('href'))
+  expect(links.map(link => link.getAttribute('href'))).toEqual(canCreate ? ['/machines/new/android?apk=apk-1'] : [])
+  fireEvent.click(menu.getByRole('menuitem', { name: 'View details' }))
+  expect(window.location.pathname).toBe('/registry/apks/apk-1')
 })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { AutomationActionField, useAutomationField } from '../../steps/value-ref/automation-input-bindings'
@@ -56,13 +57,13 @@ export function NumberField({
   return (
     <AutomationActionField
       field={field}
-      label={suffix ? t('labelWithUnit', { label, unit: suffix }) : label}
+      label={label}
       description={description}
       error={error}
     >
-      <Input
-        type='number'
-        className='w-full tabular-nums'
+      <NumberInput
+        className='w-full'
+        unit={suffix}
         inputMode={increment === 1 ? 'numeric' : 'decimal'}
         min={minimum}
         max={maximum}
@@ -86,6 +87,7 @@ export function TextField({
   description,
   placeholder,
   multiline = false,
+  verbatim = false,
   maxLength,
   className,
   error,
@@ -95,6 +97,8 @@ export function TextField({
   value: string
   placeholder?: string
   multiline?: boolean
+  /** Taken as typed: a phone does not capitalize or correct it. */
+  verbatim?: boolean
   maxLength?: number
   className?: string
   error?: string
@@ -114,6 +118,7 @@ export function TextField({
         placeholder={placeholder}
         maxLength={maxLength ?? (typeof property?.maxLength === 'number' ? property.maxLength : undefined)}
         className={className}
+        {...(verbatim && { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
         onChange={event => onChange(event.target.value)}
       />
     </AutomationActionField>
@@ -126,11 +131,13 @@ export function SelectField({
   options,
   field,
   description,
+  error,
   onChange
 }: {
   label: string
   value: string
   options: Array<string | SelectOption>
+  error?: string
   onChange: (value: string) => void
 } & FieldDetails) {
   const normalizedOptions = normalizeOptions(options)
@@ -140,6 +147,7 @@ export function SelectField({
       field={field}
       label={label}
       description={description}
+      error={error}
     >
       <Select
         value={value}

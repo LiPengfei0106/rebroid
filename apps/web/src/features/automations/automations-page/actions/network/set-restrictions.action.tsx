@@ -24,18 +24,12 @@ function SetRestrictionsEditor({ input, patchInput }: Pick<AutomationActionEdito
 }
 
 export const setRestrictionsAction: AutomationActionDefinition = {
-  uses: 'container.network.setRestrictions',
-  category: 'Network',
+  uses: 'android.network.setRestrictions',
   iconKey: 'shield',
   defaultInput: () => ({}),
   summary: (input, t) => {
     if (typeof input.enabled !== 'boolean') return t('network.restrictionsSummaryEmpty')
     return input.enabled ? t('network.enable') : t('network.disable')
   },
-  renderEditor: ({ input, patchInput }) => (
-    <SetRestrictionsEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: SetRestrictionsEditor
 }

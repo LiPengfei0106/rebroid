@@ -1,12 +1,12 @@
+import type {
+  RunAdHocAi,
+  SuggestAdHocAiPrompts,
+} from '@rebroid/core/contracts/automation-ai';
+import type { AutomationRunEvent } from '@rebroid/core/contracts/automation-runs';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { AutomationAiDefinitionFactory } from '../ai/automation-ai-definition.factory';
 import { AutomationAiSuggestionsService } from '../ai/automation-ai-suggestions.service';
-import {
-  RunAdHocAiAutomationDto,
-  SuggestAdHocAiPromptsDto,
-} from '../dto/automation-ai-run.dto';
-import { AutomationRunEventDto } from '../dto/automation-run-event.dto';
 import {
   AutomationRunStatus,
   AutomationRunTrigger,
@@ -16,7 +16,10 @@ import { AutomationRunEventBus } from '../events/automation-run-event-bus.servic
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
-import { AutomationTargetApplicationService } from './automation-target-application.service';
+import {
+  AutomationTargetApplicationService,
+  matchesAttachment,
+} from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 /** Device-agent prompts that run without a stored workflow, and their per-target conversation. */
@@ -33,15 +36,12 @@ export class AdHocAiAutomationsService {
     private readonly features: FeatureFlagsService,
   ) {}
 
-  async runAdHocAi(dto: RunAdHocAiAutomationDto) {
+  async runAdHocAi(dto: RunAdHocAi) {
     const device = await this.targetApplications.assertOwnerAccess(
       dto.ownerUserId,
       dto.targetDeviceId,
     );
-    if (
-      device?.kind === 'external' &&
-      (!dto.attachmentId || dto.attachmentId !== device.attachmentId)
-    ) {
+    if (device.attachment && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'Open the verified attachment before sending a device-agent prompt.',
       );
@@ -81,22 +81,18 @@ export class AdHocAiAutomationsService {
     return this.mapper.run(run);
   }
 
-  async suggestAdHocAiPrompts(dto: SuggestAdHocAiPromptsDto) {
+  async suggestAdHocAiPrompts(dto: SuggestAdHocAiPrompts) {
     const device = await this.targetApplications.assertOwnerAccess(
       dto.ownerUserId,
       dto.targetDeviceId,
     );
-    const external = device?.kind === 'external';
-    if (external) this.features.assertEnabled('feature.external-devices');
-    if (
-      external &&
-      (!dto.attachmentId || dto.attachmentId !== device.attachmentId)
-    ) {
+    if (device.feature) this.features.assertEnabled(device.feature);
+    if (device.attachment && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'Open the verified attachment before requesting device-agent suggestions.',
       );
     }
-    return this.aiSuggestions.suggest(dto, external);
+    return this.aiSuggestions.suggest(dto, device.offer);
   }
 
   async listAdHocAiRuns(
@@ -135,7 +131,7 @@ export class AdHocAiAutomationsService {
       ownerUserId.trim(),
       runs.map((run) => run.id),
     );
-    const byRun = new Map<string, AutomationRunEventDto[]>();
+    const byRun = new Map<string, AutomationRunEvent[]>();
     for (const event of events) {
       const group = byRun.get(event.runId);
       if (group) group.push(event);
@@ -153,10 +149,7 @@ export class AdHocAiAutomationsService {
       ownerUserId,
       targetDeviceId,
     );
-    if (
-      device?.kind === 'external' &&
-      (!attachmentId || attachmentId !== device.attachmentId)
-    )
+    if (device.attachment && !matchesAttachment(device, attachmentId))
       throw new ConflictException(
         'Select the current device attachment to clear its conversation.',
       );

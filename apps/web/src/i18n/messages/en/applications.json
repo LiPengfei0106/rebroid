@@ -1,5 +1,6 @@
 {
   "apks": {
+    "description": "App packages to start devices from.",
     "audience": {
       "account": "Only me",
       "shared": "All library users"
@@ -40,10 +41,9 @@
     },
     "refreshFailed": "Could not refresh APKs",
     "library": {
-      "section": "Administration",
       "title": "APK review",
       "loadFailed": "Could not load uploaded APKs.",
-      "backToDevices": "Go to devices",
+      "backToDevices": "Go to machines",
       "refreshFailed": "Could not refresh the APK review.",
       "actionFailed": "The APK operation failed.",
       "skippedEntry": "{name} · {reason}",
@@ -59,8 +59,8 @@
       "refresh": "Refresh APK review",
       "selectionLimit": "Select up to {max, number} APKs per operation.",
       "review": "Review {name}",
-      "emptyTitle": "No APKs to review",
-      "emptyDescription": "When someone uploads an Android package, its inspection results appear here.",
+      "emptyTitle": "No APKs yet",
+      "emptyDescription": "Uploaded Android packages appear here with their inspection results.",
       "columns": {
         "apk": "APK",
         "shared": "Shared",
@@ -79,6 +79,12 @@
         "none": "No actions available",
         "clearSelection": "Clear selection",
         "done": "Done"
+      },
+      "rowMenu": {
+        "details": "View details",
+        "blockSelected": "Block selected ({count, number})",
+        "unblockSelected": "Unblock selected ({count, number})",
+        "deleteSelected": "Delete selected ({count, number})"
       },
       "actionDialog": {
         "title": "{action}?",
@@ -144,7 +150,7 @@
     "catalog": {
       "title": "APK library",
       "loadFailed": "Could not load your available APKs.",
-      "backToDevices": "Go to devices",
+      "backToDevices": "Go to machines",
       "allApks": "All APKs",
       "refreshFailed": "Could not refresh the APK library.",
       "empty": {
@@ -162,6 +168,7 @@
       "staleDescription": "Showing your last loaded packages.",
       "unavailable": "This APK is unavailable in your library.",
       "view": "View {name}",
+      "viewDetails": "View details",
       "retry": "Retry",
       "details": {
         "sharedDescription": "Everyone with APK library access can use this file.",
@@ -265,9 +272,12 @@
       "back": "View virtual devices"
     },
     "lifecycle": {
+      "keepRunning": "Keep running",
+      "keepRunningDescription": "The device runs until someone stops it.",
       "inactivityTimeout": "Inactivity timeout",
-      "inactivityTimeoutDescription": "Idle seconds. Use -1 to keep running.",
-      "secondsSuffix": "sec",
+      "inactivityTimeoutDescription": "The device stops after this long without use.",
+      "inactivityTimeoutKeepRunning": "Turn off Keep running to set a timeout.",
+      "minutes": "minutes",
       "ramLimit": "RAM limit",
       "resetRamLimit": "Reset RAM limit to default",
       "ramLimitDescription": "In MB. Blank uses the default.",
@@ -280,10 +290,7 @@
       "defaultPlaceholder": "Default"
     },
     "containerRuntime": {
-      "image": "Image",
-      "imageDescription": "Container image used to boot this managed app runtime.",
-      "arguments": "Container arguments",
-      "argumentsDescription": "Optional Docker Cmd override. Use a long-running command for images that would otherwise exit immediately, for example sleep infinity."
+      "arguments": "Container arguments"
     },
     "deviceForm": {
       "defaultTag": "Default",
@@ -349,51 +356,17 @@
     "networkPolicy": {
       "title": "Network access",
       "description": "Choose where this device can connect. Rebroid services always stay reachable.",
-      "needsInternet": "Needs permission to use the internet.",
-      "outboundAccess": "Outbound access",
-      "mode": {
-        "approved": "Approved destinations only",
-        "internet": "Internet only",
-        "unrestricted": "Unrestricted"
-      },
-      "modeDescription": {
-        "approved": "Rebroid services and the destinations you list below.",
-        "internet": "The internet, but not your local network or other private networks.",
-        "unrestricted": "Any destination, including your local network."
-      },
-      "modeDescriptionNoInternet": "{description} Internet only and Unrestricted need permission to use the internet.",
-      "allowedLocal": "Allowed local destinations",
-      "allowed": "Allowed destinations",
-      "count": "{count, plural, one {# destination} other {# destinations}}",
-      "editAsText": "Edit as text",
-      "addLabel": "Add IPv4 destination",
+      "approvedDescription": "Rebroid services and the destinations you list below.",
       "entryDescription": {
         "approved": "An address or a CIDR range. Paste several at once, separated by commas or spaces.",
         "internet": "Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
       },
-      "add": "Add",
       "rebroidServices": "Rebroid services",
-      "rebroidServicesDescription": "API, display service and platform defaults",
-      "editLocalTitle": "Edit allowed local destinations",
-      "editTitle": "Edit allowed destinations",
-      "editDescription": "Saving replaces the list. Save the page to apply it.",
-      "useList": "Use list"
+      "rebroidServicesDescription": "API, display service and platform defaults"
     },
     "egressRoute": {
       "title": "Internet route",
-      "description": "How this device reaches the internet. ADB, the display and other Rebroid services always connect directly, and so do local addresses on networks this server is attached to.",
-      "direct": "Direct",
-      "summary": "{name} · {state}",
-      "loadFailed": "Could not load egress gateways.",
-      "headingSeparator": ": ",
-      "noPermission": "You need permission to use egress gateways to change the internet route.",
-      "gateway": "Gateway",
-      "gatewayDescription": "Devices on the same gateway share its exit IP.",
-      "mode": {
-        "gateway": "Through an egress gateway",
-        "directDescription": "Through the server’s own internet connection.",
-        "gatewayDescription": "Through a VPN container. If the gateway is down, the device has no internet."
-      },
+      "description": "Choose how the device reaches the internet. Rebroid services and addresses on the host's local networks always use a direct connection.",
       "noTraffic": {
         "title": "The gateway carries no traffic",
         "description": "This device may reach only approved local addresses, and those always connect directly. For traffic to use the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination."
@@ -407,52 +380,6 @@
         "description": "{state}. {detail} {nextStep}",
         "nextStepChange": "To use the server’s own connection meanwhile, set the internet route to Direct and save.",
         "nextStepAdmin": "A platform administrator can check the gateway under Networking."
-      },
-      "added": {
-        "title": "{name} added",
-        "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
-      },
-      "card": {
-        "add": "Add gateway",
-        "loadFailed": "Could not load egress gateways",
-        "retry": "Retry",
-        "emptyTitle": "No egress gateways yet",
-        "emptyManage": "Add one on a VPN container you run, then choose it here.",
-        "emptyAdmin": "A platform administrator can add one under Networking.",
-        "change": "Change",
-        "choose": "Choose",
-        "changeLabel": "Change gateway",
-        "chooseLabel": "Choose gateway",
-        "manage": "Manage egress gateways",
-        "noneChosenTitle": "No gateway chosen",
-        "noneChosenDescription": "Choose the gateway this device reaches the internet through.",
-        "previous": "was {name}"
-      },
-      "state": {
-        "connected": {
-          "label": "Connected",
-          "description": "The VPN container is running and devices on this gateway reach the internet through it."
-        },
-        "reconnecting": {
-          "label": "Reconnecting",
-          "description": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects."
-        },
-        "container-stopped": {
-          "label": "Container stopped",
-          "description": "The VPN container is not running. Devices on this gateway have no internet until it runs."
-        },
-        "tunnel-down": {
-          "label": "Tunnel down",
-          "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
-        },
-        "setup-required": {
-          "label": "Setup required",
-          "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
-        },
-        "failed": {
-          "label": "Failing",
-          "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
-        }
       }
     }
   },
@@ -466,15 +393,13 @@
     "form": {
       "title": "Create virtual device",
       "description": "A separate Android environment. Add an APK now or install apps later.",
-      "devicesSection": "Devices",
       "displayKind": {
         "phone": "Phone",
         "tablet": "Tablet",
         "custom": "Custom display"
       },
       "networkSummary": {
-        "restricted": "Approved destinations only",
-        "unrestricted": "Unrestricted internet access"
+        "restricted": "Approved destinations only"
       },
       "chooseGateway": "Choose a gateway, or keep the device Direct.",
       "reviewFields": "Review the highlighted fields and try again.",
@@ -504,7 +429,7 @@
       "opening": "Opening…",
       "creating": "Creating…",
       "replaceTitle": "Replace what you entered?",
-      "replaceDescription": "The form is filled again from {file}. Values you entered or changed here, and the selected APK and icon, are replaced.",
+      "replaceDescription": "Importing {file} replaces your current form values, including the selected APK and icon.",
       "replaceFileFallback": "the file",
       "replaceConfirm": "Replace",
       "replaceCancel": "Keep my values"
@@ -552,8 +477,6 @@
       "notes": "{count, plural, =0 {Ready} one {# note} other {# notes}}",
       "creatingDevice": "Creating the device…",
       "label": "New device summary",
-      "discard": "Discard",
-      "showDetails": "Show what will be created",
       "newDevice": "New device",
       "display": "Display",
       "displaySize": "{width, number, ::group-off} × {height, number, ::group-off}",
@@ -563,7 +486,7 @@
     },
     "environment": {
       "title": "Android environment",
-      "description": "Set to the platform defaults. Change only what this device needs.",
+      "description": "These settings use the platform defaults. Override them if this device needs different settings.",
       "image": "Android image",
       "display": "Display",
       "defaultDisplay": "Uses the default display.",
@@ -591,7 +514,7 @@
       "title": "Runtime arguments",
       "effective": "Effective arguments",
       "copyEffective": "Copy effective arguments",
-      "effectiveHint": "Includes your overrides. GPU rendering is set in Administration → Android defaults and applies at startup.",
+      "effectiveHint": "Includes your overrides. GPU rendering is set in Administration → Android → Defaults and applies at startup.",
       "redroidLabel": "Additional ReDroid arguments",
       "containerLabel": "Container arguments",
       "redroidHint": "Override matching androidboot or property values, such as FPS or proxy settings. Managed ADB uses TCP port 5555.",
@@ -648,7 +571,7 @@
       "title": "Filled from {file}",
       "applied": "The file set the {settings}. Everything else keeps its default.",
       "nothingApplied": "The file had no values this form could use, so every field keeps its default.",
-      "reviewHint": "Review the runtime arguments and network settings, then create the device. Nothing is created until you do.",
+      "reviewHint": "Review the runtime arguments and network settings before creating the device.",
       "missingApk": "<strong>APK not found.</strong> The file expects {apk}, which is not in your APK library. Upload or choose it in the App section, or create the device without it.",
       "apkWithPackage": "{file} ({package})",
       "apkByHash": "an APK with SHA-256 {hash}…",
@@ -719,10 +642,6 @@
     }
   },
   "detail": {
-    "breadcrumbs": {
-      "devices": "Devices",
-      "appFallback": "Application"
-    },
     "views": {
       "overview": "Overview",
       "configuration": "Configuration",
@@ -773,12 +692,12 @@
     "workspace": {
       "privateTitle": "Runtime tools are private",
       "privateCopyDescription": "Use Copy to my apps to use runtime tools with a separate copy of this app.",
-      "privateOwnerDescription": "Only the app owner can use these runtime tools."
+      "privateOwnerDescription": "Only the device owner can use these tools."
     },
     "viewerPane": {
       "privateTitle": "Live display is private",
       "privateCopyDescription": "Use Copy to my apps to create a separate app with its own live display.",
-      "privateOwnerDescription": "Only the app owner can open this live display."
+      "privateOwnerDescription": "Only the device owner can open its live display."
     },
     "network": {
       "unavailableTitle": "Network access settings unavailable",
@@ -819,8 +738,6 @@
       "adminViewTitle": "Administrator view",
       "adminViewDescription": "Owned by {owner}. Runtime interaction is restricted.",
       "anotherUser": "another user",
-      "activityUnavailableTitle": "Activity unavailable",
-      "activityUnavailableDescription": "Audit activity is available to platform administrators.",
       "logsTitle": "Application logs",
       "logsDescription": "Inspect startup output and Android logs.",
       "diagnosticsUnavailableTitle": "Diagnostics unavailable",
@@ -852,150 +769,6 @@
       "start": "Start"
     }
   },
-  "devices": {
-    "title": "Devices",
-    "allDevices": "All devices",
-    "results": "Device results",
-    "loading": "Loading devices",
-    "refresh": "Refresh devices",
-    "retry": "Retry",
-    "retrying": "Retrying…",
-    "count": "{count, plural, one {# device} other {# devices}}",
-    "countAvailable": "{count, plural, one {# device in available results} other {# devices in available results}}",
-    "source": {
-      "managed": "Virtual device",
-      "external": "External"
-    },
-    "packageMatch": {
-      "apk": "APK · {value}",
-      "package": "Package · {value}"
-    },
-    "action": {
-      "details": "View details",
-      "openLiveScreen": "Open live screen",
-      "start": "Start",
-      "verify": "Verify device",
-      "reconnect": "Reconnect"
-    },
-    "add": {
-      "any": "Add device",
-      "managed": "Create virtual device",
-      "external": "Connect existing device"
-    },
-    "addTile": {
-      "managed": "New virtual device",
-      "external": "Connect a phone"
-    },
-    "sections": {
-      "managed": "Virtual devices",
-      "external": "External devices"
-    },
-    "selection": {
-      "done": "Done",
-      "select": "Select",
-      "selectManaged": "Select virtual devices"
-    },
-    "search": {
-      "placeholder": "Search devices",
-      "label": "Search by device name, APK, or package"
-    },
-    "filters": {
-      "button": "Filter & sort",
-      "title": "Filter and sort devices",
-      "description": "Changes apply immediately.",
-      "source": {
-        "label": "Management",
-        "all": "All sources",
-        "managed": "Virtual device",
-        "external": "External"
-      },
-      "status": {
-        "label": "Status",
-        "all": "All statuses",
-        "running": "Running",
-        "stopped": "Stopped",
-        "working": "In progress",
-        "error": "Needs attention",
-        "ready": "Verified and connected",
-        "disconnected": "Disconnected",
-        "verification": "Verification required"
-      },
-      "owner": {
-        "label": "Ownership",
-        "all": "All owners",
-        "mine": "Owned by me",
-        "others": "Owned by others"
-      },
-      "sort": {
-        "label": "Sort by",
-        "smart": "Smart",
-        "name": "Name A–Z",
-        "descending": "Name Z–A",
-        "running": "Running first",
-        "recent": "Recently opened"
-      },
-      "view": {
-        "label": "View",
-        "gallery": "Gallery",
-        "list": "List"
-      }
-    },
-    "pagination": {
-      "label": "{section} pages",
-      "previous": "Previous",
-      "next": "Next",
-      "page": "Page {page, number} of {total, number}"
-    },
-    "unavailable": {
-      "external": "External devices could not be loaded",
-      "managed": "Virtual devices could not be loaded",
-      "all": "Device list unavailable",
-      "refreshFailed": "Device list could not be refreshed",
-      "partialDescription": "Showing available devices. Status may be out of date.",
-      "description": "Try again to load the device list."
-    },
-    "empty": {
-      "title": "No devices yet",
-      "description": "Devices you can access will appear here.",
-      "descriptionAny": "Create a virtual Android device or connect a phone or VM you already use.",
-      "descriptionManaged": "Create a virtual Android device for your work. You can choose an APK to install.",
-      "descriptionExternal": "Connect an Android phone or VM you already have."
-    },
-    "noResults": {
-      "title": "No matching devices",
-      "titleAvailable": "No matches in the available devices",
-      "description": "Try another device name, APK, or package, or clear the current filters.",
-      "clear": "Clear search and filters"
-    },
-    "row": {
-      "select": "Select {name} ({id})",
-      "actionsFor": "Actions for {name}",
-      "configuration": "Configuration",
-      "exportDefinition": "Export definition",
-      "copyToMine": "Copy to my devices",
-      "stop": "Stop…",
-      "delete": "Delete…",
-      "cancelAndDelete": "Cancel and delete…"
-    },
-    "tile": {
-      "screenOf": "Screen of {name}",
-      "open": "Open {name}",
-      "openWithId": "Open {name} ({id})",
-      "quickAction": "{action} — {name}"
-    },
-    "chooser": {
-      "title": "Add device",
-      "options": "Device setup options",
-      "managed": {
-        "title": "Create virtual device",
-        "description": "Start a new Android environment managed by Rebroid. You can choose an APK to install."
-      },
-      "external": {
-        "title": "Connect existing device",
-        "description": "Register an Android phone or VM you already have, then verify its connection."
-      }
-    }
-  },
   "externalDevices": {
     "serviceFallback": "Try again when the device service is available.",
     "availability": {
@@ -1005,13 +778,12 @@
       },
       "feature_disabled": {
         "title": "External devices are turned off",
-        "detail": "Enable External devices in Feature management to allow registration and connections."
+        "detail": "Enable External devices in System → Features to allow registration and connections."
       },
       "broker_unavailable": {
         "title": "ADB broker is unavailable",
         "detail": "Rebroid could not confirm the broker is reachable and accepts its configuration. Check the broker service and shared secret."
       },
-      "featureManagement": "Feature management",
       "checking": "Checking…",
       "checkAgain": "Check broker again",
       "contactAdministrator": "Contact your Rebroid administrator to restore external device access."
@@ -1067,12 +839,12 @@
         "second": "A second display is supported but not offered yet"
       },
       "foundByBroker": {
-        "dex": "The device broker found DeX, but this console did not store it. Update the orchestrator, then disconnect and connect the device again.",
-        "second": "The device broker found a second display, but this console did not store it. Update the orchestrator, then disconnect and connect the device again."
+        "dex": "DeX was detected but isn't available in this console. Update the orchestrator and reconnect the device.",
+        "second": "A second display was detected but isn't available in this console. Update the orchestrator and reconnect the device."
       },
       "verifiedBefore": {
         "dex": "This connection was verified before DeX was checked. Disconnect and connect the device again to offer it on the live screen.",
-        "second": "This connection was verified before a second display was checked. Disconnect and connect the device again to offer it on the live screen."
+        "second": "The second display hasn't been checked yet. Reconnect the device to make it available in the viewer."
       }
     },
     "desktopMode": {
@@ -1105,7 +877,7 @@
     },
     "remember": {
       "title": "Remember {name}?",
-      "description": "Next time you connect, Rebroid checks a secret saved on {name} instead of asking for a code.",
+      "description": "Next time, Rebroid will verify {name} automatically using a secret stored on the device.",
       "warning": "Only remember devices you control. Anyone with shell access to {name} can read the secret.",
       "failedTitle": "Device not remembered",
       "cancel": "Not now",
@@ -1170,16 +942,16 @@
       "checkConnection": "Check connection",
       "cancelConnection": "Cancel connection",
       "disconnect": "Disconnect",
-      "rememberDevice": "Remember device…",
+      "rememberDevice": "Remember device",
       "stopRemembering": "Stop remembering",
-      "forgetDevice": "Forget device…",
+      "forgetDevice": "Forget device",
       "connectFailedTitle": "Could not connect to the device",
       "actionFailedTitle": "Device action failed",
       "openLiveScreen": "Open live screen",
       "unavailableTitle": "External device connections are unavailable",
       "unavailable": "External device connections are unavailable.",
       "notRememberedTitle": "Device not remembered",
-      "notRememberedDescription": "Rebroid could not save its secret on the device. You will verify it again next time.",
+      "notRememberedDescription": "The device could not be remembered. You'll need to verify it again next time.",
       "codeLabel": "Verification code",
       "codeDescription": "Enter or paste all six digits to verify automatically.",
       "tryAgain": "Try again",
@@ -1239,7 +1011,6 @@
       "openConnection": "Open Connection",
       "connectionRequired": "Connect and verify this device to use this tool.",
       "noWorkflows": "Create a saved workflow to run it on this device.",
-      "viewUnavailable": "This view is unavailable for this device. Showing Overview.",
       "checkingConnection": "Checking connection…"
     }
   },
@@ -1310,62 +1081,36 @@
     "bulkResult": {
       "start": {
         "failedTitle": "Some apps could not be started",
-        "failedDescription": "{count, plural, one {# start request failed.} other {# start requests failed.}}",
         "requested": "Start requested for selected apps"
       },
       "stop": {
         "failedTitle": "Some apps could not be stopped",
-        "failedDescription": "{count, plural, one {# stop request failed.} other {# stop requests failed.}}",
         "requested": "Stop requested for selected apps"
       },
       "delete": {
         "failedTitle": "Some apps could not be deleted",
-        "failedDescription": "{count, plural, one {# delete request failed.} other {# delete requests failed.}}",
         "requested": "Removal requested for selected apps"
       }
     },
     "dialog": {
-      "stopBulkTitle": "{count, plural, one {Stop # selected app?} other {Stop # selected apps?}}",
-      "deleteBulkTitle": "{count, plural, one {Delete # selected app?} other {Delete # selected apps?}}",
       "stopTitle": "Stop {name}?",
       "deleteTitle": "Delete {name}?",
       "selectedApp": "selected app",
-      "selectedApps": "Selected apps",
       "stop": "Stop app",
       "delete": "Delete app",
-      "stopBulk": "Stop apps",
-      "deleteBulk": "Delete apps",
       "deleteWithData": "Permanently delete the app and saved profile data.",
       "deleteKeepData": "Permanently remove the app from Rebroid. Saved profile data is kept where possible.",
-      "deleteBulkWithData": "Permanently delete the selected apps and saved profile data.",
-      "deleteBulkKeepData": "Permanently remove the selected apps from Rebroid. Saved profile data is kept where possible.",
-      "sendingStop": "Sending stop requests…",
-      "sendingDelete": "Sending delete requests…",
+      "deleteBulkWithData": "Android devices are deleted with their saved profile data.",
+      "deleteBulkKeepData": "Android devices are removed from Rebroid. Their saved profile data is kept where possible.",
       "stopping": "Stopping…",
-      "deleting": "Deleting…",
-      "progress": "{accepted, number} accepted · {pending, number} pending · {failed, number} failed"
-    },
-    "selection": {
-      "actions": "Actions",
-      "menuLabel": "Managed device actions",
-      "start": "{count, plural, one {Start # item} other {Start # items}}",
-      "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
-      "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
-      "selectAll": "Select all",
-      "clearSelection": "Clear selection"
+      "deleting": "Deleting…"
     },
     "item": {
       "unknownOwner": "Unknown owner",
       "startNamed": "Start {name}",
       "stopNamed": "Stop {name}",
       "start": "Start",
-      "stop": "Stop",
-      "openLiveScreen": "Open live screen",
-      "stopDevice": "Stop device…",
-      "startDevice": "Start device",
-      "exportDefinition": "Export definition",
-      "cancelAndDelete": "Cancel and delete…",
-      "deleteDevice": "Delete device…"
+      "stop": "Stop"
     }
   },
   "manage": {
@@ -1412,7 +1157,7 @@
       "trafficApproved": "{count, plural, =0 {Approved destinations only.} one {Approved destinations only, plus # extra destination.} other {Approved destinations only, plus # extra destinations.}}",
       "network": "Network",
       "runtimeArguments": "Runtime arguments",
-      "argsRedroid": "Set Android GPU rendering in Administration → Android defaults.",
+      "argsRedroid": "Set Android GPU rendering in Administration → Android → Defaults.",
       "argsGeneric": "Optional Docker command override. Use a long-running command if the image would otherwise exit."
     },
     "network": {
@@ -1500,7 +1245,7 @@
         "container_exited": "Container exited",
         "container_oom_killed": "Out of memory",
         "container_missing": "Container missing",
-        "startup_command_finished": "Command finished immediately",
+        "startup_command_finished": "Exited before Android booted",
         "container_engine_unavailable": "Container engine unavailable",
         "operation_timed_out": "Timed out",
         "lifecycle_interrupted": "Interrupted by a restart",
@@ -1516,8 +1261,8 @@
       },
       "startupFinished": {
         "title": "App stopped right after starting",
-        "withCommand": "The container command finished immediately. Managed apps need a long-running primary process. Change the runtime arguments, then start the app again.",
-        "withoutCommand": "The runtime image finished its default command immediately. Plain images such as ubuntu need a long-running command like \"sleep infinity\". Add runtime arguments, then start the app again."
+        "withCommand": "The container ended before Android finished booting, without an error code. Android's init also ends this way when a boot step fails, for example when the container security profile blocks it. Check the container security profile and the runtime arguments, then start the app again.",
+        "withoutCommand": "The container ended before Android finished booting, without an error code. Android's init also ends this way when a boot step fails, for example when the container security profile blocks it. Plain images such as ubuntu need a long-running command like \"sleep infinity\". Add runtime arguments, then start the app again."
       },
       "containerMissing": {
         "title": "App container is missing",
@@ -1525,7 +1270,7 @@
       },
       "exitedRunning": {
         "title": "App stopped unexpectedly",
-        "description": "The container exited while the app was running. Start it again, and check the logs if it keeps stopping."
+        "description": "The device stopped unexpectedly. Start it again and check the logs if it keeps stopping."
       },
       "exitedStarting": {
         "title": "App stopped while starting",
@@ -1557,7 +1302,7 @@
           "recreate": "Could not recreate the runtime in time",
           "runtime": "Could not keep the app running in time"
         },
-        "description": "The operation did not finish before its deadline. {startAgain} If it keeps timing out, check the host load and the logs."
+        "description": "The operation timed out. {startAgain} If the problem persists, check the host load and logs."
       },
       "interrupted": {
         "title": {

@@ -1,0 +1,580 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { Input } from '@/components/ui/input'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice, noticeToneFor } from '@/components/ui/notice'
+import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { toast } from '@/hooks/use-toast'
+import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { ActionResultError, unwrapActionResult, type ActionError } from '@/shared/actions/action-result'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { pagePath } from '@/shared/navigation/path'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import {
+  SettingsBlock,
+  SettingsField,
+  SettingsItem,
+  SettingsSection,
+  SettingsSections
+} from '@/shared/ui/settings/settings-layout'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { HostEnrolment, useHostEnrolment } from './host-enrolment'
+import { agentServesDocker, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
+import { useHostCache } from './use-host-cache'
+import { useHostReason } from './use-host-reason'
+import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
+import type {
+  UpdateVirtualMachineHostInput,
+  VirtualMachineHost,
+  VirtualMachineSummary
+} from '@/shared/contracts/virtual-machines'
+
+/** Leads the overview of a host whose agent is not connected: what state it is in, and why. */
+export const AgentConnectionProblem = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.problem')
+  const reason = useHostReason(host)
+  const { state } = host.state
+  if (state === 'connected' || state === 'host-key-changed') return null
+  return (
+    <Notice
+      tone={noticeToneFor(hostStateTone(state))}
+      title={t(state, { name: host.name })}
+      description={reason}
+    />
+  )
+}
+
+export const HostOverviewSection = ({
+  host,
+  machineCount,
+  console: consoleState
+}: {
+  host: VirtualMachineHost
+  machineCount?: number
+  /** The console channel of an SSH host. */
+  console?: HostConsoleState
+}) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const reason = useHostReason(host)
+  const { info, since } = host.state
+  const fields: DetailField[] = [
+    ...(since ? [{ label: t('overview.since'), value: <DataGridTime value={since} /> }] : []),
+    ...(info
+      ? [
+          { label: t('overview.hostname'), value: info.hostname },
+          { label: t('overview.libvirt'), value: info.libvirtVersion },
+          { label: t('overview.qemu'), value: info.qemuVersion },
+          { label: t('overview.kvm'), value: t(info.kvm ? 'kvm.yes' : 'kvm.no') }
+        ]
+      : []),
+    ...(host.agent
+      ? [
+          { label: t('overview.agentVersion'), value: host.agent.version },
+          { label: t('overview.agentAddress'), value: host.agent.address }
+        ]
+      : []),
+    ...(machineCount === undefined ? [] : [{ label: t('overview.machines'), value: machineCount }]),
+    ...(consoleState?.session ? [{ label: t('overview.console'), value: t(`console.${consoleState.session}`) }] : []),
+    ...(consoleState?.failure
+      ? [
+          {
+            label: t('overview.consoleFailure'),
+            value: (
+              <>
+                {t(`console.failure.${consoleState.failure.reason}`)} <DataGridTime value={consoleState.failure.at} />
+              </>
+            ),
+            fullWidth: true
+          }
+        ]
+      : []),
+    // The problem above the overview of the other kinds carries the reason.
+    ...(isLocalHost(host) && reason ? [{ label: t('overview.reason'), value: reason, fullWidth: true }] : [])
+  ]
+  if (fields.length === 0) return null
+  return (
+    <SettingsSection title={t('overview.title')}>
+      <SettingsBlock>
+        <DetailFields fields={fields} />
+      </SettingsBlock>
+    </SettingsSection>
+  )
+}
+
+type Draft = { name: string; enabled: boolean; address: string; port: string; username: string }
+
+const draftOf = (host: VirtualMachineHost): Draft => ({
+  name: host.name,
+  enabled: host.enabled,
+  address: host.ssh?.address ?? '',
+  port: String(host.ssh?.port ?? ''),
+  username: host.ssh?.username ?? ''
+})
+
+/** Deployment configuration decides everything else about the local host. */
+const localFields = ['name'] as const satisfies (keyof Draft)[]
+const agentFields = [...localFields, 'enabled'] as const satisfies (keyof Draft)[]
+const sshFields = [...agentFields, 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
+
+const fieldsOf: Record<VirtualMachineHost['kind'], readonly (keyof Draft)[]> = {
+  local: localFields,
+  agent: agentFields,
+  ssh: sshFields
+}
+
+/** The fields that differ, as the request takes them. */
+const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtualMachineHostInput => ({
+  ...(fields.includes('name') && { name: draft.name.trim() }),
+  ...(fields.includes('enabled') && { enabled: draft.enabled }),
+  ...(fields.includes('address') && { address: draft.address.trim() }),
+  ...(fields.includes('port') && { port: Number(draft.port) }),
+  ...(fields.includes('username') && { username: draft.username.trim() })
+})
+
+const formId = 'host-connection-form'
+
+const descriptionKeys = { local: 'localDescription', agent: 'description', ssh: 'sshDescription' } as const
+
+/** The connection form follows the settings pages: one floating bar saves or discards, and leaving asks first. */
+export const HostConnectionSection = ({
+  host,
+  lead,
+  access,
+  children
+}: {
+  host: VirtualMachineHost
+  /** Notices that lead the page, above the form. */
+  lead?: ReactNode
+  /** Rows that belong to Connection but sit outside the form, such as the access key. */
+  access?: ReactNode
+  /** The sections that follow the connection form, kept in the same column. */
+  children?: ReactNode
+}) => {
+  const t = useTranslations('virtualMachines.hosts.connection')
+  const toasts = useTranslations('virtualMachines.hosts.toasts')
+  const failureText = useFailureText()
+  const cache = useHostCache()
+  const ssh = host.kind === 'ssh'
+  const local = isLocalHost(host)
+  const serverDraft = draftOf(host)
+  const serverKey = JSON.stringify(serverDraft)
+  const [committed, setCommitted] = useState(serverDraft)
+  const [draft, setDraft] = useState(serverDraft)
+  const [seen, setSeen] = useState(serverKey)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<ActionError | null>(null)
+  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
+  const changed = fieldsOf[host.kind].filter(key => draft[key] !== committed[key])
+  const changeCount = changed.length
+  const ready = draft.name.trim() !== '' && (!ssh || (draft.address.trim() !== '' && draft.username.trim() !== ''))
+
+  // A change from outside, such as another admin's save, becomes the baseline; edits in progress stay.
+  if (seen !== serverKey) {
+    setSeen(serverKey)
+    setCommitted(serverDraft)
+    if (changeCount === 0) setDraft(serverDraft)
+  }
+
+  const set = (patch: Partial<Draft>) => {
+    setError(null)
+    setDraft(current => ({ ...current, ...patch }))
+  }
+  const discard = () => {
+    setError(null)
+    setDraft(committed)
+  }
+
+  const save = async () => {
+    if (changeCount === 0 || !ready || pending) return
+    saveFeedback.resetSaveFeedback()
+    setPending(true)
+    setError(null)
+    try {
+      const result = await updateHostAction(host.id, changesOf(draft, changed))
+      if (!result.ok) {
+        setError(result.error)
+        if (!result.error.fieldErrors)
+          toast({
+            title: toasts('saveFailed'),
+            ...failureText.toastFields(new ActionResultError(result.error)),
+            variant: 'danger'
+          })
+        return
+      }
+      const saved = draftOf(result.data)
+      cache.replace(result.data)
+      setSeen(JSON.stringify(saved))
+      setCommitted(saved)
+      setDraft(saved)
+      saveFeedback.confirmSaved(JSON.stringify(saved))
+      void cache.refresh()
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const fieldError = (field: string) => error?.fieldErrors?.[field]?.[0]
+  return (
+    <FieldChangesProvider
+      value={draft}
+      baseline={committed}
+    >
+      <SettingsSections>
+        {lead}
+        <SettingsSection
+          title={t(local ? 'localTitle' : 'title')}
+          description={t(descriptionKeys[host.kind])}
+        >
+          <form
+            id={formId}
+            className='divide-y divide-surface-border/45'
+            onSubmit={event => {
+              event.preventDefault()
+              void save()
+            }}
+          >
+            <fieldset
+              disabled={pending}
+              className='min-w-0 divide-y divide-surface-border/45'
+            >
+              <SettingsField
+                label={t('name')}
+                controlId='host-name'
+                field='name'
+                error={fieldError('name')}
+              >
+                <Input
+                  id='host-name'
+                  name='name'
+                  required
+                  maxLength={80}
+                  autoComplete='off'
+                  value={draft.name}
+                  onChange={event => set({ name: event.target.value })}
+                />
+              </SettingsField>
+              {ssh ? (
+                <>
+                  <SettingsField
+                    label={t('address')}
+                    controlId='host-address'
+                    field='address'
+                    error={fieldError('address')}
+                  >
+                    <Input
+                      id='host-address'
+                      name='address'
+                      required
+                      autoComplete='off'
+                      autoCapitalize='none'
+                      spellCheck={false}
+                      value={draft.address}
+                      onChange={event => set({ address: event.target.value })}
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label={t('port')}
+                    controlId='host-port'
+                    field='port'
+                    error={fieldError('port') && t('portInvalid')}
+                  >
+                    <Input
+                      id='host-port'
+                      name='port'
+                      type='number'
+                      inputMode='numeric'
+                      min={1}
+                      max={65_535}
+                      value={draft.port}
+                      onChange={event => set({ port: event.target.value })}
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label={t('username')}
+                    description={t('usernameDescription')}
+                    controlId='host-username'
+                    field='username'
+                    error={fieldError('username')}
+                  >
+                    <Input
+                      id='host-username'
+                      name='username'
+                      required
+                      autoComplete='off'
+                      autoCapitalize='none'
+                      spellCheck={false}
+                      value={draft.username}
+                      onChange={event => set({ username: event.target.value })}
+                    />
+                  </SettingsField>
+                </>
+              ) : null}
+              {local ? null : (
+                <SettingsField
+                  label={t('enabled')}
+                  description={t(ssh ? 'sshEnabledDescription' : 'enabledDescription')}
+                  controlId='host-enabled'
+                  field='enabled'
+                >
+                  <Switch
+                    id='host-enabled'
+                    checked={draft.enabled}
+                    onCheckedChange={enabled => set({ enabled })}
+                  />
+                </SettingsField>
+              )}
+            </fieldset>
+          </form>
+          {access}
+        </SettingsSection>
+        {children}
+      </SettingsSections>
+      <UnsavedChanges
+        changeCount={changeCount}
+        saving={pending}
+        saved={saveFeedback.saved}
+        saveDisabled={!ready}
+        form={formId}
+        note={ssh ? t('applies') : undefined}
+        onDiscard={discard}
+      />
+    </FieldChangesProvider>
+  )
+}
+
+/** The host's agent: a refused second one, and a new command. A host that has an agent asks before making one. */
+export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachineHost; dockerEnabled: boolean }) => {
+  const t = useTranslations('virtualMachines.hosts.agent')
+  const addDialog = useTranslations('virtualMachines.hosts.addDialog')
+  const enrol = useHostEnrolment()
+  const hydrated = useHydrated()
+  const [edited, setEdited] = useState<string | null>(null)
+  const address = edited ?? (hydrated ? defaultAgentAddress() : '')
+  const [chosenDocker, setChosenDocker] = useState<boolean | null>(null)
+  const docker = dockerEnabled && (chosenDocker ?? agentServesDocker(host))
+  const [confirming, setConfirming] = useState(false)
+  const duplicate = host.agent?.duplicate
+  const renew = () => {
+    // The old agent goes away before the new one connects, and with it what it served.
+    setChosenDocker(docker)
+    return enrol.renew(host, address.trim(), docker)
+  }
+  return (
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <MutationButton
+          type='button'
+          size='sm'
+          variant='secondary'
+          disabled={address.trim() === ''}
+          pending={enrol.pending}
+          pendingLabel={t('renewPending')}
+          onClick={() => {
+            if (host.state.state === 'not-enrolled') void renew()
+            else setConfirming(true)
+          }}
+        >
+          {t('renew')}
+        </MutationButton>
+      }
+      notice={
+        duplicate ? (
+          <Notice
+            tone='warning'
+            title={t.rich('duplicate', {
+              address: duplicate.address,
+              time: () => (
+                <DateTimeValue
+                  compact
+                  value={duplicate.at}
+                />
+              )
+            })}
+          />
+        ) : undefined
+      }
+    >
+      <SettingsField
+        label={addDialog('address')}
+        description={addDialog('addressDescription')}
+        controlId='host-agent-address'
+        error={enrol.error?.fieldErrors?.address?.[0]}
+      >
+        <Input
+          id='host-agent-address'
+          name='agentAddress'
+          maxLength={255}
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          value={address}
+          onChange={event => setEdited(event.target.value)}
+        />
+      </SettingsField>
+      {dockerEnabled ? (
+        <SettingsField
+          label={addDialog('docker')}
+          description={addDialog('dockerDescription')}
+          controlId='host-agent-docker'
+        >
+          <Checkbox
+            id='host-agent-docker'
+            checked={docker}
+            onCheckedChange={checked => setChosenDocker(checked === true)}
+          />
+        </SettingsField>
+      ) : null}
+      {enrol.enrolment ? (
+        <SettingsBlock>
+          <HostEnrolment
+            host={host}
+            enrolment={enrol.enrolment}
+            replaces={host.state.state !== 'not-enrolled'}
+          />
+        </SettingsBlock>
+      ) : null}
+      <ConfirmMutationDialog
+        open={confirming}
+        tone='warning'
+        title={t('renewTitle', { name: host.name })}
+        description={t('renewDescription')}
+        confirmLabel={t('renew')}
+        pending={enrol.pending}
+        pendingLabel={t('renewPending')}
+        onConfirm={() => void renew().then(() => setConfirming(false))}
+        onOpenChange={setConfirming}
+      />
+    </SettingsSection>
+  )
+}
+
+const HostRemoveImpact = ({ machines }: { machines?: readonly VirtualMachineSummary[] }) => {
+  const t = useTranslations('virtualMachines.hosts.remove.impact')
+  if (!machines) return <p className='text-sm text-foreground-muted'>{t('unknown')}</p>
+  if (machines.length === 0) return <p className='text-sm text-foreground-muted'>{t('none')}</p>
+  return (
+    <div className='grid gap-1.5'>
+      <p className='text-sm font-medium'>{t('title', { count: machines.length })}</p>
+      <ul
+        aria-label={t('title', { count: machines.length })}
+        className='scrollbar-thin grid max-h-40 gap-1 overflow-y-auto text-sm text-foreground-muted'
+      >
+        {machines.map(machine => (
+          <li
+            key={machine.uuid}
+            className='truncate'
+          >
+            {virtualMachineName(machine)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/**
+ * Removes a host after its name is typed. `machines` is the live list of the host's machines; `undefined` while its
+ * inventory is unavailable.
+ */
+export const RemoveHostDialog = ({
+  host,
+  machines,
+  open,
+  onOpenChange
+}: {
+  host: VirtualMachineHost
+  machines?: readonly VirtualMachineSummary[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { run, pending, failure, clearFailure } = useAction()
+
+  const remove = () =>
+    run(async () => {
+      unwrapActionResult(await removeHostAction(host.id))
+      queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
+        current?.filter(candidate => candidate.id !== host.id)
+      )
+      onOpenChange(false)
+      toast({ title: t('toasts.removed'), variant: 'success' })
+      router.replace(pagePath('/admin/virtual-machines/hosts'))
+    })
+
+  return (
+    <ConfirmMutationDialog
+      open={open}
+      title={t('remove.confirmTitle', { name: host.name })}
+      description={t('remove.dialogDescription', { name: host.name })}
+      confirmationText={host.name}
+      confirmLabel={t('remove.confirm')}
+      pending={pending}
+      pendingLabel={t('remove.pending')}
+      error={failure?.details?.message ?? failure?.message}
+      onConfirm={() => void remove()}
+      onOpenChange={next => {
+        onOpenChange(next)
+        if (!next) clearFailure()
+      }}
+    >
+      <HostRemoveImpact machines={machines} />
+    </ConfirmMutationDialog>
+  )
+}
+
+export const HostRemoveSection = ({
+  host,
+  machines
+}: {
+  host: VirtualMachineHost
+  machines?: readonly VirtualMachineSummary[]
+}) => {
+  const t = useTranslations('virtualMachines.hosts.remove')
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <SettingsSection
+      title={t('section')}
+      tone='danger'
+    >
+      <SettingsItem
+        title={t('title')}
+        description={t('description', { name: host.name })}
+      >
+        <Button
+          type='button'
+          variant='danger'
+          size='sm'
+          onClick={() => setConfirming(true)}
+        >
+          {t('action')}
+        </Button>
+      </SettingsItem>
+      <RemoveHostDialog
+        host={host}
+        machines={machines}
+        open={confirming}
+        onOpenChange={setConfirming}
+      />
+    </SettingsSection>
+  )
+}

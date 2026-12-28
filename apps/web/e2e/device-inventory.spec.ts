@@ -7,13 +7,13 @@ test('the inventory shows every device in one gallery and keeps header controls 
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/skeleton-contract-test?editor=device-inventory')
-  const managed = page.getByRole('region', { name: 'Devices', exact: true })
+  const managed = page.getByRole('region', { name: 'Machines', exact: true })
   const external = managed
   const app = managed.locator('[data-app-tile]').first()
   const frame = external.locator('[data-external-device] [data-slot="device-frame"]').first()
   const filter = page.getByRole('button', { name: 'Filter & sort' })
-  const add = page.getByRole('main').getByRole('link', { name: 'Add device', exact: true })
-  const heading = page.getByRole('heading', { name: 'Devices', exact: true, level: 1 })
+  const add = page.getByRole('main').getByRole('link', { name: 'New machine', exact: true })
+  const heading = page.getByRole('heading', { name: 'Machines', exact: true, level: 1 })
   const count = page.locator('header').filter({ has: heading }).getByRole('status')
   await expect(count).toBeVisible()
   const headingBox = (await heading.boundingBox())!
@@ -22,7 +22,7 @@ test('the inventory shows every device in one gallery and keeps header controls 
   if (await page.evaluate(() => matchMedia('(width < 40rem)').matches)) {
     expect(headingBox.width).toBeLessThanOrEqual(1)
     await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
-      'Devices'
+      'Machines'
     )
     await expect(count).toBeInViewport()
   } else {
@@ -34,7 +34,7 @@ test('the inventory shows every device in one gallery and keeps header controls 
   await expect(frame).toBeVisible()
   const appBox = (await app.boundingBox())!
   const frameBox = (await frame.boundingBox())!
-  expect(appBox.width).toBeLessThan(155)
+  expect(appBox.width).toBeLessThan(300)
   await expect(app).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   const arrangement = await app
     .getByRole('link')
@@ -53,18 +53,24 @@ test('the inventory shows every device in one gallery and keeps header controls 
   expect(arrangement.gap).toBeGreaterThan(0)
   expect(arrangement.alignment).toBeLessThan(1)
   expect(arrangement.statusOffset).toBeLessThan(1)
-  // Phones keep their 9:19 screen and are 7.5rem wide once the gallery has room.
+  // Phones keep their 9:19 screen and grow until the row fills the gallery.
   expect(frameBox.height / frameBox.width).toBeCloseTo(19 / 9, 1)
-  if (!isMobile) expect(frameBox.width).toBeCloseTo(120, 0)
-  else expect(frameBox.width).toBeLessThanOrEqual(120)
+  expect(frameBox.width).toBeGreaterThanOrEqual(isMobile ? 90 : 120)
+  const list = managed.getByRole('list', { name: 'Machines' })
+  const rowEnd = await list.evaluate(node => {
+    const tiles = [...node.children].map(child => child.getBoundingClientRect())
+    const first = tiles.filter(tile => Math.abs(tile.top - tiles[0].top) < 1)
+    return node.getBoundingClientRect().right - Math.max(...first.map(tile => tile.right))
+  })
+  expect(Math.abs(rowEnd)).toBeLessThan(2)
   await expect(managed.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0)
-  const select = managed.getByRole('button', { name: 'Select virtual devices' })
+  const select = managed.getByRole('button', { name: 'Select machines' })
   await expect(select).toBeEnabled()
   await select.click()
   const bar = managed.getByRole('group', { name: 'Selection actions' })
   const actions = bar.getByRole('button', { name: 'Actions', exact: true })
   await actions.press('Enter')
-  const menu = page.getByRole('menu', { name: 'Managed device actions' })
+  const menu = page.getByRole('menu', { name: 'Machine actions' })
   await expect(menu.getByRole('menuitem', { name: 'Stop 0 items' })).toBeDisabled()
   await expect(menu.getByRole('menuitem', { name: 'Delete 0 items' })).toBeDisabled()
   await menu.getByRole('menuitem', { name: 'Select all' }).click()
@@ -136,8 +142,8 @@ test('uses the illustrated first-use, no-results and source failure states', asy
   await page.goto('/skeleton-contract-test?editor=device-inventory-empty')
   const main = page.getByRole('main')
   await expect(main.getByRole('heading', { name: 'No devices yet' })).toBeVisible()
-  await expect(main.getByRole('link', { name: 'Add device' })).toHaveCount(1)
-  await expect(main.locator('header').getByRole('link', { name: 'Add device' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'New machine' })).toHaveCount(1)
+  await expect(main.locator('header').getByRole('link', { name: 'New machine' })).toBeVisible()
   await expect(main.getByRole('searchbox')).toHaveCount(0)
   await expect(main.getByText('0 devices')).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('empty.png') })
@@ -146,7 +152,7 @@ test('uses the illustrated first-use, no-results and source failure states', asy
   await expect(main.getByRole('group', { name: 'Active filters' })).toContainText('no-such-device')
   await page.screenshot({ path: testInfo.outputPath('filtered-empty.png') })
   await main.getByRole('button', { name: 'Clear search and filters' }).click()
-  await expect(main.getByRole('region', { name: 'Devices', exact: true })).toBeVisible()
+  await expect(main.getByRole('region', { name: 'Machines', exact: true })).toBeVisible()
   await page.goto('/skeleton-contract-test?editor=device-inventory-empty-partial')
   await expect(main.getByText('External devices could not be loaded')).toBeVisible()
   await expect(main.getByRole('button', { name: 'Retry' })).toBeVisible()
@@ -156,7 +162,7 @@ test('uses the illustrated first-use, no-results and source failure states', asy
 test('device captions keep long names accessible within two lines', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=device-inventory')
   const caption = page
-    .getByRole('region', { name: 'Devices', exact: true })
+    .getByRole('region', { name: 'Machines', exact: true })
     .getByTitle('Review phone for the evening warehouse shift', { exact: true })
   await expect(caption).toBeVisible()
   const measured = await caption.evaluate(node => ({
@@ -171,8 +177,8 @@ test('device captions keep long names accessible within two lines', async ({ pag
 test('inventory loading follows the breadcrumb, tile and phone layout', async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=device-inventory-loading')
-  const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Devices', level: 1 }) })
-  const heading = header.getByRole('heading', { name: 'Devices', level: 1 })
+  const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Machines', level: 1 }) })
+  const heading = header.getByRole('heading', { name: 'Machines', level: 1 })
   const crumb = header.getByRole('navigation', { name: 'breadcrumb' })
   const gap = async () => {
     const nav = (await crumb.boundingBox())!
@@ -181,10 +187,10 @@ test('inventory loading follows the breadcrumb, tile and phone layout', async ({
   const loadingGap = await gap()
   const titleY = (await heading.boundingBox())!.y
   await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeDisabled()
-  const gallery = page.getByRole('region', { name: 'Devices', exact: true })
+  const gallery = page.getByRole('region', { name: 'Machines', exact: true })
   const firstTile = gallery.locator('ul > li').first()
   const tile = (await firstTile.boundingBox())!
-  const stage = gallery.locator('ul > li').first().locator('[class*="device-frame_stage"]')
+  const stage = firstTile.locator('[data-slot="device-stage"]')
   const phone = (await stage.boundingBox())!
   await page.goto('/skeleton-contract-test?editor=device-inventory')
   await expect(heading).toBeVisible()
@@ -212,14 +218,14 @@ test('small galleries keep at least two phones per row and a visible selection c
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/skeleton-contract-test?editor=device-inventory')
-    const gallery = page.getByRole('region', { name: 'Devices', exact: true })
-    const grid = gallery.getByRole('list', { name: 'Devices' })
+    const gallery = page.getByRole('region', { name: 'Machines', exact: true })
+    const grid = gallery.getByRole('list', { name: 'Machines' })
     await expect(grid.locator('li').first()).toBeVisible()
     const tops = await grid.evaluate(node =>
       [...node.children].map(child => Math.round(child.getBoundingClientRect().top))
     )
     expect(tops.filter(top => top === tops[0]).length).toBeGreaterThanOrEqual(2)
-    await gallery.getByRole('button', { name: 'Select virtual devices' }).click()
+    await gallery.getByRole('button', { name: 'Select machines' }).click()
     const tile = gallery.getByRole('button', { name: 'Select Checkout terminal', exact: true })
     await tile.click()
     await expect(tile).toHaveAttribute('aria-pressed', 'true')

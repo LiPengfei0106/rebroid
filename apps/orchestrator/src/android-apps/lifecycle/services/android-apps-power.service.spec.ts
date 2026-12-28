@@ -1,10 +1,13 @@
+import { deviceLedger } from '../../testing/device-ledger';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
@@ -21,6 +24,7 @@ import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
 import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 const deferred = () => {
   let release!: () => void;
@@ -32,13 +36,10 @@ const deferred = () => {
 
 describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
   it('drains container creation before Stop and fences callbacks from the old Start', async () => {
-    const db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    const db = await openTestDatabase([
+      AndroidApplication,
+      AndroidAppLifecycleJob,
+    ]);
     const creating = deferred();
     const releaseCreate = deferred();
     const stopping = deferred();
@@ -75,10 +76,11 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       const transitions = new AndroidAppsLifecycleTransitionService(
         db,
         logs as never,
-        { isEnabled: () => true } as never,
+        deviceLedger({ isEnabled: () => true }),
         { deleteIfStale: jest.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
+        { publish: jest.fn() },
       );
       const tracker = new AndroidAppsProvisioningTrackerService();
       const cancel = tracker.cancel.bind(tracker);
@@ -140,7 +142,10 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         tracker,
         logs as never,
         {
-          resolve: async () => ({ rendering: null }),
+          resolve: async () => ({
+            rendering: null,
+            security: { profile: 'privileged', cgroupnsMode: 'private' },
+          }),
           removeIfConfigurationChanged: async () => false,
           explainDeviceError: (error: unknown) => error,
         } as never,
@@ -184,6 +189,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         {} as never,
         { getSettings: async () => ({ removeRuntimeOnStop }) } as never,
         docker as never,
+        new FakeHostDisk(),
       );
       const commands = new AndroidAppsLifecycleService(
         {} as never,
@@ -191,6 +197,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         {} as never,
         new AndroidAppsRuntimeOperationGate(queries as never, docker as never),
         new InstanceAdmissionService(),
+        new FakeHostDisk(),
       );
 
       await commands.start(app.id);
@@ -333,6 +340,7 @@ describe('background stop', () => {
       {} as never,
       { getSettings: async () => ({ removeRuntimeOnStop: false }) } as never,
       { findRuntimeId: jest.fn() } as never,
+      new FakeHostDisk(),
     );
     return { power, runner, transitions, current: () => stored };
   };
@@ -386,5 +394,57 @@ describe('background stop', () => {
     });
     // The failed stop no longer blocks the next attempt.
     expect(runner.hasWork('app-1')).toBe(false);
+  });
+});
+
+describe('starting on a full disk', () => {
+  const setup = (status: AndroidApplicationStatus) => {
+    const app = { id: 'app-1', status } as AndroidApplication;
+    const begun = new Error('The start went on.');
+    const prepareRuntimeProfile = jest.fn().mockRejectedValue(begun);
+    const disk = new FakeHostDisk();
+    disk.full = true;
+    const power = new AndroidAppsPowerService(
+      {} as never,
+      {} as never,
+      { hasWork: () => false } as never,
+      {} as never,
+      { decorate: (value: AndroidApplication) => value } as never,
+      {
+        reconcileResultById: async () => ({
+          application: app,
+          outcome: 'unchanged',
+        }),
+      } as never,
+      {} as never,
+      { prepareRuntimeProfile } as never,
+      {} as never,
+      { hasRecreateJob: async () => false } as never,
+      { assertEnabled: jest.fn() } as never,
+      {} as never,
+      {} as never,
+      disk,
+    );
+    return { power, app, prepareRuntimeProfile, begun };
+  };
+
+  it('refuses a stopped device before it changes anything', async () => {
+    const { power, prepareRuntimeProfile } = setup(
+      AndroidApplicationStatus.Stopped,
+    );
+    await expect(power.start('app-1')).rejects.toEqual(diskLowRefusal);
+    expect(prepareRuntimeProfile).not.toHaveBeenCalled();
+  });
+
+  it('goes on with one that ran before Rebroid stopped it', async () => {
+    const { power, begun } = setup(AndroidApplicationStatus.Stopped);
+    await expect(
+      power.start('app-1', {}, undefined, { ranBefore: true }),
+    ).rejects.toBe(begun);
+  });
+
+  it('answers a start of a device that runs', async () => {
+    const { power, app } = setup(AndroidApplicationStatus.Running);
+    await expect(power.start('app-1')).resolves.toBe(app);
   });
 });

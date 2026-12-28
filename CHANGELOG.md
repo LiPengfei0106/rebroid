@@ -1,12 +1,142 @@
 # Changelog
 
-Changes that matter to people running Rebroid. Each release lists its upgrade notes first. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
+Changes that matter to people running Rebroid. Each release starts with its upgrade notes, after a short summary when there is much to read. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
 
 ## Unreleased
 
+## v1.0.0 - 2026-12-28
+
+Rebroid now runs and opens more than Android:
+
+- **Virtual machines** on this server and others, with their console in the browser, templates, snapshots and disk backups.
+- **Containers** with apps and Linux desktops, started with a click from the workspaces an administrator sets up.
+- **Remote desktops**: your own PCs and servers over RDP, VNC or SSH.
+- **Workflows** for virtual machines and Docker containers, besides Android devices.
+- **Docker of other servers**, through the same agent that connects their virtual machines.
+
+Virtual machines, containers and remote desktops are off until you turn them on.
+
+Read the upgrade notes before you update: the default container security of Android, many addresses in the console and some API answers change.
+
+### Upgrade notes
+
+- Upgrade from v0.7.0 or later. Earlier versions cannot be upgraded: install this release fresh and set up your devices and workflows again.
+- Take a backup before upgrading. A newer database cannot be opened by an older version, so going back means restoring that backup.
+- Android containers start with the **Restricted** security profile by default, without `--privileged`. A server that already saved a profile keeps it: choose **Restricted** under **Administration → Android → Defaults → Container security**, then stop and start each device. If Android does not boot with it, choose **Privileged** there. See [Android container profiles](docs/deployment.md#android-container-profiles).
+- The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
+- Workflows have a new format, `rebroid.io/automation/v3`. Saved workflows, schedules, webhooks, shortcuts and API clients that send v2 keep working. The API now returns v3: `kind` is `Workflow`, a required input names the machine type, and some steps have new names, such as `flow.wait` for `android.wait` and `screen.tap` for `android.tapNormalized`. Check scripts that read workflows from the API. Earlier releases cannot import v3 files.
+- Rebroid no longer starts while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set in `deploy/.env`. The keyring is read only from a file. If you set the variable, stop the stack and write its keys to the default file from `deploy/`:
+
+  ```bash
+  docker compose run --rm --no-deps --entrypoint sh rebroid -c 'umask 077; set -C; printf %s "$WORKFLOW_INPUT_ENCRYPTION_KEYS" > /app/workflow-secrets/input-keys'
+  ```
+
+  Then remove the variable and start the stack. If the command says that the file exists, use [your own keyring file](docs/configuration.md#keyring) instead.
+
+- The API keys of AI providers are encrypted on the first start. Backups made before this release, and the state that an earlier restore kept in `pre-restore-<time>` folders, still hold them in plain text.
+- `deploy/compose.yaml` has a new service, `stream-relay`, for container screens, remote desktops and RDP. It starts by default and is [optional](docs/deployment.md#components).
+- Docker detail pages have the host in their address: `/admin/docker/<kind>/<host>/<id>`, where the host is `local` for the machine Rebroid runs on, for example `/admin/docker/containers/local/<id>`. Addresses without the host no longer open or redirect.
+- Rebroid now refuses new devices, containers, images, APK uploads and backups when the server's disk has less free space than a minimum: the smaller of 10 GB and 5% of the disk. Set `HOST_DISK_MIN_FREE_GB` to another number of GB, or to `0` to turn this off.
+- The AI agent no longer reads the clipboard by default, also in saved workflows whose AI step has no list of allowed capabilities, and in the AI chat of the viewer. To keep it in a workflow, choose **Customize capabilities** in the AI step and add **Read clipboard**.
+
 ### Added
 
+- **Virtual machines** on libvirt hosts. Turn them on under **Administration → System → Features**. See [Virtual machines](docs/user-guide.md#virtual-machines).
+  - Users create machines from templates that administrators prepare. Administrators can also create one from scratch, or adopt a machine that was made outside Rebroid. Each machine has an owner, and starting, stopping, the console, snapshots and deleting have permissions of their own.
+  - The **Console** shows the machine's own screen, also while it installs or does not start, with the clipboard, special keys and the mini-player.
+  - **Hardware** changes processors, memory, disks, network interfaces and other devices, and administrators can tune processors, memory and limits. **Health** lists what needs attention, **Snapshots** takes and reverts snapshots, and **Recovery** copies the disks of a running machine to a folder on its host.
+  - Administrators manage the networks and storage of each host, with uploads of disk and installation images.
+- Hosts for virtual machines. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to the address of the console, also through reverse proxies, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
+- The `host-agent` image, which runs on those hosts.
+- **RDP** for virtual machines whose guest has Remote Desktop turned on, such as Windows, next to **Console**. Rebroid connects from the machine's host to port 3389 of the guest, and remembers the guest's certificate. A user can save the sign-in, encrypted and for that user only. Virtual machines on Rebroid's own host need the `stream-relay` service. See [RDP](docs/deployment.md#rdp).
+- **Containers**: apps and Linux desktops in containers, opened from **Machines** with their screen, sound, clipboard and files: uploads to their Downloads folder and downloads from it. Administrators set up **Workspaces** from a searchable catalogue of 36 images from linuxserver.io, such as Firefox, LibreOffice, GIMP, VS Code and Ubuntu, or from an image of their own. Each has its size, network, home folder, start-up and the groups that may use it. Users open **New machine → App or desktop** and start one with a click. By default the home folder is kept, and can be left out of one start or deleted. A container nobody watches stops after an hour, which an account with the permission can change for a container or turn off, and containers reach the internet, but not Rebroid, its host or your LAN, and start only while the firewall service is available. The feature is off at first and its permissions are granted to no group. See [Containers](docs/deployment.md#containers).
+- **Remote desktops**: open a PC or a server that Rebroid does not manage in the browser, over RDP, VNC or SSH. A user adds one under **New machine → Remote desktop** with any address the Rebroid server can reach, except the server itself, its containers and special ranges. The sign-in is typed each time, or saved encrypted for that user only, and the certificate or host key of the first connection is remembered. SSH can start a command, VNC can be view only, and RDP has a keyboard layout and visual effects. A virtual machine can get the same connections beside its console: SSH, VNC inside the guest, or RDP on another port. The feature needs the `stream-relay` service, is off at first, and its permissions are granted to no group. See [Remote desktops](docs/deployment.md#remote-desktops). SSH and RDP also move files, for connections linked to a virtual machine too.
+- A **Files** tab for virtual machines: the home folder in the guest over an SSH connection, without a terminal, and a folder that an RDP session shows in the guest as a drive. Remote desktops over RDP have the same folder. See [Files of a machine](docs/user-guide.md#files-of-a-machine).
+- **Image registries** for containers: administrators add the link to a catalogue of their own images, which then stands beside the images that come with Rebroid. See [Image registries](docs/user-guide.md#image-registries).
+- Settings for containers: the `CONTAINER_WORKSPACE_*` [limits](docs/configuration.md#containers).
+- Docker of other hosts. An agent can serve the Docker of its host as well, when you select **Docker** in **Add host** or start it again with the Docker socket. The Docker pages then show the containers, images, networks and volumes of every such host, change them and pull images there. The container terminal, image builders, volume sizes and clean-up tasks work only on Rebroid's own host. See [Docker hosts](docs/user-guide.md#docker-hosts).
+- **Machines** shows the screen of running containers and virtual machines, and **Overview** that of virtual machines, as they do for Android devices. A host with an agent needs an agent of this version.
+- Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine. **Snapshots** steps take a snapshot and revert to one. Other steps take screenshots, click, scroll, drag, press keys, type and use the clipboard of the guest. The **Workflows** tab of a virtual machine shows its runs, starts a workflow on it and tries single steps.
+- Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen. **Run command in container** is also refused in containers that reach the host, for example through a mounted system folder.
+- Webhooks and shortcuts also run workflows on virtual machines. Administrators can save shortcuts for Docker containers too.
+- The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
+- A minimum of free disk space on the server. Below it, new work that fills the disk is refused with a message that shows the free space and the minimum. Stopping, deleting, cleaning up and restoring always work, and running machines go on. **Health** and **Overview** warn below twice the minimum.
 - The console is available in Simplified Chinese. Each account picks its language under **Account → Language**, and administrators set the default for new accounts and the sign-in page under **Administration → Account policy → Default language**.
+- The audit log shows who opened a container terminal, who was refused one, and why and after how long a terminal closed. A terminal does not open when its entry cannot be stored. What is typed is never recorded.
+
+### Changed
+
+- The API keys of AI providers are stored encrypted with the orchestrator's keyring, also in backups. Without the keyring, providers with an API key are unavailable and the rest keeps working.
+- A restore no longer replaces a keyring file you named in `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`. It refuses to run unless that file holds the keys of the backup. See [Restore a backup](docs/operations.md#restore-a-backup).
+- Pages have one name in the sidebar, breadcrumbs, heading, search and browser tab. Among others, **Feature management** is now **Features**, **System health** is **Health**, **Service logs** is **Logs** and **Run history** is **Runs**. **All triggers** is split into **Schedules** and **Webhooks**.
+- The sidebar has a **Registry** heading with **APKs** and **Machine templates**, each on its own page. While Android is off, **APKs** is hidden there, and search leaves APKs out.
+- **Overview** offers virtual machines where the account may add them.
+- Every tab of a device or virtual machine has its own address, for example `/machines/android/<id>/files`. A virtual machine's **Devices** tab is now **Hardware**.
+- Administration pages moved under `/admin`. For example, Docker containers are at `/admin/docker/containers` and virtual machine hosts at `/admin/virtual-machines/hosts`. Workflows moved to `/automations/workflows`, schedules to `/automations/schedules`, and account pages to `/account`. The old addresses, and earlier ones such as `/apps`, `/devices` and `/apks`, no longer open or redirect.
+- The step library says which steps run on virtual devices only, and a tried step can be stopped.
+- **Save screenshot in run** and **Capture screenshot** are one step, which also works on connected phones.
+- Live screens now bundle scrcpy 5.1 and its adb 37.0.4.
+- WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
+- `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.
+- A live screen that gets no video over WebRTC, or whose video format the browser cannot play over WebRTC, continues over WebSocket by itself. After failed connections the browser stays on WebSocket for 30 minutes or until WebRTC is selected again. **Streaming settings** shows the active transport and the reason.
+- A viewer in use is no longer disconnected after an hour. `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` has no default anymore; a value you set still ends every viewer session after that time.
+- A second viewer of the same screen with another bitrate or sound setting joins the running stream and is told so, instead of being refused. When the viewers that chose the running settings have left, the stream restarts with the settings of a remaining viewer.
+- Over WebSocket, desktop Firefox decodes video with WebCodecs, and Chromium on a page without HTTPS uses MediaSource. A decoder that fails on the video is replaced by the next available one.
+- The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
+- The `display-sidecar` service can be removed from an install without virtual devices. See [Components](docs/deployment.md#components).
+- Turning off **Firewall enforcement** first asks and shows what it stops.
+- Search finds virtual machines and containers, and ranks all kinds of results together.
+- The audit log names the host of a Docker change.
+- The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
+- While the Docker feature is off, maintenance tasks that clean up Docker or measure volumes are hidden and do not run. This includes the nightly **Prune Docker images** task, which used to run whenever the engine was there.
+- The security audit lists the Android checks only while Android is on, and the container engine checks only where there is an engine.
+- Rebroid starts the display sidecar when Android is on or gets turned on, and no longer at every start. Turning Android off leaves it running.
+- An action on several selected items is sent as one request and works on several items at once where their order does not matter. It ends with one message that counts the items that succeeded and failed and gives the first reason. Items that failed stay selected. The dialog for several Android devices no longer counts accepted and pending requests.
+- Lists of managed devices, their pages, **Overview** and run histories update when a device or workflow run changes instead of asking every few seconds. If the browser cannot keep the live connection open, they ask at the earlier intervals. **List refresh interval** under **Administration → Android → Viewer** now applies only then.
+- Opening, renaming or deleting a device updates the recently opened devices in the browser's other tabs at once.
+- Turning a feature on or off updates the pages and sidebar in every open tab, and the notice about a running restore appears at once.
+- When a session ends, its open tabs show the sign-in page at once instead of after up to 15 seconds: after signing out in one of them, after it was ended from another device or by an administrator, and when a new sign-in passed the session limit.
+- The health status in the sidebar is checked every 30 seconds instead of every 10, and at once when the live connection drops or returns.
+- The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
+- The AI agent gets a capability beyond the defaults, such as deleting a file or changing the network, only when the task asks for it in English or Polish. Before, a task that matched nothing could hand it any capability the step allowed. The run's event data names the capabilities it did not get.
+- The AI step lists its capabilities by what they do: look, control the device, change files, change the network.
+- In a workflow with a secret input, the run history keeps only the length of the text the AI agent types.
+- **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
+- The browser loads the console's texts once and keeps them, instead of receiving them with every page. Pages are about 150 KB smaller.
+- Every tile on **Machines** says what it is under its name: Android, External Android, virtual machine, container or remote desktop. A virtual machine also names its host when there are several.
+- **New machine** shows every kind in one even row, or as a list on narrower pages, each with a picture of its own. **Machines** has one **New machine** button in place of **Add device** and the tiles at the end of the list.
+
+### Fixed
+
+- Rebroid starts without a Docker socket, for example to manage only virtual machines. Docker, Android and containers are then unavailable.
+- Text recognition no longer shows as available after its service and `OCR_SIDECAR_BASE_URL` are removed. The same goes for the firewall service and `FIREWALL_AGENT_SOCKET`.
+- The example nginx configuration passes on backup and virtual disk uploads of any size. It refused those over 513 MiB. If you copied it, add the new `location` block.
+- `load-docker-images.sh` loads archives that were made with `REBROID_IMAGE_TAG` set.
+- The web process no longer receives the variables in `deploy/.env` that only the orchestrator uses, such as the location of the keyring.
+- Android 16 devices start with the **Restricted** and **Hardened** container security profiles. They stopped right away with exit code 0. Both profiles now also give Android the host's loop devices. See [Android container profiles](docs/deployment.md#android-container-profiles).
+- Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
+- A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
+- Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
+- With Android turned off, the **Runs** and **Firewall** pages open again, and the machines page and the shortcuts in the sidebar no longer report a device list that could not be loaded.
+- With Android turned off, **Schedules** no longer offers to create an Android device.
+- With workflows turned off, a webhook opens from **Webhooks** again.
+- Adding a webhook to a workflow, or changing the inputs of one, no longer fails with **Some values are not valid**.
+- Webhook requests to the public API no longer end with an error after they worked.
+- The workflow canvas shows only the webhooks that start the workflow, instead of every webhook of the account.
+- With Docker turned off while its engine still runs, the firewall, OCR and AI provider pages open again, and **Health** no longer reports container links that could not be loaded.
+- The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
+- The overview, system health and service logs no longer fail when there is no container engine or it does not answer. They say what is missing instead of showing zeros or an empty log, and leave it out where Docker is turned off. Docker pages say that the engine is unavailable.
+- System health no longer checks a container engine the deployment does not have, or the display service and device runtime while Android is off, and no longer counts them as failures.
+- Ending the viewer sessions of a disabled or deleted account now completes while Android is off. It used to be retried forever.
+- Container terminals are refused, and open ones close, while the Docker feature is off.
+- Where the Docker socket is missing, Rebroid no longer keeps trying to reach the container engine and the display sidecar. It uses them again within about a minute after the socket appears.
+- The audit log records disabling a webhook as such. It used to say that the webhook was enabled.
+- When starting, stopping or deleting an Android device fails, the device list shows its current state at once instead of at the next refresh.
+- A canceled run is shown as **Canceled** in the lists of workflows and schedules, not as **Failed**, and has its own value in the **Last result** filter.
+- When the container engine is there but does not answer, lists and shared pages say so at once instead of each waiting several seconds. They fill again within seconds after the engine answers.
+- An Android device created with an egress gateway while egress gateways or the firewall are being turned off is now refused. It could be created with a gateway that no longer worked.
+- On phones, the schedule form and the other dialogs of workflows and webhooks open as a drawer at the bottom.
+- The maintenance tasks **Prune stopped containers**, **Prune unused networks**, **Prune unused volumes** and **Full Docker cleanup** no longer remove containers, networks or volumes that belong to Rebroid, its devices or its containers. The image clean-up keeps images built in Rebroid.
 
 ## v0.8.0 - 2026-12-16
 

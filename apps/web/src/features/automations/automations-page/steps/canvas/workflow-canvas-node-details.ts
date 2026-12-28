@@ -1,7 +1,9 @@
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { cutText } from '@rebroid/core/text/cut-text'
+import { getAutomationActionDefinition } from '../../actions/action-registry'
 import { parseStepInput } from '../shared/automation-step-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 export type StepDetailRow = { label: string; value: string }
 
@@ -10,6 +12,8 @@ export type StepDetailText = {
   on: string
   off: string
   input: (name: string) => string
+  /** The name of a known setting, such as `timeoutMs`. Another one reads as its key. */
+  setting: (key: string) => string | undefined
   /** A whole or one-decimal number of seconds, such as "10 s" or "0.3 s". */
   seconds: (seconds: number) => string
 }
@@ -18,6 +22,7 @@ const englishDetailText: StepDetailText = {
   on: 'on',
   off: 'off',
   input: name => `input ${name}`,
+  setting: () => undefined,
   seconds: value => `${value} s`
 }
 
@@ -30,7 +35,7 @@ const humanize = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const shorten = (text: string, max = 32) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+const shorten = (text: string, max = 32) => (text.length > max ? `${cutText(text, max - 1)}…` : text)
 
 const seconds = (ms: number) => Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))
 
@@ -58,12 +63,15 @@ export const stepDetailRows = (
   text: StepDetailText = englishDetailText
 ): StepDetailRow[] => {
   if (step.kind !== 'action') return []
+  const input = parseStepInput(step)
+  const isBound = Object.values(input).some(value => workflowInputKey(value) || actionInputBinding(value))
+  if (summary && !isBound && getAutomationActionDefinition(step.uses).summaryIsComplete) return []
   const said = summary.toLowerCase()
   const rows: StepDetailRow[] = []
-  for (const [key, value] of Object.entries(parseStepInput(step))) {
+  for (const [key, value] of Object.entries(input)) {
     const formatted = formatValue(text, key, value)
     if (!formatted || said.includes(formatted.toLowerCase())) continue
-    rows.push({ label: humanize(key.replace(/Ms$/, '')), value: formatted })
+    rows.push({ label: text.setting(key) ?? humanize(key.replace(/Ms$/, '')), value: formatted })
     if (rows.length === limit) break
   }
   return rows

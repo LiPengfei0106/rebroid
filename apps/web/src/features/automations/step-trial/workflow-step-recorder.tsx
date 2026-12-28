@@ -15,13 +15,14 @@ import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { startViewerInputRecording } from '@/shared/model/viewer-input-recording'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { appendRecordedInput, recordedPauseMs, type RecordedStep, type RecordedSummary } from './recorded-steps'
 import { triedStepsWorkflowYaml, triedStepsYaml } from './step-trial-model'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
+import type { WorkflowStepToolsDevice } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { RecordedPoint } from '@rebroid/core/android/viewer-input-recording'
 
@@ -74,7 +75,9 @@ const recordedStepColumns = (
     enableHiding: false,
     meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
-      <span className='font-medium'>{row.original.longPress ? t('longPress') : stepLabel(row.original.uses)}</span>
+      <span className='truncate font-medium'>
+        {row.original.longPress ? t('longPress') : stepLabel(row.original.uses)}
+      </span>
     )
   },
   {
@@ -82,12 +85,12 @@ const recordedStepColumns = (
     header: t('columns.detail'),
     size: 320,
     meta: { label: t('columns.detail'), compactSlot: 'details' },
-    cell: ({ row }) => <span className='line-clamp-2 break-words'>{summaryText(row.original.summary)}</span>
+    cell: ({ row }) => summaryText(row.original.summary)
   }
 ]
 
 /** Turns taps, swipes, typed text and device buttons on the live screen into workflow steps. */
-export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStepToolsTarget) {
+export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStepToolsDevice) {
   const t = useTranslations('automationPages.recorder')
   const ts = useTranslations('automationPages.stepTrial')
   const formatters = useFormatters()
@@ -95,10 +98,10 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   const stepLabel = useWorkflowStepLabel()
   const router = useRouter()
   const owner = useQuery({
-    queryKey: ['workflow-step-commands', external],
+    queryKey: ['workflow-step-commands', external ? 'external-device' : 'device'],
     queryFn: ({ signal }) =>
       getBff<{ ownerUserId: string; commands: AutomationCommand[] }>(
-        `/api/bff/automations/step-commands${external ? '?external=1' : ''}`,
+        `/api/bff/automations/step-commands?on=${external ? 'external-device' : 'device'}`,
         signal
       ),
     staleTime: 5 * 60_000
@@ -134,7 +137,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
       ownerUserId,
       sourceRunId: `recording-${steps[0]?.id ?? 'empty'}`
     })
-    router.push('/automations/create')
+    router.push(withQuery(pagePath('/automations/workflows/new'), { type: 'android' }))
   }
 
   return (

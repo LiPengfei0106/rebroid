@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { actionOk } from '@/shared/actions/action-result'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -24,7 +25,10 @@ vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ run
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   deleteApplicationProfileAction: vi.fn()
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() })
+}))
 
 beforeEach(() => {
   permissions = fullPermissions
@@ -45,7 +49,8 @@ describe('App run workflow dialog', () => {
       .mockResolvedValueOnce([option])
       .mockResolvedValueOnce({
         workflows: [option],
-        targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }]
+        targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }],
+        missing: {}
       })
     render(<AppAutomationRunAction initialWorkflowId={option.id} />, { wrapper: QueryClientWrapper })
     const launcher = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
@@ -136,7 +141,7 @@ describe('App run workflow dialog', () => {
     vi.mocked(getBff)
       .mockResolvedValueOnce([option])
       .mockResolvedValueOnce([{ ...option, inputs: [{ key: 'pin', type: 'text' }], inputRevision: 1 }])
-    vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
+    vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
     render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })

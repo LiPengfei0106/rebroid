@@ -1,81 +1,27 @@
 import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
-import type { useTranslations } from 'next-intl'
 
-type AppsListBulkAction = 'stop' | 'delete'
-
-type AppsListOperationToast = {
-  title: string
-  description?: string
-  variant?: 'danger'
-}
-
-export const deriveAppsListSelection = ({
+/** The selected devices each bulk action applies to. Only an owner starts and stops a device. */
+export const bulkDeviceTargets = ({
   apps,
   selectedIds,
   currentOwnerUserId,
-  canStart = false,
+  canStart,
   canStop,
-  canDelete,
-  bulkAction
+  canDelete
 }: {
-  apps: AppGalleryItem[]
-  selectedIds: Set<string>
+  apps: readonly AppGalleryItem[]
+  selectedIds: ReadonlySet<string>
   currentOwnerUserId: string
-  canStart?: boolean
+  canStart: boolean
   canStop: boolean
   canDelete: boolean
-  bulkAction: AppsListBulkAction | null
 }) => {
-  const selectedApps = apps.filter(app => selectedIds.has(app.id))
-  const stoppableSelectedApps = selectedApps.filter(
-    app => canStop && app.ownerUserId === currentOwnerUserId && app.running && app.status !== 'removing'
-  )
-  const startableSelectedApps = selectedApps.filter(
-    app => canStart && app.ownerUserId === currentOwnerUserId && !app.running && isAppStartable(app.status)
-  )
-  const deletableSelectedApps = selectedApps.filter(app => canDelete && app.status !== 'removing')
-  const activeBulkApps = bulkAction === 'stop' ? stoppableSelectedApps : deletableSelectedApps
-
+  const selected = apps.filter(app => selectedIds.has(app.id))
+  const owned = selected.filter(app => app.ownerUserId === currentOwnerUserId)
   return {
-    activeBulkApps,
-    allSelected: apps.length > 0 && selectedIds.size === apps.length,
-    deletableSelectedApps,
-    selectedApps,
-    startableSelectedApps,
-    stoppableSelectedApps
+    start: owned.filter(app => canStart && !app.running && isAppStartable(app.status)),
+    stop: owned.filter(app => canStop && app.running && app.status !== 'removing'),
+    delete: selected.filter(app => canDelete && app.status !== 'removing')
   }
 }
-
-export const fulfilledBulkDeleteAppIds = (results: PromiseSettledResult<string>[]) =>
-  results
-    .filter((result): result is PromiseFulfilledResult<string> => result.status === 'fulfilled')
-    .map(result => result.value)
-
-/** Translates the bulk result toasts (`applications.list.bulkResult`). */
-export type BulkResultTranslator = ReturnType<typeof useTranslations<'applications.list.bulkResult'>>
-
-const summarize = (t: BulkResultTranslator, action: 'start' | 'stop' | 'delete', failedCount: number) =>
-  failedCount > 0
-    ? {
-        title: t(`${action}.failedTitle`),
-        description: t(`${action}.failedDescription`, { count: failedCount }),
-        variant: 'danger' as const
-      }
-    : { title: t(`${action}.requested`) }
-
-export const summarizeBulkStopAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[]
-): AppsListOperationToast => summarize(t, 'stop', results.filter(result => result.status === 'rejected').length)
-
-export const summarizeBulkStartAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[]
-): AppsListOperationToast => summarize(t, 'start', results.filter(result => result.status === 'rejected').length)
-
-export const summarizeBulkDeleteAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[],
-  removedIds: string[]
-): AppsListOperationToast => summarize(t, 'delete', results.length - removedIds.length)

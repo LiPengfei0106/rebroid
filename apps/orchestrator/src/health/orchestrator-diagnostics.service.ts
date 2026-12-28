@@ -1,6 +1,9 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import {
   Inject,
   Injectable,
+  Logger,
+  Optional,
   OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -14,13 +17,30 @@ import {
 } from '../network-policy/services/firewall-agent-client.service';
 import { SettingsService } from '../settings/settings.service';
 import { OperationDeadline } from '../common/operation-deadline';
-import type { ServiceHealthDto } from './dto/health-response.dto';
+import type {
+  HealthContribution,
+  HealthContributionEntries,
+} from './contracts/health-contribution';
+import { HealthContributionRegistry } from './health-contribution.registry';
+import {
+  ANDROID_FEATURE,
+  DOCKER_FEATURE,
+} from '../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
 const SUMMARY_PROBE_FRESHNESS_MS = 5_000;
 const RUNTIME_PROBE_FRESHNESS_MS = 60_000;
 /** Summary probes back the shell and page gates, so a stalled Docker must not hold them. */
 const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
+const FULL_DOCKER_DEADLINE_MS = 5_000;
+const FULL_CONTRIBUTION_DEADLINE_MS = 10_000;
+
+const notChecked = (message: string): ServiceHealth => ({
+  ok: false,
+  status: 'disabled',
+  message,
+});
 
 class SummaryProbe<T> {
   private pending?: Promise<T>;
@@ -67,15 +87,21 @@ class SummaryProbe<T> {
 
 @Injectable()
 export class OrchestratorDiagnosticsService implements OnModuleDestroy {
-  private readonly dockerAvailability = new SummaryProbe<ServiceHealthDto>();
-  private readonly runtime = new SummaryProbe<ServiceHealthDto>(
+  private readonly dockerAvailability = new SummaryProbe<ServiceHealth>();
+  private readonly runtime = new SummaryProbe<ServiceHealth>(
     RUNTIME_PROBE_FRESHNESS_MS,
     ({ ok }) => (ok ? RUNTIME_PROBE_FRESHNESS_MS : SUMMARY_PROBE_FRESHNESS_MS),
   );
-  private readonly display = new SummaryProbe<ServiceHealthDto>();
+  private readonly display = new SummaryProbe<ServiceHealth>();
   private readonly firewall = new SummaryProbe<FirewallAgentResponse>();
-  private readonly ocr = new SummaryProbe<ServiceHealthDto>();
+  private readonly ocr = new SummaryProbe<ServiceHealth>();
+  private readonly contributionProbes = new Map<
+    string,
+    SummaryProbe<HealthContributionEntries>
+  >();
+  private readonly logger = new Logger(OrchestratorDiagnosticsService.name);
   private readonly unsubscribe: () => void;
+  private readonly unsubscribeFeatures: () => void;
   private summarySettingsRevision = 0;
 
   constructor(
@@ -83,16 +109,54 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly firewallAgent: FirewallAgentClientService,
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
+    private readonly features: FeatureFlagsService,
+    // Optional so the existing diagnostics spec can construct the service without it.
+    @Optional() private readonly contributions?: HealthContributionRegistry,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {
       this.summarySettingsRevision += 1;
       this.firewall.invalidate();
       this.ocr.invalidate();
     });
+    const unsubscribeFeatures = features.subscribe(() => {
+      for (const probe of [
+        this.dockerAvailability,
+        this.runtime,
+        this.display,
+        this.firewall,
+        this.ocr,
+        ...this.contributionProbes.values(),
+      ])
+        probe.invalidate();
+    });
+    const unsubscribeRemoved = contributions?.onUnregister((key) => {
+      this.contributionProbes.delete(key);
+    });
+    this.unsubscribeFeatures = () => {
+      unsubscribeFeatures();
+      unsubscribeRemoved?.();
+    };
   }
 
   onModuleDestroy() {
     this.unsubscribe();
+    this.unsubscribeFeatures();
+  }
+
+  /**
+   * The stored flags decide whether the engine is needed, so a deployment that lost its engine by mistake is not ready.
+   */
+  async ready() {
+    const needsEngine = this.features
+      .getManifest()
+      .features.some(
+        ({ key, enabled }) =>
+          enabled && (key === DOCKER_FEATURE || key === ANDROID_FEATURE),
+      );
+    const docker = needsEngine
+      ? await this.docker.dockerHealth(this.dockerDeadline(false))
+      : notChecked('Docker and Android are turned off.');
+    return { ok: docker.ok || !needsEngine, services: { docker } };
   }
 
   async read(summary: boolean) {
@@ -112,37 +176,47 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   }
 
   private async collect(summary: boolean) {
+    // Started with the built-in probes so a slow contribution adds no latency
+    // of its own; it never rejects and carries its own deadline.
+    const contributions = this.collectContributions(summary);
+    const android = this.features.isEnabled(ANDROID_FEATURE);
+    const engine = this.features.isInstalled(DOCKER_FEATURE);
     const [docker, display, firewall, ocr] = await Promise.all([
-      this.dockerAvailability.read(summary, () =>
-        this.docker.dockerHealth(this.summaryDeadline(summary)),
-      ),
-      this.display.read(summary, () =>
-        summary
-          ? this.docker.displaySidecarSummaryHealth()
-          : this.docker.displaySidecarHealth(),
-      ),
+      engine
+        ? this.dockerAvailability.read(summary, () =>
+            this.docker.dockerHealth(this.dockerDeadline(summary)),
+          )
+        : notChecked('This deployment has no container engine.'),
+      android
+        ? this.display.read(summary, () =>
+            summary
+              ? this.docker.displaySidecarSummaryHealth()
+              : this.docker.displaySidecarHealth(),
+          )
+        : notChecked('Not checked while Android is off.'),
       this.firewall.read(summary, () => this.firewallHealth()),
       this.ocr.read(summary, () => this.ocrSidecar.health()),
     ]);
-    const runtime = docker.ok
-      ? await this.runtime.read(summary, () =>
-          this.docker.runtimeSuitabilityHealth(this.summaryDeadline(summary)),
-        )
-      : {
-          ok: false,
-          status: 'offline' as const,
-          message:
-            'Docker is unavailable, so runtime suitability cannot be inspected.',
-        };
+    const runtime = android
+      ? await this.runtimeHealth(summary, docker.ok)
+      : notChecked('Not checked while Android is off.');
 
+    const contributed = await contributions;
+
+    // What was not checked does not count, but stays listed under services.
     return {
-      ok: docker.ok && runtime.ok && display.ok && firewall.ok && ocr.ok,
+      ok:
+        (!engine || docker.ok) &&
+        (!android || (runtime.ok && display.ok)) &&
+        firewall.ok &&
+        ocr.ok,
       docker: docker.ok,
       runtime: runtime.ok,
       display: display.ok,
       firewall: Boolean(firewall.ok),
       ocr: ocr.ok,
       services: {
+        ...contributed,
         orchestrator: {
           ok: true,
           status: 'healthy',
@@ -157,10 +231,104 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     };
   }
 
-  private summaryDeadline(summary: boolean) {
-    return summary
-      ? { deadline: new OperationDeadline(SUMMARY_DOCKER_DEADLINE_MS) }
-      : undefined;
+  private async runtimeHealth(
+    summary: boolean,
+    dockerOk: boolean,
+  ): Promise<ServiceHealth> {
+    if (!dockerOk)
+      return {
+        ok: false,
+        status: 'offline',
+        message:
+          'Docker is unavailable, so runtime suitability cannot be inspected.',
+      };
+    return this.runtime.read(summary, () =>
+      this.docker.runtimeSuitabilityHealth(this.dockerDeadline(summary)),
+    );
+  }
+
+  private async collectContributions(summary: boolean) {
+    const active = this.contributions?.enabled() ?? [];
+    const results = await Promise.all(
+      active.map(
+        async (contribution) =>
+          [
+            contribution.key,
+            await this.contribute(contribution, summary),
+          ] as const,
+      ),
+    );
+    return Object.fromEntries(results);
+  }
+
+  private contribute(
+    contribution: HealthContribution,
+    summary: boolean,
+  ): Promise<HealthContributionEntries> {
+    let probe = this.contributionProbes.get(contribution.key);
+    if (!probe) {
+      probe = new SummaryProbe(contribution.freshnessMs);
+      this.contributionProbes.set(contribution.key, probe);
+    }
+    // A summary never waits longer than the Docker summary deadline.
+    const timeoutMs = summary
+      ? Math.min(
+          contribution.deadlineMs?.summary ?? SUMMARY_DOCKER_DEADLINE_MS,
+          SUMMARY_DOCKER_DEADLINE_MS,
+        )
+      : (contribution.deadlineMs?.full ?? FULL_CONTRIBUTION_DEADLINE_MS);
+    return probe.read(summary, () =>
+      this.runContribution(contribution, summary, timeoutMs),
+    );
+  }
+
+  /** Never rejects: a throwing or slow probe becomes an offline entry with a safe message. */
+  private async runContribution(
+    contribution: HealthContribution,
+    summary: boolean,
+    timeoutMs: number,
+  ): Promise<HealthContributionEntries> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Health probe deadline exceeded.')),
+          timeoutMs,
+        );
+      });
+      const probe = Promise.resolve().then(() =>
+        contribution.probe({
+          summary,
+          deadline: new OperationDeadline(timeoutMs),
+        }),
+      );
+      // A probe that settles after its deadline must not become an unhandled rejection.
+      probe.catch(() => undefined);
+      return await Promise.race([probe, timeout]);
+    } catch (error) {
+      this.logger.warn(
+        `Health contribution ${contribution.key} failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return {
+        [contribution.key]: {
+          ok: false,
+          status: 'offline',
+          message: contribution.unavailableMessage,
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private dockerDeadline(summary: boolean) {
+    return {
+      deadline: new OperationDeadline(
+        summary ? SUMMARY_DOCKER_DEADLINE_MS : FULL_DOCKER_DEADLINE_MS,
+      ),
+    };
   }
 
   private firewallHealth() {

@@ -1,3 +1,4 @@
+import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
 import type {
   AutomationCommandContext,
   AutomationCommandExecutor,
@@ -6,11 +7,15 @@ import type {
 
 export interface AutomationAiHarnessContext extends Pick<
   AutomationCommandContext,
-  'app' | 'adb' | 'abortSignal' | 'parentStepId' | 'recordOcrExchange'
+  'abortSignal' | 'parentStepId' | 'recordOcrExchange'
 > {
+  screen: ScreenPort;
+  canExecute: (uses: string) => boolean;
   runId: string;
   ownerUserId: string;
   stepId: string;
+  /** The run was given a secret, so its history keeps only the length of what the agent types. */
+  hasSecretInput?: boolean;
   executeCommand: AutomationCommandExecutor;
   withTarget: AutomationTargetExecutor;
 }

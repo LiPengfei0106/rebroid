@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { useAiAgentAvailable } from '@/features/applications/detail/ai-agent-availability'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { RuntimeToolContent } from './runtime-tool-content'
 import { getRuntimeTools, type RuntimeToolId } from './runtime-tool-definitions'
 import { RuntimeToolPanelLayout } from './runtime-tool-panel-layout'
@@ -45,7 +46,9 @@ export const RuntimeToolsPanel = ({ toolId }: { toolId: RuntimeToolId }) => {
         <RuntimeToolContent
           app={app}
           initialAiContextualSuggestionsEnabled={initialSettings.aiContextualSuggestionsEnabled}
-          onOpenWorkflowDraft={() => router.push('/automations/create')}
+          onOpenWorkflowDraft={() =>
+            router.push(withQuery(pagePath('/automations/workflows/new'), { type: 'android' }))
+          }
           permissions={permissions}
           toolId={toolId}
         />

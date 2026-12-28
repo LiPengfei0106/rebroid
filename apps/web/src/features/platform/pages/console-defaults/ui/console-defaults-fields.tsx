@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -32,13 +32,10 @@ const roundToHalf = (value: number) => Math.round(value * 2) / 2
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Keeps the field's injected id and descriptions on the input while the preset action sits beside it. */
-const BitrateInput = ({
-  presetAction,
-  ...props
-}: ComponentProps<typeof InlineUnitInput> & { presetAction: ReactNode }) => (
+const BitrateInput = ({ presetAction, ...props }: ComponentProps<typeof NumberInput> & { presetAction: ReactNode }) => (
   <div className='flex items-center gap-3'>
     {presetAction}
-    <InlineUnitInput {...props} />
+    <NumberInput {...props} />
   </div>
 )
 
@@ -99,7 +96,7 @@ export const ConsoleDefaultsFields = ({
           }
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-44' />
+            <NumberInputSkeleton />
           ) : (
             <BitrateInput
               unit={t('bitrate.unit')}
@@ -154,7 +151,7 @@ export const ConsoleDefaultsFields = ({
           description={t('viewerStart.keyboardCapture.description')}
         >
           {loading ? (
-            <Skeleton className='h-5 w-9 rounded-full' />
+            <Skeleton className='h-6 w-10 rounded-full' />
           ) : (
             <Switch
               checked={settings.defaultViewerKeyboardCaptureEnabled}
@@ -168,7 +165,7 @@ export const ConsoleDefaultsFields = ({
           description={t('viewerStart.sound.description')}
         >
           {loading ? (
-            <Skeleton className='h-5 w-9 rounded-full' />
+            <Skeleton className='h-6 w-10 rounded-full' />
           ) : (
             <Switch
               checked={settings.defaultViewerSoundEnabled}
@@ -188,9 +185,9 @@ export const ConsoleDefaultsFields = ({
           description={t('lists.refreshInterval.description')}
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-44' />
+            <NumberInputSkeleton />
           ) : (
-            <InlineUnitInput
+            <NumberInput
               unit={t('lists.refreshInterval.unit')}
               min={2}
               max={120}

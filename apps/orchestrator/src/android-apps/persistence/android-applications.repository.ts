@@ -24,9 +24,9 @@ import type {
 } from '../contracts/android-apps-image-references.port';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import type {
-  AndroidAppsRuntimeInventoryPort,
+  NetworkPolicyTargetsPort,
   RestrictedRuntimePolicyTarget,
-} from '../contracts/android-apps-runtime-inventory.port';
+} from '../../network-policy/contracts/network-policy-targets.port';
 
 const applicationNavigationColumns = {
   id: true,
@@ -69,7 +69,7 @@ export class AndroidApplicationsRepository
   implements
     AndroidAppsApkReferencesPort,
     AndroidAppsImageReferencesPort,
-    AndroidAppsRuntimeInventoryPort
+    NetworkPolicyTargetsPort
 {
   constructor(
     @InjectRepository(AndroidApplication)
@@ -261,6 +261,17 @@ export class AndroidApplicationsRepository
       order: { name: 'ASC', id: 'ASC' },
     });
     return rows.map(({ id, name }) => ({ id, name }));
+  }
+
+  /** Each owner of a device routed through the gateway once; null stands for devices without one. */
+  async findEgressRoutedOwners(egressGatewayId: string) {
+    const rows = await this.applications
+      .createQueryBuilder('app')
+      .select('app.ownerUserId', 'ownerUserId')
+      .distinct(true)
+      .where('app.egressGatewayId = :egressGatewayId', { egressGatewayId })
+      .getRawMany<{ ownerUserId: string | null }>();
+    return rows.map(({ ownerUserId }) => ownerUserId);
   }
 
   /** Routed device counts by gateway id; gateways without devices are absent. */
@@ -519,6 +530,20 @@ export class AndroidApplicationsRepository
       select: { id: true, name: true, containerImage: true },
       order: { name: 'ASC' },
     });
+  }
+
+  /**
+   * The digests and image ids that devices are set to start from, also while
+   * they have no container. An image named by its tag needs no such protection.
+   */
+  async imagesInUse(): Promise<ReadonlySet<string>> {
+    const devices = await this.listContainerImageReferences();
+    return new Set(
+      devices.flatMap(
+        ({ containerImage }) =>
+          /sha256:[0-9a-f]{64}$/.exec(containerImage.trim()) ?? [],
+      ),
+    );
   }
 
   countUsingUploadedApk(uploadedApkId: string) {

@@ -6,6 +6,7 @@ import { buildYaml, definitionToForm } from '@/features/automations/automations-
 import { sendBff } from '@/lib/http/bff'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ChatTurnSaveWorkflowAction } from './applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-chat-turn-save-action'
 import { useAiAgentWorkflowDraft } from './applications/viewer/tools/runtime-tools-panel/ai-agent/use-ai-agent-workflow-draft'
@@ -16,7 +17,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/automations/new',
+  usePathname: () => '/automations/workflows/new',
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
@@ -50,48 +51,17 @@ const turn = {
   id: 'turn-1',
   prompt: 'Open Settings',
   status: 'success',
-  run: {
-    id: 'run-1',
-    automationId: 'automation-1',
-    automationTriggerId: null,
-    ownerUserId: 'owner-1',
-    targetDeviceId: 'app-1',
-    targetProfileMode: null,
-    targetProfileName: null,
-    trigger: 'manual',
-    status: 'success',
-    startedAt: null,
-    completedAt: null,
-    stepResults: [],
-    error: null,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z'
-  },
+  run: previewRun({ status: 'success' }),
   events: [
-    {
-      id: 'event-1',
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
-      sequence: 1,
-      type: 'ai.user.message',
-      stepId: null,
-      parentStepId: null,
-      message: 'Open Settings',
-      data: { clientMessageId: 'turn-1' },
-      createdAt: '2026-01-01T00:00:00.000Z'
-    },
-    {
+    previewRunEvent({ type: 'ai.user.message', message: 'Open Settings', data: { clientMessageId: 'turn-1' } }),
+    previewRunEvent({
       id: 'event-2',
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
       sequence: 2,
       type: 'ai.message.completed',
-      stepId: null,
-      parentStepId: null,
       message: 'Settings is open.',
       data: { completed: true },
       createdAt: '2026-01-01T00:00:01.000Z'
-    }
+    })
   ]
 } satisfies ChatTurn
 
@@ -131,10 +101,13 @@ describe('ChatTurnSaveWorkflowAction', () => {
 
   it('opens a completed run’s draft in the workflow editor immediately and keeps it through a retry', async () => {
     const definition: AutomationDefinition = {
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: { name: 'Open Android Settings' },
-      spec: { steps: [{ id: 'settings', uses: 'debug.log', with: { message: 'Settings is open.' } }] }
+      spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
+        steps: [{ id: 'settings', uses: 'debug.log', with: { message: 'Settings is open.' } }]
+      }
     }
     const yaml = buildYaml(definitionToForm(definition))
     const provider: AutomationAiModelCatalogProvider = {
@@ -163,6 +136,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
+          machineTypes={['android']}
           canUseAi={false}
           canManageAi={false}
         />
@@ -218,6 +192,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
+          machineTypes={['android']}
           canUseAi={false}
           canManageAi={false}
         />,

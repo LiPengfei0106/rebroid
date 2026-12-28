@@ -1,4 +1,3 @@
-import { screenshotCommand } from './screenshot-command';
 import { Injectable } from '@nestjs/common';
 import {
   findUiTextTarget,
@@ -11,6 +10,7 @@ import {
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
+import type { PortsFor } from './target-ports';
 
 const textSchema = z.object({
   text: z
@@ -22,12 +22,10 @@ const textSchema = z.object({
   source: z.enum(['label', 'xml']).default('label'),
 });
 
-const readUiXml = async ({
-  app,
-  adb,
-  abortSignal,
-}: AutomationCommandContext) => {
-  const dump = await adb.dumpUi(app, abortSignal);
+type UiTextContext = AutomationCommandContext & PortsFor<'android-ui'>;
+
+const readUiXml = async ({ androidUi, abortSignal }: UiTextContext) => {
+  const dump = await androidUi.dump(abortSignal);
   abortSignal?.throwIfAborted();
   if (
     dump.status !== 'available' ||
@@ -43,7 +41,7 @@ const assertText =
   (present: boolean) =>
   async (
     { text, match = 'exact', source = 'label' }: z.output<typeof textSchema>,
-    context: AutomationCommandContext,
+    context: UiTextContext,
   ) => {
     const xml = await readUiXml(context);
     const found =
@@ -73,20 +71,22 @@ export class GenericAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
     return [
       defineAutomationCommand({
-        uses: 'assert.textExists',
+        uses: 'android.assertTextExists',
         label: 'Assert text exists',
         description:
           'Fails unless a visible label matches in the current Android UI hierarchy.',
         requiredPermissions: ['automations:run'],
+        needs: ['android-ui'],
         schema: textSchema,
         execute: assertText(true),
       }),
       defineAutomationCommand({
-        uses: 'assert.textMissing',
+        uses: 'android.assertTextMissing',
         label: 'Assert text missing',
         description:
           'Fails when a visible label matches in the current Android UI hierarchy.',
         requiredPermissions: ['automations:run'],
+        needs: ['android-ui'],
         schema: textSchema,
         execute: assertText(false),
       }),
@@ -95,9 +95,10 @@ export class GenericAutomationCommandsService {
         label: 'Assert file exists',
         description: 'Fails unless a device file exists.',
         requiredPermissions: ['automations:run'],
+        needs: ['files'],
         schema: fileSchema,
-        execute: async ({ path }, { app, adb, abortSignal }) => {
-          if (!(await adb.fileExists(app, path, abortSignal))) {
+        execute: async ({ path }, { files, abortSignal }) => {
+          if (!(await files.exists(path, abortSignal))) {
             throw new Error(`File "${path}" was not found.`);
           }
           return { summary: `File "${path}" exists.` };
@@ -108,6 +109,7 @@ export class GenericAutomationCommandsService {
         label: 'Stop',
         description: 'Stops the automation successfully at this step.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ reason: z.string().max(500).optional() }),
         outputs: [
           {
@@ -129,6 +131,7 @@ export class GenericAutomationCommandsService {
         label: 'Fail',
         description: 'Fails the automation intentionally.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ reason: z.string().min(1).max(500) }),
         execute: async ({ reason }: { reason: string }) => {
           throw new Error(reason);
@@ -139,17 +142,11 @@ export class GenericAutomationCommandsService {
         label: 'Debug log',
         description: 'Records a message in the run step results.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ message: z.string().max(2_000) }),
         execute: async ({ message }: { message: string }) => ({
           summary: message,
         }),
-      }),
-      defineAutomationCommand({
-        uses: 'artifact.saveScreenshot',
-        label: 'Save screenshot artifact',
-        description: 'Captures a screenshot into the run step output.',
-        requiredPermissions: ['automations:run'],
-        ...screenshotCommand('Screenshot artifact saved.'),
       }),
     ];
   }

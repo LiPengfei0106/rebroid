@@ -7,11 +7,17 @@ import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { useMarkIdentity } from '@/shared/ui/document-identity'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
-import { ContainerDetailProvider } from './container-detail-context'
+import {
+  ContainerDetailProvider,
+  useContainerDetailContext,
+  useContainerDetailControllerContext
+} from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
 import { ContainerOverviewContent } from './container-overview-section'
@@ -27,7 +33,11 @@ import type {
   PlatformNetworkDetails
 } from '@/shared/contracts/platform'
 
-type RuntimeContainerDetailProps =
+type RuntimeContainerDetailProps = {
+  hostId: string
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
+} & (
   | {
       view: 'overview' | 'inspect'
       details: PlatformContainerDetails
@@ -36,8 +46,9 @@ type RuntimeContainerDetailProps =
     }
   | { view: 'logs'; summary: PlatformContainerSummary; pendingLogs?: Promise<ActionResult<PlatformContainerLog>> }
   | { view: 'terminal'; summary: PlatformContainerSummary }
+)
 
-const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) => {
+const NotRunningNotice = ({ hostId, details }: { hostId: string; details: PlatformContainerDetails }) => {
   const t = useTranslations('platformDetails.container.notRunning')
   const { container } = details
   const never = container.state === 'created'
@@ -54,7 +65,7 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='ghost'
               size='sm'
             >
-              <Link href={containerResourceHref(container.id, 'logs')}>{t('viewLogs')}</Link>
+              <Link href={containerResourceHref({ hostId, id: container.id }, 'logs')}>{t('viewLogs')}</Link>
             </Button>
           )}
           {container.applicationId ? (
@@ -63,7 +74,7 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='secondary'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>{t('openDevice')}</Link>
+              <Link href={resourceMachineHref(container.labels, container.applicationId)}>{t('openDevice')}</Link>
             </Button>
           ) : null}
         </>
@@ -72,25 +83,47 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
   )
 }
 
+const DetailActionDialog = () => {
+  const { container } = useContainerDetailContext()
+  const { pendingAction, isActing, forceRemove, setForceRemove, setPendingAction, runAction } =
+    useContainerDetailControllerContext()
+  return (
+    <ContainerActionDialog
+      action={pendingAction}
+      name={container.names[0] ?? container.shortId}
+      pending={isActing}
+      forceRemove={forceRemove}
+      onForceRemoveChange={setForceRemove}
+      onConfirm={() => void runAction()}
+      onClose={() => setPendingAction(null)}
+    />
+  )
+}
+
 export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
-  const { view } = props
+  const { hostId, hostName = null, view } = props
   const container = 'details' in props ? props.details.container : props.summary.container
   const startedAt = 'details' in props ? readContainerInspect(props.details.inspect).startedAt : props.summary.startedAt
+  const resource = { hostId, id: container.id }
+  useMarkIdentity('docker')
 
   return (
     <ContainerDetailProvider
+      hostId={hostId}
+      hostName={hostName}
       container={container}
       startedAt={startedAt}
     >
       <ContainerDetailLayout
-        header={<ContainerResourceHeader />}
+        header={<ContainerResourceHeader view={view} />}
+        hostId={hostId}
         id={container.id}
         view={view}
       >
         {view === 'logs' ? (
           <ContainerLogsSection
             key={container.id}
-            containerId={container.id}
+            container={resource}
             containerName={container.names[0]}
             running={isContainerRunning(container)}
             pendingLogs={props.pendingLogs}
@@ -101,18 +134,22 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
           <>
             {isContainerRunning(container) ? (
               <LiveResourcesSection
-                queryKey={['orchestrator', 'containers', container.id, 'stats']}
+                queryKey={['orchestrator', 'containers', hostId, container.id, 'stats']}
                 readStats={signal =>
                   getBff<PlatformContainerStats>(
-                    `/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats`,
+                    `/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats?host=${encodeURIComponent(hostId)}`,
                     signal
                   )
                 }
               />
             ) : (
-              <NotRunningNotice details={props.details} />
+              <NotRunningNotice
+                hostId={hostId}
+                details={props.details}
+              />
             )}
             <ContainerOverviewContent
+              hostId={hostId}
               details={props.details}
               networks={props.networks ?? []}
               egress={props.egress ?? null}
@@ -127,7 +164,7 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
         ) : null}
       </ContainerDetailLayout>
 
-      <ContainerActionDialog />
+      <DetailActionDialog />
     </ContainerDetailProvider>
   )
 }

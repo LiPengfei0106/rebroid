@@ -4,7 +4,6 @@
       "label": "Default language",
       "description": "New accounts start in this language. Existing accounts keep their language."
     },
-    "title": "Account policy",
     "description": "Sign-in, password and session rules for every account, and defaults for new users.",
     "saveFailed": "Could not save account policy",
     "restored": "Account policy defaults restored",
@@ -31,7 +30,7 @@
     },
     "passwords": {
       "title": "Passwords",
-      "description": "Checked when someone sets or resets a password. Existing passwords keep working.",
+      "description": "These requirements apply when a password is set or reset. Existing passwords remain valid.",
       "minimumLength": "Minimum length",
       "noMinimum": "No minimum"
     },
@@ -56,12 +55,12 @@
         "everyone": "Everyone"
       },
       "gracePeriod": "Setup grace period",
-      "gracePeriodHint": "How long users can keep working before setup is required.",
+      "gracePeriodHint": "Time allowed to set up MFA before it becomes mandatory.",
       "atNextVisit": "At next visit"
     },
     "sessions": {
       "title": "Sessions",
-      "description": "Users see and end their own sessions in <link>Security preferences</link>.",
+      "description": "Users see and end their own sessions in <link>Security</link> in the account menu.",
       "lifetime": "Session lifetime",
       "lifetimeHint": "Each visit extends the session to this long. Applies to new sign-ins and the next visit.",
       "idle": "Sign out when idle",
@@ -73,7 +72,7 @@
       "title": "Sign out everyone",
       "dirty": "Save or discard your changes first.",
       "description": "Immediately ends every session and open viewer, including yours. API tokens keep working.",
-      "action": "Sign out everyone…",
+      "action": "Sign out everyone",
       "failed": "Could not sign everyone out",
       "confirmTitle": "Sign out everyone?",
       "confirmDescription": "Every user, including you, must sign in again. Open viewers close. API tokens keep working.",
@@ -101,7 +100,7 @@
       "description": "Return every value on this page to its built-in default.",
       "restoreTitle": "Restore account policy defaults",
       "restoreDescription": "Discards unsaved edits and immediately restores these rules for every account.",
-      "action": "Restore defaults…",
+      "action": "Restore defaults",
       "confirmTitle": "Restore account policy defaults?",
       "confirmDescription": "This restores the default password, sign-in, session and new account rules for everyone.",
       "confirmAction": "Restore defaults",
@@ -131,7 +130,7 @@
       "groupDescription": "Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence."
     },
     "quotas": {
-      "description": "Resource limits for applications and sessions. Changes apply when you save."
+      "description": "Set limits for machine resources and sessions. Changes apply when saved."
     },
     "loading": "Loading settings"
   },
@@ -186,7 +185,7 @@
     "dialogTitle": "Edit group membership",
     "dialogDescription": "Choose groups for this user. You can adjust their priority in the Groups tab.",
     "groups": "Groups",
-    "groupsHint": "Removing every group restores the default group. Choose Save User to apply membership changes to this account.",
+    "groupsHint": "If you remove all groups, the default group is assigned. Save the user to apply changes.",
     "apply": "Apply membership",
     "assignedCount": "{count, plural, one {# assigned group} other {# assigned groups}}. Changes apply when you save.",
     "search": "Search assigned groups",
@@ -200,11 +199,6 @@
       "group": "Group",
       "priority": "Priority",
       "actions": "Membership actions"
-    },
-    "picker": {
-      "placeholder": "Search and add groups",
-      "empty": "No groups match your search.",
-      "selected": "{selected, number} of {count, plural, one {# group} other {# groups}} selected"
     }
   },
   "groupList": {
@@ -241,9 +235,9 @@
     "maxSessionSeconds": {
       "label": "Max Session Limit",
       "description": "Maximum inactivity timeout the user can request.",
-      "suffix": "s",
-      "unit": "seconds",
-      "value": "{value, plural, one {# second} other {# seconds}}"
+      "suffix": " min",
+      "unit": "minutes",
+      "value": "{value, plural, one {# minute} other {# minutes}}"
     },
     "maxMemoryMb": {
       "label": "Max RAM",
@@ -269,7 +263,10 @@
     "network-access": "Network access",
     "profiles-diagnostics": "Profiles and diagnostics",
     "viewer-files": "Viewer and files",
-    "automations": "Automations"
+    "automations": "Automations",
+    "virtual-machines": "Virtual machines",
+    "container-workspaces": "Containers",
+    "remote-desktops": "Remote desktops"
   },
   "permission": {
     "api-tokens:manage": {
@@ -342,7 +339,7 @@
     },
     "applications:change-container-args": {
       "name": "Change container arguments",
-      "description": "Override container command arguments. While devices run privileged, only administrators can change arguments other than display settings."
+      "description": "Override container command arguments. While devices can reach the host, only administrators can change arguments other than display settings."
     },
     "applications:configure-egress": {
       "name": "Configure egress",
@@ -366,7 +363,7 @@
     },
     "applications:transfer-files": {
       "name": "Transfer files",
-      "description": "Upload and download files through the live viewer workspace. While devices run privileged, only administrators can change files outside shared storage."
+      "description": "Upload and download files through the live viewer workspace. While devices can reach the host, only administrators can change files outside shared storage."
     },
     "applications:manage-files": {
       "name": "Manage files",
@@ -398,7 +395,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Run ADB shell steps",
-      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host."
+      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices can reach the host, because the root shell in Android can reach it too."
     },
     "automations:manage-network": {
       "name": "Manage automation network policy",
@@ -407,6 +404,98 @@
     "automations:run-ai": {
       "name": "Run AI automations",
       "description": "Allow automation steps that use configured AI providers and tool calls."
+    },
+    "virtual-machines:view": {
+      "name": "View virtual machines",
+      "description": "See the virtual machines you own in Machines and open their pages. Every other virtual machine permission requires it."
+    },
+    "virtual-machines:start": {
+      "name": "Start virtual machines",
+      "description": "Start and resume owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:stop": {
+      "name": "Stop virtual machines",
+      "description": "Shut down, force off and pause owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:restart": {
+      "name": "Restart virtual machines",
+      "description": "Reboot and reset owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:change-autostart": {
+      "name": "Change virtual machine autostart",
+      "description": "Turn autostart on or off for owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:edit-details": {
+      "name": "Edit virtual machine details",
+      "description": "Change the display name, icon, color, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines."
+    },
+    "virtual-machines:configure-console": {
+      "name": "Configure virtual machine consoles",
+      "description": "Set up the console and choose the keyboard layout of owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:view-backend-details": {
+      "name": "View virtual machine backend details",
+      "description": "See the disks, network interfaces, graphics devices and XML of owned virtual machines. Requires View virtual machines."
+    },
+    "virtual-machines:open-console": {
+      "name": "Open virtual machine consoles",
+      "description": "Open the graphical console of a virtual machine you can see. Requires View virtual machines."
+    },
+    "virtual-machines:control-console": {
+      "name": "Control virtual machine consoles",
+      "description": "Send keyboard and pointer input from an open virtual machine console. Requires Open virtual machine consoles."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Sync virtual machine console clipboard",
+      "description": "Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles."
+    },
+    "virtual-machines:manage-snapshots": {
+      "name": "Manage virtual machine snapshots",
+      "description": "See, take, revert and delete snapshots of owned virtual machines. Reverting discards what happened since the snapshot. Requires View virtual machines."
+    },
+    "virtual-machines:create": {
+      "name": "Create virtual machines from templates",
+      "description": "Create virtual machines from the templates administrators make available, owned by the creator. Each template can limit how many one user has. Requires View virtual machines."
+    },
+    "virtual-machines:delete": {
+      "name": "Delete virtual machines",
+      "description": "Delete owned virtual machines, and the disks only they use. Deleted machines and disks cannot be brought back. Requires View virtual machines."
+    },
+    "container-workspaces:view": {
+      "name": "View containers",
+      "description": "See the containers you own in Machines and open their pages. Every other container permission requires it."
+    },
+    "container-workspaces:create": {
+      "name": "Create containers",
+      "description": "Start containers from the workspaces an administrator offers to you, and own them. Requires View containers."
+    },
+    "container-workspaces:operate": {
+      "name": "Start, stop and delete containers",
+      "description": "Start, stop and delete owned containers, and their profiles. Deleted profiles cannot be brought back. Requires View containers."
+    },
+    "container-workspaces:open": {
+      "name": "Open container screens",
+      "description": "Open the screen of a container you can see. Requires View containers."
+    },
+    "container-workspaces:control": {
+      "name": "Control container screens",
+      "description": "Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens."
+    },
+    "container-workspaces:change-idle-limit": {
+      "name": "Change when unused containers stop",
+      "description": "Set how long an owned container runs while its screen is closed, or keep it running without a limit. Requires View containers."
+    },
+    "remote-desktops:view": {
+      "name": "View remote desktops",
+      "description": "See the remote desktops you saved in Machines and open their pages. Every other remote desktop permission requires it."
+    },
+    "remote-desktops:create": {
+      "name": "Add remote desktops",
+      "description": "Save, change and delete remote desktops of your own, at any address that the server can reach, also on its local network. Also needed to enter an address for one that is linked to a virtual machine. Requires View remote desktops."
+    },
+    "remote-desktops:open": {
+      "name": "Open remote desktops",
+      "description": "Connect to a remote desktop you can see over RDP, VNC or SSH, and use its clipboard. Requires View remote desktops."
     }
   },
   "permissionEditor": {
@@ -452,28 +541,22 @@
     "disableSelected": "Disable selected",
     "deleteSelected": "Delete selected",
     "gridLabel": "Users",
+    "edit": "Edit user",
     "emptyTitle": "No users yet",
     "emptyDescription": "Add a user to grant access to the platform.",
     "enableSelectedCount": "Enable selected ({count, number})",
     "disableSelectedCount": "Disable selected ({count, number})",
     "deleteSelectedCount": "Delete selected ({count, number})",
     "enable": "Enable user",
-    "disable": "Disable user…",
+    "disable": "Disable user",
     "delete": "Delete"
   },
   "page": {
-    "section": "Users & groups",
-    "groups": "Groups",
-    "groupsDescription": "Groups provide the permissions and quotas that members inherit.",
-    "users": "Users",
-    "user": "User",
-    "group": "Group"
+    "groupsDescription": "Groups provide the permissions and quotas that members inherit."
   },
   "groupEditor": {
     "saveFailed": "Could not save group",
     "description": "Default permissions and quotas for group members.",
-    "saving": "Saving…",
-    "save": "Save Group",
     "adminQuotasDescription": "Resource limits for applications and sessions.",
     "adminQuotasTitle": "Unlimited quotas",
     "adminQuotas": "Administrators have unlimited quotas. Group resource limits do not restrict administrator users."
@@ -482,8 +565,6 @@
     "saveFailed": "Could not save user",
     "description": "Account settings, quotas, groups, and permissions.",
     "passwordChangeRequired": "Password change required",
-    "saving": "Saving…",
-    "save": "Save User",
     "quotasDescription": "Effective limits from the selected groups."
   },
   "users": {
@@ -496,6 +577,7 @@
     "updateFailed": "Some users could not be updated",
     "selectedDeleted": "Selected users deleted",
     "selectedDeleteFailed": "Some users could not be deleted",
+    "signOutTitle": "Sign out all sessions of {name}?",
     "listLabel": "User list",
     "disableConfirm": {
       "titleOne": "Disable {name}?",

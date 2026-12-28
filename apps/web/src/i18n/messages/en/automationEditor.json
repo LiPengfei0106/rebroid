@@ -41,10 +41,13 @@
     "switchStep": "Switch step",
     "switchStepDetail": "Rebroid automation switch step",
     "tag": "Tag",
-    "tagDetail": "Automation tag with badge color"
+    "tagDetail": "Automation tag with badge color",
+    "olderFormat": "This is an older format. Saving converts it.",
+    "wrongType": "This step does not work on: {type}",
+    "wrongState": "This state does not exist on: {type}",
+    "machineRules": "The machine is always required and has no default."
   },
   "workspace": {
-    "breadcrumb": "Workflows",
     "nameLabel": "Workflow name",
     "history": "Workflow edit history",
     "undo": "Undo",
@@ -54,7 +57,8 @@
     "editorLabel": "Workflow editor",
     "mode": "Editor mode",
     "visualMode": "Visual editor",
-    "yamlMode": "YAML"
+    "yamlMode": "YAML",
+    "type": "Type: {type}"
   },
   "aiDraft": {
     "title": "Draft workflow with AI",
@@ -62,10 +66,10 @@
     "modelsFailedTitle": "Could not load planning models",
     "noModelTitle": "Add a planning model",
     "modelsFailedDescription": "Reload the workflow editor and try again.",
-    "noModelDescription": "Enable a model with the Planning purpose in Platform → AI.",
+    "noModelDescription": "Enable a model with the Planning purpose in Integrations → AI providers.",
     "openAiSettings": "Open AI settings",
     "promptLabel": "Describe your workflow",
-    "promptPlaceholder": "For example, open the app and wait for the home screen…",
+    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} docker {For example, restart the container and wait until it passes its health check…} other {For example, restart the machine and wait until it runs…}}",
     "preparing": "Preparing your draft…",
     "readyTitle": "Draft ready",
     "readyDescription": "Apply it to review and edit the generated steps.",
@@ -94,7 +98,7 @@
     "visualMode": "Visual editor",
     "yamlMode": "YAML",
     "details": "Workflow details",
-    "schedule": "Schedule workflow…",
+    "schedule": "Schedule workflow",
     "runHistory": "Run history",
     "delete": "Delete",
     "detailsDescription": "Changes are saved when you save the workflow.",
@@ -153,22 +157,25 @@
     "secretEmpty": "Enter a secret or undo the change.",
     "required": "Required at run time",
     "remove": "Remove input",
-    "apply": "Apply changes"
+    "apply": "Apply changes",
+    "machineChip": "Machine: {type}",
+    "machineChipTitle": "Machine input {key}. Chosen for every run and schedule."
   },
   "starts": {
     "loadFailed": "Could not load workflow triggers and latest run",
     "retry": "Retry",
     "editScheduleNamed": "Edit schedule {name}",
     "paused": "Paused",
-    "scheduleDetails": "· {target} · {zone}",
+    "scheduleDetails": "· <target></target> · {zone}",
     "schedulerTime": "Scheduler time",
     "nextRun": "Next <time></time> (your time)",
+    "notStarted": "Last run did not start. {reason}",
     "scheduleActions": "Schedule actions for {name}",
     "editSchedule": "Edit schedule",
     "pauseSchedule": "Pause schedule",
     "resumeSchedule": "Resume schedule",
     "removeSchedule": "Remove schedule",
-    "incomingWebhook": "Incoming webhook · {target}",
+    "incomingWebhook": "Incoming webhook · <target></target>",
     "latestDelivery": "Latest delivery · {status} · <time></time>",
     "needsReview": "Workflow changed. Review inputs before the next delivery.",
     "removeListener": "Remove from this workflow",
@@ -186,11 +193,11 @@
     "defaultWebhookName": "{name} webhook",
     "title": "Add trigger",
     "chooseDescription": "Choose what starts {name}.",
-    "dirtyNote": "Triggers run the saved workflow, so save your latest edits first.",
+    "dirtyNote": "Save your edits first. Triggers always use the saved workflow.",
     "scheduleTile": "Schedule",
     "scheduleTileDescription": "Run at set times, such as every weekday at 9:00.",
     "webhookTile": "Incoming webhook",
-    "webhookTileDescription": "Run when another service sends a request to a URL.",
+    "webhookTileDescription": "Run in response to an HTTP request to a webhook URL.",
     "addedTitle": "Webhook trigger added",
     "addedDescription": "Requests to this URL run {name}. Copy it into the sending service now: it is not shown again.",
     "copyUrl": "Copy URL",
@@ -201,18 +208,35 @@
     "createdNotice": "{name} was created. Copy its URL now: it is only shown once.",
     "useExisting": "Use an existing webhook",
     "createNew": "Create a new webhook",
-    "existingDescription": "Every workflow connected to it runs when it receives a request.",
+    "existingDescription": "An incoming request starts all workflows connected to this webhook.",
     "choosePlaceholder": "Choose a webhook",
     "nameLabel": "Webhook name",
     "nameDescription": "You get its URL after you add the trigger.",
     "requestOptions": "Request options",
     "requestSummary": "· {methods}{expires, select, true { · expires} other {}}",
-    "device": "Device",
     "back": "Back",
     "close": "Close",
     "cancel": "Cancel",
     "creating": "Creating…",
     "adding": "Adding…",
     "createAndAdd": "Create webhook and add trigger"
+  },
+  "unsupportedSteps": {
+    "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
+    "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
+    "steps": "{steps}{more, plural, =0 {} other { and # more}}"
+  },
+  "chooseType": {
+    "title": "What does this workflow run on?",
+    "description": "You pick the machine for each run and schedule."
+  },
+  "changeType": {
+    "title": "Change type",
+    "description": "Takes effect when you save the workflow.",
+    "label": "Machine type",
+    "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} docker {a container} other {a virtual machine}}.",
+    "listeners": "{count, plural, one {# webhook listener does not run until it has} other {# webhook listeners do not run until they have}} {type, select, android {a device} other {a virtual machine}}.",
+    "startsUnknown": "{type, select, android {Schedules and webhook listeners on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow. Webhooks do not start workflows for Docker containers.} other {Schedules and webhook listeners on other machines do not run until they have a virtual machine.}}",
+    "listenersStop": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhooks do not start workflows for Docker containers."
   }
 }

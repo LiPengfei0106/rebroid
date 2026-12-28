@@ -22,6 +22,10 @@ import {
 } from '../../../database/migrations';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import type { DockerVolumeArchivePort } from '../../../docker/contracts/docker-volume-archive.port';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { openBackupSecrets } from '../../archive/backup-secrets';
@@ -32,6 +36,7 @@ import { BackupArchiveBuilder } from './backup-archive-builder.service';
 import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobService, type BackupJobView } from './backup-job.service';
 import { BackupSourcesService } from './backup-sources.service';
+import { setWorkflowKeyring } from '../../../database/workflow-keyring';
 
 const PASSPHRASE = 'correct horse battery';
 const WORKFLOW_KEY = 'ab'.repeat(32);
@@ -121,12 +126,10 @@ function snapshotRequest(databasePath: string) {
 
 let directory: string;
 let dataSource: DataSource;
-let previousKeys: string | undefined;
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'rebroid-backup-jobs-'));
-  previousKeys = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = WORKFLOW_KEY;
+  setWorkflowKeyring(WORKFLOW_KEY);
   dataSource = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: join(directory, 'orchestrator.sqlite'),
@@ -141,9 +144,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await dataSource.destroy();
-  if (previousKeys === undefined)
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeys;
+  setWorkflowKeyring(null);
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -233,6 +234,7 @@ async function setup(
     { N: 1024, r: 8, p: 1 },
   );
   const admission = new InstanceAdmissionService();
+  const disk = new FakeHostDisk();
   const service = new BackupJobService(
     new BackupJobsRepository(dataSource.getRepository(BackupJob)),
     files,
@@ -241,6 +243,7 @@ async function setup(
     fakeDevices,
     volumes,
     admission,
+    disk,
     { snapshotTimeoutMs: 60_000, progressIntervalMs: 0 },
   );
   await service.onModuleInit();
@@ -256,6 +259,7 @@ async function setup(
     devices: fakeDevices,
     exported,
     admission,
+    disk,
     backups: settings['app.backups.dir'],
     createAndUpload: async (
       options: Record<string, unknown>,
@@ -682,6 +686,21 @@ describe('BackupJobService', () => {
         requestedBy: { userId: 'admin', label: 'Admin' },
       }),
     ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
+  });
+
+  it('refuses a backup on a full disk, asking about the backups directory', async () => {
+    const { service, disk, backups } = await setup([]);
+    disk.full = true;
+
+    await expect(
+      service.create({
+        options: {},
+        passphrase: PASSPHRASE,
+        requestedBy: { userId: 'admin', label: 'Admin' },
+      }),
+    ).rejects.toEqual(diskLowRefusal);
+    expect(disk.asked).toEqual([{ writesTo: backups }]);
+    expect(await service.list()).toEqual([]);
   });
 
   it('fails a job whose snapshot never arrives', async () => {

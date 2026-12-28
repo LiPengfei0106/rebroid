@@ -5,18 +5,21 @@ import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export const WorkflowEditorWorkspace = ({
   title,
   actions,
   runAction,
+  type,
   children,
   yamlOpen,
   disabled = false,
@@ -28,6 +31,8 @@ export const WorkflowEditorWorkspace = ({
   actions: ReactNode
   /** Runs the workflow; sits beside undo and redo. */
   runAction?: ReactNode
+  /** What the workflow runs on, or null until that is known. */
+  type: WorkflowMachineType | null
   children: ReactNode
   yamlOpen: boolean
   disabled?: boolean
@@ -37,6 +42,7 @@ export const WorkflowEditorWorkspace = ({
 }) => {
   // On xl the toolbar floats as panels in both modes, so switching between the canvas and YAML moves nothing.
   const t = useTranslations('automationEditor.workspace')
+  const typeName = useTranslations('sharedUi.machineType')
   const workspaceRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLElement>(null)
 
@@ -92,8 +98,9 @@ export const WorkflowEditorWorkspace = ({
             'xl:pointer-events-auto xl:flex xl:h-11 xl:max-w-[36rem] xl:flex-none xl:items-center xl:rounded-full xl:bg-surface-band xl:px-4'
           )}
         >
-          <PageBreadcrumbs
-            items={[{ label: t('breadcrumb'), href: '/automations' }, { label: title }]}
+          <PageTrail
+            page='/automations/workflows/[id]'
+            resource={title}
             className={cn(
               'lg:mt-0 [&>ol]:min-h-(--page-header-control-size) [&>ol]:flex-nowrap [&>ol]:items-center',
               // The trail stays on one line, so the parent links keep their width and only the title truncates.
@@ -113,6 +120,17 @@ export const WorkflowEditorWorkspace = ({
               </span>
             }
           />
+          {/* Holds the line's place while the workflow loads. */}
+          {type === null ? (
+            <Skeleton className='my-0.5 h-4 w-28 max-w-full xl:ml-3' />
+          ) : (
+            <p
+              data-workflow-type=''
+              className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'
+            >
+              {t('type', { type: typeName('name', { type }) })}
+            </p>
+          )}
         </div>
         <div
           role='group'

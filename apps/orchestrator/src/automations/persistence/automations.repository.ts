@@ -1,10 +1,13 @@
+import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { Automation } from '../entities/automation.entity';
-import { readAutomationGridPage } from './automation-grid-query';
+import {
+  type GridTargetRow,
+  readAutomationGridPage,
+} from './automation-grid-query';
 
 @Injectable()
 export class AutomationsRepository {
@@ -68,10 +71,7 @@ export class AutomationsRepository {
       .select('workflow.id', 'id')
       .addSelect('workflow.name', 'name')
       .addSelect('workflow.inputRevision', 'inputRevision')
-      .addSelect(
-        "json_extract(workflow.definitionJson, '$.spec.inputs')",
-        'inputsJson',
-      )
+      .addSelect('workflow.definitionJson', 'definitionJson')
       .addSelect(
         '(SELECT json_group_array(key) FROM json_each(workflow.inputSecretsJson))',
         'configuredKeysJson',
@@ -82,48 +82,44 @@ export class AutomationsRepository {
         id: string;
         name: string;
         inputRevision: number;
-        inputsJson: string | null;
+        definitionJson: string;
         configuredKeysJson: string;
       }>();
   }
 
-  listGrid(query: ListAutomationsGridQueryDto) {
+  listGrid(query: AutomationsGridQuery) {
     return this.automations.manager.transaction(async (manager) => {
       const page = await readAutomationGridPage(
         manager.getRepository(Automation),
         'workflows',
         query,
       );
-      if (page.items.length === 0)
-        return {
-          ...page,
-          targetDeviceIdsByAutomation: new Map<string, Set<string>>(),
-        };
+      const targetsByAutomation = new Map<string, GridTargetRow[]>();
+      if (page.items.length === 0) return { ...page, targetsByAutomation };
       const targets = await manager
         .getRepository(AutomationTrigger)
         .createQueryBuilder('target')
-        .select(['target.automationId', 'target.targetDeviceId'])
+        .select('target.automationId', 'automationId')
+        .addSelect('target.targetKind', 'kind')
+        .addSelect('target.targetHostId', 'hostId')
+        .addSelect('target.targetDeviceId', 'id')
         .where('target.ownerUserId = :ownerUserId', {
           ownerUserId: query.ownerUserId.trim(),
         })
         .andWhere('target.automationId IN (:...ids)', {
           ids: page.items.map(({ id }) => id),
         })
-        .orderBy('target.updatedAt', 'DESC')
-        .getRawMany<{
-          target_automationId: string;
-          target_targetDeviceId: string;
-        }>();
-      const targetDeviceIdsByAutomation = new Map<string, Set<string>>();
-      for (const {
-        target_automationId: id,
-        target_targetDeviceId: targetId,
-      } of targets) {
-        const ids = targetDeviceIdsByAutomation.get(id) ?? new Set<string>();
-        ids.add(targetId);
-        targetDeviceIdsByAutomation.set(id, ids);
+        .groupBy(
+          'target.automationId, target.targetKind, target.targetHostId, target.targetDeviceId',
+        )
+        .orderBy('MAX(target.updatedAt)', 'DESC')
+        .getRawMany<GridTargetRow & { automationId: string }>();
+      for (const { automationId, ...target } of targets) {
+        const rows = targetsByAutomation.get(automationId) ?? [];
+        rows.push(target);
+        targetsByAutomation.set(automationId, rows);
       }
-      return { ...page, targetDeviceIdsByAutomation };
+      return { ...page, targetsByAutomation };
     });
   }
 

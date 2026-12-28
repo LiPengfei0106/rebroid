@@ -1,6 +1,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const createNextIntlPlugin = require('next-intl/plugin')
+const { devEdgeRewrites } = require('./src/lib/dev-edge-rewrites.cjs')
+const { workspaceSourceAliases } = require('./src/lib/workspace-source-aliases.cjs')
 
 // Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
 const englishMessages = path.join('src', 'i18n', 'messages', 'en')
@@ -31,20 +33,20 @@ const nextConfig = {
   reactCompiler: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // Checks links against the pages that exist; `pagePath` in `shared/navigation` builds them.
+  typedRoutes: true,
   devIndicators: { position: 'bottom-right' },
   // Server Function traces include raw arguments such as login passwords.
   logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
   allowedDevOrigins,
   output: 'standalone',
   pageExtensions: [...(includeTestRoutes ? ['e2e.tsx'] : []), 'tsx', 'ts', 'jsx', 'js'],
-  // Compile @rebroid/core from its TypeScript source through the `@rebroid/source` export
-  // condition, so the web app needs no package build. Turbopack cannot add export
-  // conditions, so `next build` and `next dev` (see dev.sh) both run with --webpack.
-  transpilePackages: ['@rebroid/core'],
-  webpack: config => {
-    config.resolve.conditionNames = ['@rebroid/source', ...(config.resolve.conditionNames ?? ['...'])]
-    return config
-  },
+  // Compile workspace packages such as @rebroid/core from their TypeScript source, so the web app needs no
+  // package build.
+  turbopack: { resolveAlias: workspaceSourceAliases(__dirname) },
+  // `pnpm typecheck` checks types before `pnpm check` and CI build, so `next build` skips its own pass (about
+  // 2 minutes and 3 GB).
+  typescript: { ignoreBuildErrors: true },
   // The display sidecar serves the viewer directly. Keep slash normalization
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,
@@ -74,31 +76,12 @@ const nextConfig = {
       ]
     }
   ],
-  redirects: async () => {
-    return [
-      {
-        source: '/devices/external',
-        destination: '/devices?source=external',
-        permanent: false
-      },
-      { source: '/apps', destination: '/devices', permanent: false },
-      { source: '/apps/new', destination: '/devices/new?kind=managed', permanent: false },
-      { source: '/apps/:slug', destination: '/devices/:slug', permanent: false },
-      { source: '/platform/apks', destination: '/admin/apk-review', permanent: false },
-      { source: '/viewer/devices/external/:id', destination: '/devices/external/:id', permanent: false },
-      {
-        source: '/security/network-policies',
-        destination: '/security/firewall',
-        permanent: true
-      },
-      { source: '/system/resources', destination: '/platform/services', permanent: true },
-      {
-        source: '/platform/services/display-sessions',
-        destination: '/platform/casting',
-        permanent: true
-      }
-    ]
-  }
+  // Production routes these at the edge.
+  rewrites: async () => ({
+    beforeFiles: process.env.NODE_ENV === 'development' ? devEdgeRewrites(process.env.ORCHESTRATOR_API_URL) : [],
+    afterFiles: [],
+    fallback: []
+  })
 }
 
 module.exports = withNextIntl(nextConfig)

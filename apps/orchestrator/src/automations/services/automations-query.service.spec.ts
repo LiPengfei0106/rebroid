@@ -2,7 +2,6 @@ import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -23,6 +22,9 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
+
+const androidMachine = { key: 'machine', type: 'android' };
 
 describe('workflow run summaries', () => {
   let db: SerializedSqliteDataSource;
@@ -31,13 +33,7 @@ describe('workflow run summaries', () => {
   let runs: AutomationRunsRepository;
 
   beforeEach(async () => {
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [Automation, AutomationRun, AutomationTrigger],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([Automation, AutomationRun, AutomationTrigger]);
     runs = new AutomationRunsRepository(
       db.getRepository(AutomationRun),
       new SerialQueue(),
@@ -76,11 +72,64 @@ describe('workflow run summaries', () => {
       {
         id: 'workflow',
         name: 'Check inventory',
+        machineInputs: [androidMachine],
         inputs,
         inputRevision: 7,
         configuredSecrets: [],
       },
     ]);
+  });
+
+  it('lists text and secret inputs without the machine', async () => {
+    const machine = { key: 'machine', type: 'android', required: true };
+    const save = (inputs: object[]) =>
+      db.getRepository(Automation).update(
+        { id: 'workflow' },
+        {
+          definitionJson: storedDefinitionJson({
+            metadata: {},
+            spec: { inputs },
+          }),
+        },
+      );
+    await save([machine]);
+    for (const row of [
+      ...(await queries.listOptions('owner')),
+      ...(await queries.listRunnableOptions('owner')),
+      await queries.get('owner', 'workflow'),
+    ]) {
+      expect(row).not.toHaveProperty('inputs');
+      expect(row).not.toHaveProperty('configuredSecrets');
+    }
+
+    const title = { key: 'title', type: 'text' };
+    await save([machine, title]);
+    for (const [row] of [
+      await queries.listOptions('owner'),
+      await queries.listRunnableOptions('owner'),
+    ])
+      expect(row).toMatchObject({ inputs: [title], configuredSecrets: [] });
+  });
+
+  it('names the machine to choose wherever a workflow is offered', async () => {
+    const machineInputs = [{ key: 'host', type: 'virtual-machine' }];
+    await db.getRepository(Automation).insert({
+      id: 'start',
+      ownerUserId: 'machines',
+      name: 'start',
+      definitionJson: storedDefinitionJson({
+        metadata: {},
+        spec: { inputs: [{ ...machineInputs[0], required: true }] },
+      }),
+    });
+
+    for (const row of [
+      ...(await queries.listOptions('machines')),
+      ...(await queries.listRunnableOptions('machines')),
+      ...(await queries.listGrid({ ownerUserId: 'machines' })).items,
+      await queries.get('machines', 'start'),
+    ])
+      expect(row).toMatchObject({ id: 'start', machineInputs });
   });
 
   it('uses a bounded database page and keeps search, totals and owner facets consistent', async () => {
@@ -135,8 +184,8 @@ describe('workflow run summaries', () => {
       with: { message: id },
     });
     const definition: AutomationDefinition = {
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: {
         name: 'Inventory audit',
         tags: [{ name: 'nightly', color: '#64748b' }],
@@ -226,6 +275,7 @@ describe('workflow run summaries', () => {
       id: 'audit',
       name: 'Inventory audit',
       description: null,
+      machineInputs: [androidMachine],
       inputRevision: 0,
       tags: definition.metadata.tags,
       topLevelStepCount: 3,
@@ -237,6 +287,7 @@ describe('workflow run summaries', () => {
     ).toEqual({
       id: 'audit',
       name: 'Inventory audit',
+      machineInputs: [androidMachine],
       inputRevision: 0,
     });
     await expect(queries.listOptions('other-owner')).resolves.toEqual([]);
@@ -287,18 +338,45 @@ describe('workflow run summaries', () => {
       lastRunAt: '2026-01-02T00:00:01.000Z',
     };
     await expect(
-      runs.listForAutomation('owner', 'workflow'),
-    ).resolves.toMatchObject([{ id: newer.id }, { id: older.id }]);
+      runs.listHistoryForAutomation('owner', 'workflow'),
+    ).resolves.toMatchObject([
+      { run: { id: newer.id } },
+      { run: { id: older.id } },
+    ]);
     await expect(queries.get('owner', 'workflow')).resolves.toMatchObject(
       summary,
     );
-    await expect(queries.list('owner')).resolves.toMatchObject([summary]);
     await expect(
       queries.listGrid({
         ownerUserId: 'owner',
         status: AutomationLastStatus.Failed,
       }),
     ).resolves.toMatchObject({ total: 1, items: [summary] });
+  });
+
+  it('tells a canceled run from a failed one', async () => {
+    await db.getRepository(AutomationRun).save({
+      automationId: 'workflow',
+      ownerUserId: 'owner',
+      targetDeviceId: 'app-1',
+      trigger: AutomationRunTrigger.Manual,
+      status: AutomationRunStatus.Canceled,
+      error: 'Canceled by user.',
+      completedAt: new Date('2026-01-02T00:00:02Z'),
+    });
+    const canceled = {
+      lastStatus: AutomationLastStatus.Canceled,
+      lastError: null,
+    };
+    const filteredBy = (status: AutomationLastStatus) =>
+      queries.listGrid({ ownerUserId: 'owner', status });
+
+    await expect(
+      filteredBy(AutomationLastStatus.Canceled),
+    ).resolves.toMatchObject({ total: 1, items: [canceled] });
+    await expect(
+      filteredBy(AutomationLastStatus.Failed),
+    ).resolves.toMatchObject({ total: 0 });
   });
 
   it('shows scheduled rejection separately from recorded runs until a later run is queued', async () => {
@@ -317,6 +395,7 @@ describe('workflow run summaries', () => {
       queries,
       {} as never,
       runs,
+      {} as never,
     );
     const trigger = await triggers.save(
       triggers.create({

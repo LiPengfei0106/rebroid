@@ -4,11 +4,12 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import sharp from 'sharp';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { GuestFileReadLimitError } from '../../../device-runtime/contracts/device-guest-files.port';
+import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
 import { RuntimeFilePreviewService } from './runtime-file-preview.service';
@@ -23,9 +24,11 @@ describe('RuntimeDataFilesService', () => {
   let service: RuntimeDataFilesService;
   let operations: AndroidAppsRuntimeOperationGate;
   let redroid: { privileged: boolean };
+  let admission: InstanceAdmissionService;
 
   beforeEach(() => {
     redroid = { privileged: true };
+    admission = new InstanceAdmissionService();
     archive = {
       copyFileIntoGuest: jest.fn(),
       readGuestFile: jest.fn(),
@@ -52,6 +55,7 @@ describe('RuntimeDataFilesService', () => {
       new RuntimeFilePreviewService(archive as never),
       { getStored: jest.fn().mockResolvedValue(app) } as never,
       redroid as never,
+      admission,
     );
   });
 
@@ -65,13 +69,83 @@ describe('RuntimeDataFilesService', () => {
     expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
   });
 
+  it('refuses an upload with the restore conflict once admission closes', async () => {
+    await admission.close();
+    await expect(
+      service.uploadFile('app-1', uploadRequest()),
+    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
+    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
+  });
+
+  const uploadRequest = () =>
+    Object.assign(new PassThrough(), {
+      headers: { 'content-type': 'multipart/form-data; boundary=boundary' },
+    });
+  const fileHeader =
+    '--boundary\r\nContent-Disposition: form-data; name="file"; filename="notes.txt"\r\n\r\n';
+  const fileEnd = '\r\n--boundary--\r\n';
+
+  it('drains an admitted upload before the runtime can be removed', async () => {
+    let start!: () => void;
+    let finish!: () => void;
+    const entered = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    const cleanup = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    exec.runWithOutput.mockImplementation(async () => {
+      start();
+      await cleanup;
+      return { stdout: '/data', stderr: '', exitCode: 0 };
+    });
+    const request = uploadRequest();
+    const result = expect(service.uploadFile('app-1', request)).rejects.toThrow(
+      'File upload was cancelled.',
+    );
+    request.write(fileHeader + 'hello');
+    await entered;
+    const remove = jest.fn();
+    const removing = operations.interrupt('app-1', remove);
+    try {
+      await Promise.resolve();
+      expect(remove).not.toHaveBeenCalled();
+    } finally {
+      finish();
+      request.end(fileEnd);
+      await Promise.all([result, removing]);
+    }
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
+  });
+
+  it('interrupts a slow upload before its first file without waiting for the client', async () => {
+    const request = uploadRequest();
+    const result = expect(service.uploadFile('app-1', request)).rejects.toThrow(
+      'File upload was cancelled.',
+    );
+    await operations.interrupt('app-1', async () => undefined);
+    await result;
+    request.end(fileHeader + 'late' + fileEnd);
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
+    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
+  });
+
   const command = () =>
-    (exec.runWithOutput.mock.calls.at(-1)?.[1] as string[])[2];
+    (exec.runWithOutput.mock.calls.at(-1)?.[1] as string[] | undefined)?.[2];
 
   it('lists one directory level without recursively counting children', async () => {
     exec.runWithOutput.mockResolvedValue({
       stdout:
-        'directory\tPictures\t1700000000\t0\nfile\treadme.txt\t999999999999999\t12\n',
+        [
+          '81a4|12|999999999999999|/data/media/0/readme.txt',
+          '41ed|4096|1700000000|/data/media/0/Pictures',
+          '81a4|3|1700000000|/data/media/0/a|b\tc ',
+          'a1ff|7|1700000000|/data/media/0/link',
+          'c1ed|0|1700000000|/data/media/0/socket',
+          'rest of a name with a line break',
+        ].join('\n') + '\n',
       stderr: '',
       exitCode: 0,
     });
@@ -85,7 +159,9 @@ describe('RuntimeDataFilesService', () => {
         type: 'directory',
         itemCount: null,
         sizeBytes: null,
+        modifiedAt: '2023-11-14T22:13:20.000Z',
       }),
+      expect.objectContaining({ name: 'a|b\tc ', type: 'file', sizeBytes: 3 }),
       expect.objectContaining({
         name: 'readme.txt',
         modifiedAt: null,
@@ -94,7 +170,9 @@ describe('RuntimeDataFilesService', () => {
       }),
     ]);
     expect(command()).toContain('-mindepth 1 -maxdepth 1');
-    expect(command()).not.toContain('find "$entry"');
+    // One process for many entries, not one for each.
+    expect(command()).toContain('{} +');
+    expect(command()).not.toContain('while');
   });
 
   it('creates, renames, and recursively deletes entries with quoted paths', async () => {
@@ -289,8 +367,8 @@ describe('RuntimeDataFilesService', () => {
 
     expect(archive.copyFileIntoGuest).toHaveBeenCalledTimes(1);
     const cleanupCommand = (
-      exec.runWithOutput.mock.calls.at(-1)?.[1] as string[]
-    )[2];
+      exec.runWithOutput.mock.calls.at(-1)?.[1] as string[] | undefined
+    )?.[2];
     expect(cleanupCommand).toContain('rm -rf "$staging_dir"');
   });
 

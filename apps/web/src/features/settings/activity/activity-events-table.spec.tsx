@@ -2,6 +2,8 @@ import { act, fireEvent, render as renderBase, screen, within } from '@testing-l
 import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
+import { actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { ActivityEventsTable } from './activity-events-table'
@@ -141,6 +143,29 @@ describe('audit log workspace', () => {
     expect(exportUrl.searchParams.get('resourceId')).toBe('app-reports')
   })
 
+  it('scopes a virtual machine tab by its resource type and `<hostId>/<uuid>` id', () => {
+    render(
+      <ActivityEventsTable
+        {...previewActivityProps}
+        application={{
+          id: 'lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+          name: 'Build server',
+          href: pagePath('/machines/vm/[hostId]/[uuid]', {
+            hostId: 'lab-1',
+            uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+          }),
+          resourceType: 'virtual_machine'
+        }}
+      />
+    )
+    const exportUrl = new URL(
+      screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')!,
+      'https://example.test'
+    )
+    expect(exportUrl.searchParams.get('resourceType')).toBe('virtual_machine')
+    expect(exportUrl.searchParams.get('resourceId')).toBe('lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01')
+  })
+
   it('does not mistake the fixed app scope for a user filter in empty activity', () => {
     render(
       <ActivityEventsTable
@@ -159,8 +184,8 @@ describe('audit log workspace', () => {
   })
 
   it('requires explicit purge confirmation and prevents dismissal while it is pending', async () => {
-    let finish: ((value: { purged: number }) => void) | undefined
-    const request = new Promise<{ purged: number }>(resolve => {
+    let finish: ((value: ActionResult<{ purged: number }>) => void) | undefined
+    const request = new Promise<ActionResult<{ purged: number }>>(resolve => {
       finish = resolve
     })
     vi.mocked(purgeAllAuditEventsAction).mockReturnValue(request)
@@ -182,7 +207,7 @@ describe('audit log workspace', () => {
     fireEvent.keyDown(confirm, { key: 'Escape' })
     expect(confirm).toBeVisible()
     await act(async () => {
-      finish?.({ purged: 4 })
+      finish?.(actionOk({ purged: 4 }))
       await request
     })
     expect(purgeAllAuditEventsAction).toHaveBeenCalledTimes(1)

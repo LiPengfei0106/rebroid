@@ -1,38 +1,21 @@
+import { previewFeature } from '@/shared/testing/preview-features'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
-import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
-
-const enabledPreviewFeature = (key: FeatureFlagKey, owner: FeatureFlagState['owner']): FeatureFlagState => ({
-  key,
-  owner,
-  description: '',
-  revision: 1,
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  effective: true,
-  syncStatus: 'applied',
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: []
-})
+import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 export const appResourcePreviewFeatures: FeatureFlagManifest = {
   revision: 1,
   features: [
-    enabledPreviewFeature('feature.ai', 'automations'),
-    enabledPreviewFeature('feature.workflows', 'automations'),
-    enabledPreviewFeature('feature.firewall', 'network-policy'),
-    enabledPreviewFeature('feature.egress-gateways', 'network-policy'),
-    enabledPreviewFeature('feature.display-webrtc', 'display')
+    previewFeature('feature.ai', 'automations'),
+    previewFeature('feature.workflows', 'automations'),
+    previewFeature('feature.firewall', 'network-policy'),
+    previewFeature('feature.egress-gateways', 'network-policy'),
+    previewFeature('feature.display-webrtc', 'display')
   ]
 }
 
 export const dockedViewerPreviewFeatures: FeatureFlagManifest = {
   ...appResourcePreviewFeatures,
-  features: [...appResourcePreviewFeatures.features, enabledPreviewFeature('feature.display-virtual', 'display')]
+  features: [...appResourcePreviewFeatures.features, previewFeature('feature.display-virtual', 'display')]
 }
 
 export const previewApp: AppDefinition = {
@@ -65,7 +48,6 @@ export const previewApp: AppDefinition = {
   egressRoute: null,
   apkOriginalName: 'inventory.apk',
   apkPackageName: 'com.example.inventory',
-  apkFilePath: null,
   uploadedApkId: null,
   scrcpyTransport: 'websocket',
   adbPort: 5555,
@@ -83,6 +65,5 @@ export const previewApp: AppDefinition = {
     occurredAt: '2026-11-07T10:05:00.000Z',
     cause: null
   },
-  apk: { version: '1.0' },
   savedProfiles: []
 }

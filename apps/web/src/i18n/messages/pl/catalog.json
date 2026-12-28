@@ -12,40 +12,14 @@
       "getSetting": "Odczytaj ustawienie Androida",
       "adbShell": "Uruchom polecenie powłoki ADB",
       "tapText": "Dotknij tekstu",
-      "tapNormalized": "Dotknij względnej pozycji",
-      "swipeNormalized": "Przesuń",
       "tap": "Dotknij w pikselach",
       "swipe": "Przesuń w pikselach",
-      "inputText": "Wpisz tekst",
-      "setClipboard": "Ustaw schowek Androida",
-      "getClipboard": "Odczytaj schowek Androida",
-      "wait": "Czekaj określony czas",
       "waitForText": "Czekaj na tekst",
       "pushFile": "Zapisz plik na Androidzie",
       "pullFile": "Odczytaj plik z Androida",
       "deleteFile": "Usuń plik z Androida",
       "fileExists": "Sprawdź, czy plik istnieje",
       "listFiles": "Wyświetl pliki na Androidzie",
-      "screenshot": "Zrób zrzut ekranu"
-    },
-    "flow": {
-      "stop": "Zakończ przepływ pomyślnie",
-      "fail": "Zakończ przepływ błędem",
-      "condition": "Warunek",
-      "switch": "Przełącznik",
-      "repeat": "Powtarzaj",
-      "ref": "Wróć"
-    },
-    "assert": {
-      "textExists": "Wymagaj tekstu na ekranie",
-      "textMissing": "Wymagaj braku tekstu na ekranie",
-      "fileExists": "Wymagaj pliku na Androidzie"
-    },
-    "vision": {
-      "observe": "Obserwuj ekran",
-      "locate": "Znajdź na ekranie"
-    },
-    "container": {
       "network": {
         "allowCidr": "Zezwól na adres lub zakres IPv4",
         "removeAllowedCidr": "Usuń dozwolony adres lub zakres IPv4",
@@ -53,16 +27,60 @@
         "setRestrictions": "Ustaw ograniczenia sieci",
         "resetPolicy": "Przywróć zasady sieci",
         "setEgressGateway": "Ustaw bramę wyjściową"
-      }
+      },
+      "assertTextExists": "Wymagaj tekstu na ekranie",
+      "assertTextMissing": "Wymagaj braku tekstu na ekranie"
+    },
+    "flow": {
+      "stop": "Zakończ przepływ pomyślnie",
+      "fail": "Zakończ przepływ błędem",
+      "condition": "Warunek",
+      "switch": "Przełącznik",
+      "repeat": "Powtarzaj",
+      "ref": "Wróć",
+      "wait": "Czekaj określony czas"
+    },
+    "assert": {
+      "fileExists": "Wymagaj pliku na Androidzie"
+    },
+    "vision": {
+      "observe": "Obserwuj ekran",
+      "locate": "Znajdź na ekranie"
     },
     "debug": {
       "log": "Zapisz w dzienniku uruchomienia"
     },
-    "artifact": {
-      "saveScreenshot": "Zapisz zrzut ekranu w uruchomieniu"
-    },
     "ai": {
       "run": "Uruchom zadanie agenta na urządzeniu"
+    },
+    "machine": {
+      "start": "Uruchom maszynę",
+      "waitForState": "Czekaj na stan maszyny",
+      "shutdown": "Zamknij system maszyny",
+      "restart": "Uruchom maszynę ponownie",
+      "forceOff": "Wymuś wyłączenie maszyny",
+      "createSnapshot": "Utwórz migawkę",
+      "revertSnapshot": "Przywróć migawkę"
+    },
+    "screen": {
+      "tap": "Dotknij względnej pozycji",
+      "swipe": "Przesuń",
+      "typeText": "Wpisz tekst",
+      "capture": "Zrób zrzut ekranu"
+    },
+    "mouse": {
+      "click": "Kliknij",
+      "scroll": "Przewiń"
+    },
+    "keyboard": {
+      "press": "Naciśnij klawisze"
+    },
+    "clipboard": {
+      "read": "Odczytaj schowek",
+      "write": "Ustaw schowek"
+    },
+    "container": {
+      "exec": "Uruchom polecenie w kontenerze"
     }
   },
   "actionDescription": {
@@ -71,65 +89,84 @@
       "viewerCommand": "Wysyła obsługiwane polecenie sterowania podglądem.",
       "key": "Wysyła zdarzenie klawisza Androida.",
       "openSystemSettings": "Otwiera główny ekran Ustawień systemu Android za pomocą wewnętrznie zarządzanych intencji Androida.",
-      "expandQuickSettings": "Otwiera panel szybkich ustawień Androida za pomocą natywnego sterowania paskiem stanu lub podglądem. Używaj go do kafelków szybkich ustawień zamiast swipeNormalized.",
+      "expandQuickSettings": "Otwiera panel szybkich ustawień Androida za pomocą natywnego sterowania paskiem stanu lub podglądem. Używaj go do kafelków szybkich ustawień zamiast screen.swipe.",
       "collapsePanels": "Zamyka otwarty panel systemowy Androida.",
       "rotateDisplay": "Ustawia orientację ekranu Androida.",
       "listPackages": "Wyświetla zainstalowane pakiety Androida, opcjonalnie filtrowane po fragmencie nazwy pakietu.",
       "getSetting": "Odczytuje jedno ustawienie Androida według przestrzeni nazw i klucza.",
       "adbShell": "Uruchamia polecenie powłoki na urządzeniu z Androidem.",
       "tapText": "Znajduje widoczny tekst interfejsu i dotyka środka jego obszaru.",
-      "tapNormalized": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
-      "swipeNormalized": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
       "tap": "Dotyka bezwzględnych współrzędnych ekranu.",
       "swipe": "Przesuwa między bezwzględnymi współrzędnymi ekranu.",
-      "inputText": "Wpisuje tekst przez wejście Androida.",
-      "setClipboard": "Zapisuje tekst w schowku Androida.",
-      "getClipboard": "Odczytuje tekst ze schowka Androida.",
-      "wait": "Wstrzymuje automatyzację na określony czas.",
       "waitForText": "Czeka na widoczną etykietę Androida, której można dotknąć.",
       "pushFile": "Zapisuje zawartość base64 do pliku na urządzeniu.",
       "pullFile": "Odczytuje plik z urządzenia jako zawartość base64.",
       "deleteFile": "Usuwa plik z urządzenia.",
       "fileExists": "Sprawdza, czy plik istnieje na urządzeniu.",
       "listFiles": "Wyświetla pliki w katalogu na urządzeniu.",
-      "screenshot": "Zapisuje zrzut ekranu PNG jako artefakt."
-    },
-    "flow": {
-      "stop": "Kończy automatyzację pomyślnie na tym kroku.",
-      "fail": "Celowo kończy automatyzację błędem."
-    },
-    "assert": {
-      "textExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
-      "textMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta.",
-      "fileExists": "Kończy się błędem, jeśli plik na urządzeniu nie istnieje."
-    },
-    "vision": {
-      "observe": "Przechwytuje bieżący ekran i zwraca wykryte elementy w znormalizowanych współrzędnych.",
-      "locate": "Znajduje widoczne elementy interfejsu po tekście, etykiecie, roli lub opisie."
-    },
-    "container": {
       "network": {
         "allowCidr": "Dodaje CIDR do listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "removeAllowedCidr": "Usuwa CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "clearAllowedCidrs": "Usuwa wszystkie własne CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "setRestrictions": "Włącza lub wyłącza ograniczenia sieci Rebroid dla kontenera wybranej aplikacji.",
         "resetPolicy": "Ogranicza aplikację do zatwierdzonych miejsc docelowych i czyści własne CIDR z listy dozwolonych."
-      }
+      },
+      "assertTextExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
+      "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta."
+    },
+    "flow": {
+      "stop": "Kończy automatyzację pomyślnie na tym kroku.",
+      "fail": "Celowo kończy automatyzację błędem.",
+      "wait": "Wstrzymuje automatyzację na określony czas."
+    },
+    "assert": {
+      "fileExists": "Kończy się błędem, jeśli plik na urządzeniu nie istnieje."
+    },
+    "vision": {
+      "observe": "Przechwytuje bieżący ekran i zwraca wykryte elementy w znormalizowanych współrzędnych.",
+      "locate": "Znajduje widoczne elementy interfejsu po tekście, etykiecie, roli lub opisie."
     },
     "debug": {
       "log": "Zapisuje komunikat w wynikach kroku uruchomienia."
     },
-    "artifact": {
-      "saveScreenshot": "Zapisuje zrzut ekranu w wyniku kroku uruchomienia."
-    },
     "ai": {
       "run": "Uruchamia środowisko AI, które może wywoływać dozwolone narzędzia automatyzacji, aby wykonać polecenie."
+    },
+    "machine": {
+      "start": "Uruchamia maszynę. Kończy się od razu, gdy maszyna już działa. System gościa może się potem jeszcze uruchamiać.",
+      "waitForState": "Czeka, aż maszyna będzie uruchomiona, wyłączona albo odpowie jej agent gościa.",
+      "shutdown": "Prosi system gościa o zamknięcie i nie czeka, aż maszyna się wyłączy.",
+      "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
+      "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa.",
+      "createSnapshot": "Tworzy migawkę dysków oraz pamięci, jeśli maszyna działa. Kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
+      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan."
+    },
+    "screen": {
+      "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
+      "swipe": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
+      "typeText": "Wpisuje tekst w aktywne pole na ekranie.",
+      "capture": "Zapisuje zrzut ekranu PNG jako artefakt."
+    },
+    "mouse": {
+      "click": "Klika przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
+      "scroll": "Obraca kółko myszy w punkcie ekranu podanym od 0 do 1."
+    },
+    "keyboard": {
+      "press": "Naciska klawisz lub kombinację, na przykład Enter, Ctrl+S albo Ctrl+Alt+Delete."
+    },
+    "clipboard": {
+      "read": "Odczytuje tekst ze schowka.",
+      "write": "Zapisuje tekst w schowku."
+    },
+    "container": {
+      "exec": "Uruchamia program z argumentami. Powłoka nie jest dodawana. Krok kończy się błędem, gdy kod wyjścia jest inny niż 0, a wynik jest zapisywany w uruchomieniu."
     }
   },
   "actionGroup": {
     "flowControl": "Sterowanie przepływem",
     "deviceApps": "Urządzenie i aplikacje",
     "touchGestures": "Dotyk i gesty",
+    "mouseKeyboard": "Mysz i klawiatura",
     "textClipboard": "Tekst i schowek",
     "timing": "Czas",
     "checks": "Sprawdzenia",
@@ -137,7 +174,10 @@
     "files": "Pliki",
     "network": "Sieć",
     "ai": "AI",
-    "debugging": "Debugowanie"
+    "debugging": "Debugowanie",
+    "power": "Zasilanie",
+    "container": "Kontener",
+    "snapshots": "Migawki"
   },
   "operator": {
     "equals": "jest równe",
@@ -159,5 +199,72 @@
     "lengthGreaterThan": "długość jest większa niż",
     "lengthLessThan": "długość jest mniejsza niż"
   },
-  "unknownStep": "Krok przepływu"
+  "unknownStep": "Krok przepływu",
+  "containerActionDescription": {
+    "machine": {
+      "start": "Uruchamia kontener. Kończy się od razu, gdy kontener już działa.",
+      "waitForState": "Czeka, aż kontener zacznie działać, przestanie działać albo przejdzie kontrolę stanu.",
+      "shutdown": "Zatrzymuje kontener. Silnik kończy go siłą, gdy minie czas na zatrzymanie.",
+      "restart": "Uruchamia kontener ponownie, a wyłączony uruchamia.",
+      "forceOff": "Kończy kontener natychmiast."
+    }
+  },
+  "virtualMachineActionDescription": {
+    "screen": {
+      "tap": "Klika lewym przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
+      "swipe": "Przeciąga lewym przyciskiem myszy od punktu początkowego do końcowego, podanych od 0 do 1."
+    }
+  },
+  "maintenanceAction": {
+    "clean_orphaned_apk_files": "Usuń osierocone pliki APK",
+    "clean_runtime_logs": "Usuń stare dzienniki",
+    "clean_interrupted_image_builds": "Usuń przerwane budowy obrazów",
+    "clean_image_build_history": "Przechowywanie historii budowy obrazów",
+    "clean_workflow_history": "Usuń historię przepływów pracy",
+    "prune_images": "Usuń zbędne obrazy",
+    "prune_containers": "Usuń zatrzymane kontenery",
+    "prune_networks": "Usuń nieużywane sieci",
+    "prune_volumes": "Usuń nieużywane woluminy",
+    "prune_all": "Pełne czyszczenie",
+    "measure_volume_sizes": "Zmierz rozmiary woluminów Docker",
+    "clean_orphaned_vm_metadata": "Usuń osierocone wpisy maszyn wirtualnych",
+    "start_virtual_machine": "Uruchom maszynę wirtualną",
+    "shut_down_virtual_machine": "Zamknij maszynę wirtualną",
+    "clean_workspace_images": "Usuń stare obrazy kontenerów",
+    "download_workspace_images": "Pobierz obrazy kontenerów"
+  },
+  "maintenanceActionDescription": {
+    "clean_orphaned_apk_files": "Usuwa niedokończone przesyłania i pliki APK bez wpisu o przesłaniu.",
+    "clean_runtime_logs": "Usuwa stare pliki dzienników działania orkiestratora.",
+    "clean_interrupted_image_builds": "Usuwa pliki robocze budowy GApps starsze niż 24 godziny, gdy budowa już nie trwa.",
+    "clean_image_build_history": "Usuwa stare ukończone budowy obrazów i ich dzienniki, a zachowuje najnowszą ukończoną budowę każdego obrazu docelowego.",
+    "clean_workflow_history": "Usuwa zakończone uruchomienia przepływów pracy oraz wyniki i zdarzenia ich kroków po okresie przechowywania.",
+    "prune_images": "Usuwa obrazy Dockera bez nazwy, których nie używa żaden kontener. Obrazy zbudowane przez Rebroid i te, z których uruchamia on kontenery, zostają.",
+    "prune_containers": "Usuwa zatrzymane kontenery Dockera spoza Rebroid.",
+    "prune_networks": "Usuwa nieużywane sieci Dockera spoza Rebroid.",
+    "prune_volumes": "Usuwa nieużywane woluminy Dockera bez nazwy spoza Rebroid.",
+    "prune_all": "Usuwa zatrzymane kontenery, nieużywane sieci, obrazy bez nazwy i nieużywane woluminy bez nazwy spoza Rebroid.",
+    "measure_volume_sizes": "Mierzy partiami, ile miejsca zajmuje każdy wolumin Dockera. Odczytuje wszystkie pliki, więc zaplanuj to na czas małego obciążenia hosta.",
+    "clean_orphaned_vm_metadata": "Usuwa właściciela, tagi, notatkę i połączone pulpity zdalne maszyn wirtualnych, których żaden host nie pokazał przez okres karencji. Czas, gdy host jest nieosiągalny lub usunięty, się nie liczy.",
+    "start_virtual_machine": "Uruchamia wybraną maszynę wirtualną. Nie powiedzie się, gdy maszyny nie ma, jej host nie jest połączony albo właściciel osiągnął limit otwartych maszyn.",
+    "shut_down_virtual_machine": "Prosi wybraną maszynę wirtualną o zamknięcie. Nie powiedzie się, gdy maszyny nie ma lub jej host nie jest połączony.",
+    "clean_workspace_images": "Usuwa obrazy wbudowanych aplikacji i pulpitów, które pobrało wcześniejsze wydanie Rebroid i których nie używa żaden kontener ani środowisko. Obrazy z dodanych rejestrów i własne zostają.",
+    "download_workspace_images": "Pobiera obrazy oferowanych środowisk, których serwer jeszcze nie ma, aby pierwsze uruchomienie na nie nie czekało. Każdy może zająć kilka GB dysku. Obraz, który już tu jest, nie jest aktualizowany."
+  },
+  "maintenanceTask": {
+    "clean-orphaned-apk-files": "Usuwanie osieroconych plików APK",
+    "clean-interrupted-image-builds": "Usuwanie przerwanych budów obrazów",
+    "clean-workflow-history": "Przechowywanie historii przepływów pracy",
+    "clean-image-build-history": "Przechowywanie historii budowy obrazów",
+    "clean-runtime-logs": "Usuwanie starych dzienników",
+    "prune-docker-images": "Usuwanie zbędnych obrazów Dockera",
+    "prune-stopped-containers": "Usuwanie zatrzymanych kontenerów",
+    "prune-unused-networks": "Usuwanie nieużywanych sieci",
+    "prune-unused-volumes": "Usuwanie nieużywanych woluminów",
+    "full-docker-cleanup": "Pełne czyszczenie Dockera",
+    "measure-docker-volume-sizes": "Zmierz rozmiary woluminów Docker",
+    "clean-orphaned-vm-metadata": "Usuwanie osieroconych wpisów maszyn wirtualnych",
+    "clean-old-workspace-images": "Usuwanie starych obrazów kontenerów",
+    "download-workspace-images": "Pobieranie obrazów kontenerów"
+  }
 }

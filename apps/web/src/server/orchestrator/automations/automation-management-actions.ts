@@ -1,18 +1,21 @@
 'use server'
 
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { adHocAiRunPrompt, finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
+import { pagePath } from '@/shared/navigation/path'
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
   assertExternalCommandPermission,
-  listPermittedDraftCommands,
+  listCommandsFor,
   recordAutomationAudit,
   requireAutomationUser,
   validatePermittedWorkflowYaml
@@ -36,7 +39,7 @@ const draftFromStream = async (ownerUserId: string, input: DraftAutomationYamlIn
 
 const eventLine = (event: AutomationRunEvent) => {
   const message = event.message.trim()
-  const data = Object.keys(event.data).length > 0 ? ` data=${JSON.stringify(event.data).slice(0, 1200)}` : ''
+  const data = Object.keys(event.data).length > 0 ? ` data=${cutText(JSON.stringify(event.data), 1200)}` : ''
   return `- ${event.type}${event.stepId ? ` step=${event.stepId}` : ''}${message ? `: ${message}` : ''}${data}`
 }
 
@@ -86,9 +89,9 @@ const promptFromAdHocRun = ({
           `Target profile name: ${targetProfileName ?? 'default'}`
         ]),
     '',
-    `Original request:\n${(userPrompt || 'Ad-hoc AI run').slice(0, 8_000)}`,
+    `Original request:\n${cutText(userPrompt || 'Ad-hoc AI run', 8_000)}`,
     '',
-    finalAnswer ? `Final assistant answer:\n${finalAnswer.slice(0, 1_000)}` : '',
+    finalAnswer ? `Final assistant answer:\n${cutText(finalAnswer, 1_000)}` : '',
     '',
     'Draft a complete workflow YAML with a clear name, short description, and only concrete steps.',
     'Relevant run events:'
@@ -98,7 +101,7 @@ const promptFromAdHocRun = ({
   const evidence = usefulEvents.length
     ? usefulEvents.map(eventLine).join('\n')
     : '- No detailed tool events were recorded.'
-  return `${context}\n${evidence}`.slice(0, AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
+  return cutText(`${context}\n${evidence}`, AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
 }
 
 export const draftWorkflowFromAdHocRunAction = async (request: {
@@ -114,7 +117,8 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
   assertAutomationPermission(user, 'automations:run-ai')
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId)
   const external = run.targetKind === 'external'
-  if (external) assertExternalCommandPermission(user, 'ai.run')
+  const on = external ? 'external-device' : 'device'
+  if (external) await assertExternalCommandPermission(user, 'ai.run')
   if (run.status !== 'success') {
     throw new Error('Only successful AI runs can be saved as workflow drafts.')
   }
@@ -138,10 +142,9 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
     modelId,
     visionProviderId,
     visionModelId,
-    allowedTools: external ? await listPermittedDraftCommands(user, true) : await listPermittedDraftCommands(user)
+    allowedTools: (await listCommandsFor(user, on)).map(command => command.uses)
   })
-  if (external) await assertDefinitionPermissions(user, draft.definition, true)
-  else await assertDefinitionPermissions(user, draft.definition)
+  await assertDefinitionPermissions(user, draft.definition, on)
   recordAutomationAudit(user.ownerUserId, 'automation.ai.draft-from-run', run.automationId, 'Ad-hoc AI automation', {
     runId
   })
@@ -171,8 +174,8 @@ export const saveAutomationAction = async (workflowId: string | null, input: Sav
       const automation = id
         ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
         : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
-      revalidatePath('/automations')
-      revalidatePath('/automations/' + encodeURIComponent(automation.id))
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id: automation.id }))
       recordAutomationAudit(
         user.ownerUserId,
         id ? 'automation.update' : 'automation.create',
@@ -191,9 +194,11 @@ export const deleteAutomationAction = async (workflowId: string) =>
       const { id } = parseActionInput(workflowTarget, { id: workflowId })
       const user = await requireAutomationUser('automations:manage')
       const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
-      revalidatePath('/automations')
+      revalidatePath(pagePath('/automations/workflows'))
       recordAutomationAudit(user.ownerUserId, 'automation.delete', automation.id, automation.name)
       return automation
     },
     { fallbackMessage: 'Could not delete the workflow.', logLabel: 'deleteAutomationAction' }
   )
+
+export const deleteAutomationsAction = async (workflowIds: string[]) => runBulk(workflowIds, deleteAutomationAction)

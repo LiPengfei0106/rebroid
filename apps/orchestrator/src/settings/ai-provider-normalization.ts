@@ -1,4 +1,12 @@
+import {
+  aiProviderKinds,
+  aiProviderProtocols,
+  aiProviderServerFlavors,
+  aiThinkingModes,
+} from '@rebroid/core/contracts/ai-providers';
+import { asRecord } from '../common/object-record';
 import { defaultAiProviders, MASKED_API_KEY } from './ai-provider-defaults';
+import { readStoredKey, type StoredAiProvider } from './ai-provider-keys';
 import { normalizeDefaultModel } from './ai-provider-default-model';
 import {
   nullableInteger,
@@ -13,38 +21,22 @@ import {
   type AutomationAiProviderModelCapabilities,
   modelRoles,
   type AutomationAiProviderModelRole,
-  type AutomationAiProviderProtocol,
-  type AutomationAiProviderServerFlavor,
-  type AutomationAiThinkingMode,
 } from '../ai-provider/contracts/ai-provider';
 
-const providerProtocols = [
-  'openai-chat-completions',
-  'ollama-native-chat',
-] as const satisfies readonly AutomationAiProviderProtocol[];
-const providerServerFlavors = [
-  'auto',
-  'openai',
-  'llama-cpp',
-  'lemonade',
-  'ollama',
-] as const satisfies readonly AutomationAiProviderServerFlavor[];
-const thinkingModes = [
-  'disabled',
-  'bounded',
-  'provider-default',
-] as const satisfies readonly AutomationAiThinkingMode[];
-
-export const normalizeAiProviders = (value: unknown) => {
+/** The providers of the settings file, whose keys stay as they are stored. */
+export const normalizeAiProviders = (value: unknown): StoredAiProvider[] => {
   if (!Array.isArray(value)) {
     return defaultAiProviders();
   }
   const seen = new Set<string>();
-  const providers: AutomationAiProvider[] = [];
+  const providers: StoredAiProvider[] = [];
   for (const rawProvider of value) {
-    let normalized: AutomationAiProvider;
+    let normalized: StoredAiProvider;
     try {
-      normalized = normalizeAiProvider(rawProvider);
+      normalized = {
+        ...normalizeAiProvider(rawProvider),
+        apiKey: readStoredKey(asRecord(rawProvider)?.apiKey),
+      };
     } catch {
       continue;
     }
@@ -57,9 +49,10 @@ export const normalizeAiProviders = (value: unknown) => {
   return providers;
 };
 
+/** A provider with its key in plain form. A sealed key is dropped. */
 export const normalizeAiProvider = (
   rawProvider: unknown,
-  fallback?: AutomationAiProvider,
+  fallback?: Omit<AutomationAiProvider, 'apiKey'>,
 ): AutomationAiProvider => {
   if (
     !rawProvider ||
@@ -71,15 +64,16 @@ export const normalizeAiProvider = (
   const provider = rawProvider as Record<string, unknown>;
   const id = text(provider.id) || fallback?.id || '';
   const label = text(provider.label) || fallback?.label || id;
-  const kind = text(provider.kind) || fallback?.kind || '';
+  const kindText = text(provider.kind) || fallback?.kind || '';
+  const kind = aiProviderKinds.find((known) => known === kindText);
   const protocol = normalizedEnum(
     provider.protocol,
-    providerProtocols,
+    aiProviderProtocols,
     fallback?.protocol ?? 'openai-chat-completions',
   );
   const serverFlavor = normalizedEnum(
     provider.serverFlavor,
-    providerServerFlavors,
+    aiProviderServerFlavors,
     fallback?.serverFlavor ?? (kind === 'openai' ? 'openai' : 'auto'),
   );
   const baseUrl = text(provider.baseUrl || fallback?.baseUrl).replace(
@@ -87,12 +81,7 @@ export const normalizeAiProvider = (
     '',
   );
   const models = normalizeAiModels(provider.models ?? fallback?.models ?? []);
-  if (
-    !id ||
-    !label ||
-    !baseUrl ||
-    !['openai', 'openai-compatible', 'ollama'].includes(kind)
-  ) {
+  if (!id || !label || !baseUrl || !kind) {
     throw new AiProviderConfigurationError(
       'AI provider has invalid configuration.',
     );
@@ -100,7 +89,7 @@ export const normalizeAiProvider = (
   return {
     id,
     label,
-    kind: kind as AutomationAiProvider['kind'],
+    kind,
     protocol,
     serverFlavor,
     baseUrl:
@@ -224,7 +213,10 @@ const normalizeAiModelSettings = (rawSettings: unknown) => {
     repeatPenalty: nullableNumber(settings.repeatPenalty, 0, 4),
     seed: nullableInteger(settings.seed, -2147483648, 2147483647),
     keepAlive: nullableText(settings.keepAlive),
-    thinkingMode: normalizedNullableEnum(settings.thinkingMode, thinkingModes),
+    thinkingMode: normalizedNullableEnum(
+      settings.thinkingMode,
+      aiThinkingModes,
+    ),
     reasoningBudgetTokens: nullableInteger(
       settings.reasoningBudgetTokens,
       0,
@@ -250,17 +242,7 @@ const normalizedNullableEnum = <T extends string>(
   return allowed.includes(normalized as T) ? (normalized as T) : null;
 };
 
-export const resolveUpdatedApiKey = (
-  current: string | null | undefined,
-  next: string | null | undefined,
-) => {
-  if (next === undefined || next === MASKED_API_KEY) {
-    return current ?? null;
-  }
-  return text(next) || null;
-};
-
-export const maskProvider = (provider: AutomationAiProvider) => ({
+export const maskProvider = (provider: StoredAiProvider) => ({
   ...provider,
   apiKey: provider.apiKey ? MASKED_API_KEY : null,
 });

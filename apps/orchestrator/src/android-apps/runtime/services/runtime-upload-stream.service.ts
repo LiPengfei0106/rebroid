@@ -1,10 +1,11 @@
 import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime';
+import type { RuntimeFileUpload } from '@rebroid/core/contracts/android-runtime';
 import {
   ConflictException,
   Injectable,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { type FileHandle, mkdtemp, open, rm, rmdir } from 'node:fs/promises';
+import { mkdtemp, open, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -14,12 +15,11 @@ import {
   consumeSingleFileUpload,
 } from '../../../common/http-upload';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
-import type { ApplicationRuntimeFileUploadDto } from '../dto/application-runtime-file.dto';
 
 type RuntimeUploadConsumer = (
   stream: Readable,
   originalName: string,
-) => Promise<ApplicationRuntimeFileUploadDto>;
+) => Promise<RuntimeFileUpload>;
 
 @Injectable()
 export class RuntimeUploadStreamService {
@@ -55,15 +55,12 @@ export class RuntimeUploadStreamService {
 
   async withStagedFile(
     stream: Readable,
-    store: (path: string, file: FileHandle) => Promise<void>,
-    options: { directory?: string; mode?: number } = {},
+    store: (path: string) => Promise<void>,
   ) {
-    const directory = await mkdtemp(
-      join(options.directory ?? tmpdir(), '.rebroid-runtime-upload-'),
-    );
+    const directory = await mkdtemp(join(tmpdir(), '.rebroid-runtime-upload-'));
     const path = join(directory, 'upload');
     try {
-      await using file = await open(path, 'wx', options.mode ?? 0o600);
+      await using file = await open(path, 'wx', 0o600);
       let sizeBytes = 0;
       await pipeline(
         stream,
@@ -79,7 +76,7 @@ export class RuntimeUploadStreamService {
         }),
         (chunks) => file.writeFile(chunks),
       );
-      await store(path, file);
+      await store(path);
       return sizeBytes;
     } finally {
       await rm(path, { force: true }).catch(() => undefined);

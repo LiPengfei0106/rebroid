@@ -1,5 +1,5 @@
-# Rebroid. Every service below runs by default, except egress-adapter at the
-# end, which only names an image the orchestrator uses.
+# Rebroid. Every service below runs by default, except egress-adapter and
+# host-agent at the end, which only name images that run elsewhere.
 #
 # Services marked OPTIONAL can be removed: delete the service and the
 # environment line named in its comment. Its feature then shows as
@@ -27,6 +27,13 @@ x-display-environment: &display-environment
   DISPLAY_SESSION_MAX_LIFETIME_SECONDS:
   SCRCPY_VIDEO_ENCODER:
 
+# For services the orchestrator joins to every device network: without this, one
+# device could route packets to another through them. IPv6 forwarding is off by
+# default in a container, and naming it here would stop the service from
+# starting on hosts without IPv6.
+x-no-forwarding: &no-forwarding
+  net.ipv4.ip_forward: "0"
+
 services:
   # The orchestrator, the web console and the HTTPS entry point (nginx).
   # Starts as root for the engine socket; the web console and nginx run as an
@@ -36,7 +43,7 @@ services:
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
-    depends_on: [display-sidecar]
+    sysctls: *no-forwarding
     env_file: [{ path: .env, required: false }]
     environment:
       # Warnings and errors unless .env says otherwise.
@@ -44,12 +51,19 @@ services:
       # OPTIONAL services: delete a line together with its service.
       OCR_SIDECAR_BASE_URL: http://ocr-sidecar:8100
       FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
+      STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
       EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
+      DISPLAY_SIDECAR_EDGE_HOST: display-sidecar.rebroid.internal
+      # Private ranges that container workspaces get their networks from. The
+      # stream relay below reaches workspaces only inside them.
+      CONTAINER_WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data
+      # The keyring that seals stored secrets. To use a file of your own, mount
+      # it and name it in .env. See docs/configuration.md#keyring.
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
       - web-data:/app/web-data
@@ -63,6 +77,9 @@ services:
       # Shared with the firewall agent. Unused without it.
       - firewall-agent-secrets:/app/firewall-agent-secrets
       - firewall-agent-run:/run/rebroid-firewall
+      # Shared with the stream relay. Unused without it.
+      - stream-relay-secrets:/app/stream-relay-secrets
+      - stream-relay-run:/run/rebroid-stream
     networks: [platform, external-adb]
 
   # OPTIONAL: per-device outbound firewall. Runs as root in the host network
@@ -90,9 +107,42 @@ services:
       - firewall-agent-run:/run/rebroid-firewall
       - firewall-agent-secrets:/app/secrets:ro
 
-  # Streams the screens of virtual devices to browsers. The orchestrator joins
-  # it to each device's network, so it runs unprivileged and reads only its own
-  # copy of the service secret, which the orchestrator writes when it starts.
+  # OPTIONAL: carries remote desktop connections to virtual machines and the
+  # streams of container workspaces. Runs unprivileged in the host network,
+  # because only the host reaches their networks. It has no engine socket and
+  # listens only on a Unix socket.
+  # To remove: delete this service and STREAM_RELAY_SOCKET above.
+  stream-relay:
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
+    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    command: [stream-relay]
+    restart: unless-stopped
+    environment:
+      REBROID_LOG_LEVEL: ${REBROID_LOG_LEVEL:-warn}
+      WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
+    network_mode: host
+    # The image's rebroid user, which owns /run/rebroid-stream.
+    user: "10001:10001"
+    read_only: true
+    # The health check finds the container's role here.
+    tmpfs: ["/tmp:size=1m"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 1g
+    pids_limit: 256
+    # Reads only the orchestrator's copy of the shared service secret.
+    volumes:
+      - stream-relay-run:/run/rebroid-stream
+      - stream-relay-secrets:/app/secrets:ro
+
+  # OPTIONAL: streams the screens of virtual devices to browsers. The
+  # orchestrator joins it to each device's network, so it runs unprivileged and
+  # reads only its own copy of the service secret, which the orchestrator writes
+  # when it starts.
+  # To remove: delete this service and DISPLAY_SIDECAR_EDGE_HOST above.
+  # Virtual devices need it.
   display-sidecar:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
@@ -105,6 +155,14 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    sysctls: *no-forwarding
+    # Well above what the default 64 sessions need, so that a fault here cannot
+    # take the whole host. cpu_quota over cpu_period is 4 CPUs; unlike `cpus`,
+    # it also starts on hosts with fewer.
+    mem_limit: 4g
+    cpu_period: 100000
+    cpu_quota: 400000
+    pids_limit: 4096
     environment:
       <<: *display-environment
       # The container listens on the port it publishes.
@@ -113,7 +171,10 @@ services:
       - "${DISPLAY_WEBRTC_UDP_PORT:-40000}:${DISPLAY_WEBRTC_UDP_PORT:-40000}/udp"
     volumes:
       - shared-secrets:/app/secrets:ro
-    networks: [platform]
+    networks:
+      platform:
+        # The edge's name for it, which your LAN's DNS cannot answer.
+        aliases: [display-sidecar.rebroid.internal]
 
   # OPTIONAL: reads text on device screens for workflows (about 1.1 GB).
   # To remove: delete this service and OCR_SIDECAR_BASE_URL above.
@@ -192,16 +253,32 @@ services:
     build: ../apps/egress-adapter
     profiles: [egress-adapter]
 
+  # Not part of this stack: the agent runs on each libvirt host, started with
+  # the command Rebroid shows for the host. The profile keeps `up` from
+  # starting it; `--profile host-agent pull` and `build` get the image.
+  host-agent:
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/host-agent:${REBROID_IMAGE_TAG:-latest}
+    build: { context: .., dockerfile: apps/host-agent/Dockerfile }
+    profiles: [host-agent]
+    volumes:
+      - host-agent:/var/lib/rebroid-agent
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+
 volumes:
   orchestrator-data:
   orchestrator-keys:
   firewall-agent-run:
   firewall-agent-secrets:
+  stream-relay-run:
+  stream-relay-secrets:
   orchestrator-uploads:
   shared-secrets:
   web-data:
   external-adb-keys:
   backups:
+  host-agent:
 
 networks:
   platform:

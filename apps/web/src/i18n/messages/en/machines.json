@@ -1,0 +1,235 @@
+{
+  "title": "Machines",
+  "allDevices": "All machines",
+  "results": "Device results",
+  "loading": "Loading devices",
+  "refresh": "Refresh devices",
+  "retry": "Retry",
+  "retrying": "Retrying…",
+  "count": "{count, plural, one {# machine} other {# machines}}",
+  "countAvailable": "{count, plural, one {# machine in available results} other {# machines in available results}}",
+  "source": {
+    "managed": "Android",
+    "external": "External Android",
+    "vm": "Virtual machine",
+    "container": "Container",
+    "remote": "Remote desktop"
+  },
+  "packageMatch": {
+    "apk": "APK · {value}",
+    "package": "Package · {value}"
+  },
+  "action": {
+    "details": "View details",
+    "openLiveScreen": "Open live screen",
+    "start": "Start",
+    "verify": "Verify device",
+    "reconnect": "Reconnect"
+  },
+  "add": {
+    "any": "New machine",
+    "android": "Create virtual device",
+    "external": "Connect existing device",
+    "virtual-machine": "Add virtual machine",
+    "container-workspace": "Start an app or desktop",
+    "remote-desktop": "Add remote desktop"
+  },
+  "sections": {
+    "managed": "Virtual devices",
+    "external": "External devices",
+    "vm": "Virtual machines",
+    "container": "Containers",
+    "remote": "Remote desktops"
+  },
+  "selection": {
+    "done": "Done",
+    "select": "Select",
+    "selectMachines": "Select machines",
+    "actions": "Actions",
+    "menuLabel": "Machine actions",
+    "start": "{count, plural, one {Start # item} other {Start # items}}",
+    "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
+    "shutdown": "{count, plural, one {Shut down # machine} other {Shut down # machines}}",
+    "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "confirm": {
+      "machines": "Selected machines",
+      "stop": {
+        "title": "{count, plural, one {Stop # machine?} other {Stop # machines?}}",
+        "confirm": "Stop",
+        "pending": "Stopping…"
+      },
+      "shutdown": {
+        "title": "{count, plural, one {Shut down # machine?} other {Shut down # machines?}}",
+        "confirm": "Shut down",
+        "pending": "Shutting down…"
+      },
+      "delete": {
+        "title": "{count, plural, one {Delete # machine?} other {Delete # machines?}}",
+        "confirm": "Delete",
+        "pending": "Deleting…"
+      }
+    }
+  },
+  "search": {
+    "placeholder": "Search machines",
+    "label": "Search by name, address, tag, note, APK, or package"
+  },
+  "filters": {
+    "button": "Filter & sort",
+    "title": "Filter and sort devices",
+    "description": "Changes apply immediately.",
+    "source": {
+      "label": "Kind",
+      "all": "All sources",
+      "managed": "Android",
+      "external": "External Android",
+      "vm": "Virtual machine",
+      "container": "Container",
+      "remote": "Remote desktop"
+    },
+    "status": {
+      "label": "Status",
+      "all": "All statuses",
+      "running": "Running",
+      "stopped": "Stopped",
+      "working": "In progress",
+      "error": "Needs attention",
+      "ready": "Verified and connected",
+      "disconnected": "Disconnected",
+      "verification": "Verification required",
+      "paused": "Paused or suspended"
+    },
+    "owner": {
+      "label": "Ownership",
+      "all": "All owners",
+      "mine": "Owned by me",
+      "others": "Owned by others"
+    },
+    "sort": {
+      "label": "Sort by",
+      "smart": "Smart",
+      "name": "Name A–Z",
+      "descending": "Name Z–A",
+      "running": "Running first",
+      "recent": "Recently opened"
+    },
+    "view": {
+      "label": "View",
+      "gallery": "Gallery",
+      "list": "List"
+    },
+    "host": {
+      "label": "Host",
+      "all": "All hosts"
+    },
+    "tag": {
+      "label": "Tag",
+      "all": "All tags"
+    }
+  },
+  "pagination": {
+    "label": "{section} pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page, number} of {total, number}"
+  },
+  "unavailable": {
+    "external": "External devices could not be loaded",
+    "managed": "Virtual devices could not be loaded",
+    "all": "Device list unavailable",
+    "refreshFailed": "Device list could not be refreshed",
+    "partialDescription": "Showing available machines. Status may be out of date.",
+    "description": "Try again to load the device list.",
+    "vm": "Virtual machines could not be loaded",
+    "container": "Containers could not be loaded",
+    "remote": "Remote desktops could not be loaded"
+  },
+  "empty": {
+    "title": "No devices yet",
+    "description": "Devices you can access will appear here.",
+    "add": {
+      "any": "Add a machine to use it from this console.",
+      "android": "Create a virtual Android device for your work. You can choose an APK to install.",
+      "external": "Connect an Android phone or VM you already have.",
+      "virtual-machine": "Create a virtual machine on one of your hosts.",
+      "container-workspace": "Start an app, such as Firefox or LibreOffice, or a Linux desktop on the server.",
+      "remote-desktop": "Save the address of a computer to use it here over RDP, VNC or SSH."
+    }
+  },
+  "noResults": {
+    "title": "No matching devices",
+    "titleAvailable": "No matches in the available devices",
+    "description": "Try another device name, APK, or package, or clear the current filters.",
+    "clear": "Clear search and filters"
+  },
+  "row": {
+    "select": "Select {name} ({id})",
+    "actionsFor": "Actions for {name}"
+  },
+  "tile": {
+    "screenOf": "Screen of {name}",
+    "open": "Open {name}",
+    "openWithId": "Open {name} ({id})",
+    "quickAction": "{action} — {name}"
+  },
+  "chooser": {
+    "options": "Machine kinds",
+    "android": {
+      "title": "Android device",
+      "description": "An Android phone or tablet that runs on your server."
+    },
+    "external": {
+      "title": "External Android",
+      "description": "A phone or Android VM you already have, over USB or Wi-Fi."
+    },
+    "virtual-machine": {
+      "title": "Virtual machine",
+      "description": "Windows, Linux or another system on one of your hosts."
+    },
+    "container-workspace": {
+      "title": "App or desktop",
+      "description": "Firefox, VS Code or a whole Linux desktop, in a container."
+    },
+    "remote-desktop": {
+      "title": "Remote desktop",
+      "description": "A computer you already have, over RDP, VNC or SSH."
+    }
+  },
+  "vm": {
+    "action": {
+      "start": "Start",
+      "resume": "Resume",
+      "shutdown": "Shut down",
+      "reboot": "Reboot",
+      "pause": "Pause",
+      "force-off": "Force off",
+      "reset": "Reset"
+    }
+  },
+  "machineState": {
+    "stale": "Stale",
+    "state": {
+      "running": "Running",
+      "paused": "Paused",
+      "stopped": "Stopped",
+      "crashed": "Crashed",
+      "suspended": "Suspended",
+      "shuttingDown": "Shutting down",
+      "unknown": "Unknown"
+    },
+    "reason": {
+      "user": "By user",
+      "migration": "Migrating",
+      "save": "Saving",
+      "dump": "Dumping",
+      "io-error": "Disk error",
+      "watchdog": "Watchdog",
+      "snapshot": "Snapshot",
+      "api-error": "API error",
+      "postcopy": "Post-copy migration",
+      "postcopy-failed": "Post-copy failed"
+    }
+  }
+}

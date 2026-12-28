@@ -7,7 +7,6 @@ import {
   Patch,
   Post,
   StreamableFile,
-  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -20,45 +19,56 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
-  ApplicationClipboardDto,
-  UpdateApplicationClipboardDto,
-} from '../dto/application-clipboard.dto';
-import { ApplicationLogDto } from '../dto/application-log.dto';
-import {
-  ApplicationRuntimeFileDownloadDto,
-  ApplicationRuntimeFileDto,
-  ApplicationRuntimeFileUploadDto,
-  CreateApplicationRuntimeDirectoryDto,
-  DeleteApplicationRuntimeFileDto,
-  RenameApplicationRuntimeFileDto,
-} from '../dto/application-runtime-file.dto';
-import {
-  ApplicationRuntimeDataFileUploadQueryDto,
-  ApplicationRuntimeFilesQueryDto,
-} from '../dto/application-runtime-files-query.dto';
-import { ApplicationScreenshotDto } from '../dto/application-screenshot.dto';
-import { AndroidAppsRuntimeAccessService } from '../services/android-apps-runtime-access.service';
+  createRuntimeDirectorySchema,
+  renameRuntimeFileSchema,
+  runtimeFileDownloadSchema,
+  runtimeFileRemovalSchema,
+  runtimeFileSchema,
+  runtimeFilesQuerySchema,
+  runtimeFileUploadQuerySchema,
+  runtimeFileUploadSchema,
+  runtimeLogSchema,
+  runtimeScreenshotSchema,
+  type CreateRuntimeDirectory,
+  type RenameRuntimeFile,
+  type RuntimeFile,
+  type RuntimeFileDownload,
+  type RuntimeFileRemoval,
+  type RuntimeFilesQuery,
+  type RuntimeFileUpload,
+  type RuntimeFileUploadQuery,
+  type RuntimeLog,
+  type RuntimeScreenshot,
+} from '@rebroid/core/contracts/android-runtime';
+import { z } from 'zod';
+import { AndroidAppsRuntimeDiagnosticsService } from '../services/android-apps-runtime-diagnostics.service';
+import { RuntimeDataFilesService } from '../services/runtime-data-files.service';
 import type { RuntimeFileScope } from '../utils/runtime-file-path';
 import {
   ApiRuntimeFileScope,
   RuntimeFileScopeHeader,
 } from './runtime-file-scope-header';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('app-runtime')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsRuntimeController {
-  constructor(private readonly runtime: AndroidAppsRuntimeAccessService) {}
+  constructor(
+    private readonly dataFiles: RuntimeDataFilesService,
+    private readonly diagnostics: AndroidAppsRuntimeDiagnosticsService,
+  ) {}
 
   @Get(':id/runtime/data-files')
   @ApiOperation({
     summary: 'List entries from the active application data volume.',
   })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(runtimeFileSchema) })
   listFiles(
     @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.listFiles(id, query.path);
+    @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
+  ): Promise<RuntimeFile[]> {
+    return this.dataFiles.listFiles(id, query.path);
   }
 
   @Post(':id/runtime/data-files')
@@ -75,15 +85,16 @@ export class AndroidAppsRuntimeController {
       },
     },
   })
-  @ApiOkResponse({ type: ApplicationRuntimeFileUploadDto })
+  @ApiOkResponse({ standardSchema: runtimeFileUploadSchema })
   @ApiRuntimeFileScope()
   uploadFile(
     @Param('id') id: string,
-    @Query() query: ApplicationRuntimeDataFileUploadQueryDto,
+    @Query({ schema: runtimeFileUploadQuerySchema })
+    query: RuntimeFileUploadQuery,
     @Req() request: FastifyRequest,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
-  ) {
-    return this.runtime.uploadFile(
+  ): Promise<RuntimeFileUpload> {
+    return this.dataFiles.uploadFile(
       id,
       request.raw,
       query.path,
@@ -94,26 +105,26 @@ export class AndroidAppsRuntimeController {
 
   @Post(':id/runtime/data-directories')
   @ApiOperation({ summary: 'Create a directory in the active data volume.' })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDto })
+  @ApiOkResponse({ standardSchema: runtimeFileSchema })
   @ApiRuntimeFileScope()
   createDirectory(
     @Param('id') id: string,
-    @Body() dto: CreateApplicationRuntimeDirectoryDto,
+    @Body({ schema: createRuntimeDirectorySchema }) dto: CreateRuntimeDirectory,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
-  ) {
-    return this.runtime.createDirectory(id, dto.parentPath, dto.name, scope);
+  ): Promise<RuntimeFile> {
+    return this.dataFiles.createDirectory(id, dto.parentPath, dto.name, scope);
   }
 
   @Patch(':id/runtime/data-files')
   @ApiOperation({ summary: 'Rename a file or directory in place.' })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDto })
+  @ApiOkResponse({ standardSchema: runtimeFileSchema })
   @ApiRuntimeFileScope()
   renameFile(
     @Param('id') id: string,
-    @Body() dto: RenameApplicationRuntimeFileDto,
+    @Body({ schema: renameRuntimeFileSchema }) dto: RenameRuntimeFile,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
-  ) {
-    return this.runtime.renameFile(id, dto.path, dto.name, scope);
+  ): Promise<RuntimeFile> {
+    return this.dataFiles.renameFile(id, dto.path, dto.name, scope);
   }
 
   @Delete(':id/runtime/data-files')
@@ -121,14 +132,14 @@ export class AndroidAppsRuntimeController {
     summary:
       'Permanently delete a file or directory from the active data volume.',
   })
-  @ApiOkResponse({ type: DeleteApplicationRuntimeFileDto })
+  @ApiOkResponse({ standardSchema: runtimeFileRemovalSchema })
   @ApiRuntimeFileScope()
   deleteFile(
     @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
+    @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
-  ) {
-    return this.runtime.deleteFile(id, query.path ?? '/data', scope);
+  ): Promise<RuntimeFileRemoval> {
+    return this.dataFiles.deleteFile(id, query.path ?? '/data', scope);
   }
 
   @Get(':id/runtime/data-files/preview')
@@ -140,9 +151,9 @@ export class AndroidAppsRuntimeController {
   })
   async previewFile(
     @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
+    @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
   ) {
-    const preview = await this.runtime.previewFile(id, query.path);
+    const preview = await this.dataFiles.previewFile(id, query.path);
     return new StreamableFile(preview.content, { type: preview.mimeType });
   }
 
@@ -150,116 +161,56 @@ export class AndroidAppsRuntimeController {
   @ApiOperation({
     summary: 'Read a file from the active application data volume.',
   })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDownloadDto })
+  @ApiOkResponse({ standardSchema: runtimeFileDownloadSchema })
   downloadRuntimeFile(
     @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.downloadRuntimeFile(id, query.path);
-  }
-
-  @Get(':id/runtime/download-files')
-  @ApiOperation({
-    summary: 'List files from the application Download directory.',
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDto, isArray: true })
-  listDownloadFiles(
-    @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.listDownloadFiles(id, query);
-  }
-
-  @Post(':id/runtime/download-files')
-  @ApiOperation({
-    summary: 'Upload a file to the application Download directory.',
-  })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileUploadDto })
-  uploadDownloadFile(
-    @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-    @Req() request: FastifyRequest,
-  ) {
-    return this.runtime.uploadDownloadFile(id, request.raw, query);
-  }
-
-  @Get(':id/runtime/download-files/:fileName')
-  @ApiOperation({
-    summary: 'Read a file from the application Download directory.',
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDownloadDto })
-  downloadFile(
-    @Param('id') id: string,
-    @Param('fileName') fileName: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.downloadFile(id, fileName, query);
-  }
-
-  @Get(':id/runtime/clipboard')
-  @ApiOperation({
-    summary: 'Read the application clipboard when supported by the runtime.',
-  })
-  @ApiOkResponse({ type: ApplicationClipboardDto })
-  getClipboard(@Param('id') id: string) {
-    return this.runtime.getClipboard(id);
-  }
-
-  @Put(':id/runtime/clipboard')
-  @ApiOperation({
-    summary: 'Write the application clipboard when supported by the runtime.',
-  })
-  @ApiOkResponse({ type: ApplicationClipboardDto })
-  setClipboard(
-    @Param('id') id: string,
-    @Body() dto: UpdateApplicationClipboardDto,
-  ) {
-    return this.runtime.setClipboard(id, dto.text);
+    @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
+  ): Promise<RuntimeFileDownload> {
+    return this.dataFiles.downloadRuntimeFile(id, query.path);
   }
 
   @Post(':id/runtime/screenshot')
   @ApiOperation({
     summary: 'Capture a PNG screenshot from the application runtime.',
   })
-  @ApiOkResponse({ type: ApplicationScreenshotDto })
-  screenshot(@Param('id') id: string) {
-    return this.runtime.screenshot(id);
+  @ApiOkResponse({ standardSchema: runtimeScreenshotSchema })
+  screenshot(@Param('id') id: string): Promise<RuntimeScreenshot> {
+    return this.diagnostics.screenshot(id);
   }
 
   @Get(':id/runtime/logs/container')
   @ApiOperation({
     summary: 'Read recent Docker container logs for an application.',
   })
-  @ApiOkResponse({ type: ApplicationLogDto })
-  containerLogs(@Param('id') id: string, @Query('tail') tail?: string) {
-    return this.runtime.containerLogs(id, tail ? Number(tail) : undefined);
+  @ApiOkResponse({ standardSchema: runtimeLogSchema })
+  containerLogs(
+    @Param('id') id: string,
+    @Query('tail') tail?: string,
+  ): Promise<RuntimeLog> {
+    return this.diagnostics.containerLogs(id, tail ? Number(tail) : undefined);
   }
 
   @Get(':id/runtime/logs/orchestrator')
   @ApiOperation({
     summary: 'Read recent orchestrator lifecycle events for an application.',
   })
-  @ApiOkResponse({ type: ApplicationLogDto })
-  orchestratorLogs(@Param('id') id: string, @Query('tail') tail?: string) {
-    return this.runtime.eventLogs(id, tail ? Number(tail) : undefined);
+  @ApiOkResponse({ standardSchema: runtimeLogSchema })
+  orchestratorLogs(
+    @Param('id') id: string,
+    @Query('tail') tail?: string,
+  ): Promise<RuntimeLog> {
+    return this.diagnostics.eventLogs(id, tail ? Number(tail) : undefined);
   }
 
   @Get(':id/runtime/logs/adb')
   @ApiOperation({
     summary: 'Read recent Android logcat output for a running application.',
   })
-  @ApiOkResponse({ type: ApplicationLogDto })
-  adbLogs(@Param('id') id: string, @Query('tail') tail?: string) {
-    return this.runtime.adbLogs(id, tail ? Number(tail) : undefined);
+  @ApiOkResponse({ standardSchema: runtimeLogSchema })
+  adbLogs(
+    @Param('id') id: string,
+    @Query('tail') tail?: string,
+  ): Promise<RuntimeLog> {
+    return this.diagnostics.adbLogs(id, tail ? Number(tail) : undefined);
   }
 }

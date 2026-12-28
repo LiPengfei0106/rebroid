@@ -3,7 +3,7 @@ import type Dockerode from 'dockerode';
 import { PassThrough, type Duplex } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { dockerOperationScope } from '../../engine/utils/docker-operation-scope';
+import { dockerOperationScope } from '@rebroid/engine-adapter';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   ContainerCommandFailedException,
@@ -11,26 +11,27 @@ import {
 } from '../../docker.types';
 import { formatContainerCommandFailureMessage } from '../../utils/docker-engine.utils';
 import type {
-  DockerContainerExecOptions,
-  DockerContainerExecPort,
-} from '../../contracts/docker-container-exec.port';
+  DeviceGuestShellOptions,
+  DeviceGuestShellPort,
+} from '../../../device-runtime/contracts/device-guest-shell.port';
 
+/** Runs commands with `docker exec`, also those of an Android guest. */
 @Injectable()
-export class DockerContainerExecService implements DockerContainerExecPort {
+export class DockerContainerExecService implements DeviceGuestShellPort {
   constructor(private readonly engine: DockerEngineService) {}
 
-  async execInContainer(
+  async run(
     containerId: string,
     command: string[],
-    options: DockerContainerExecOptions = {},
+    options: DeviceGuestShellOptions = {},
   ) {
-    await this.execInContainerWithOutput(containerId, command, options);
+    await this.runWithOutput(containerId, command, options);
   }
 
-  async execInContainerWithOutput(
+  async runWithOutput(
     containerId: string,
     command: string[],
-    options: DockerContainerExecOptions = {},
+    options: DeviceGuestShellOptions = {},
   ): Promise<ContainerCommandResult> {
     const configuredTimeoutMs = options.timeoutMs ?? options.guestTimeoutMs;
     const budgetMs = Math.min(

@@ -25,19 +25,32 @@ import {
   type AvailableStepOutputs,
 } from '../condition/automation-condition.service';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
+import {
+  machineTypeTargets,
+  machineTypePurpose,
+} from '@rebroid/core/automation/machine-types';
+import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
+import {
+  automationDefinitionFormat,
+  automationDefinitionKinds,
+  currentStepName,
+  isControlStepType,
+  upgradeAutomationDefinition,
+} from '@rebroid/core/automation/definition-upgrade';
 import { controlStepOutputs } from '@rebroid/core/automation/metadata';
+import {
+  isMachineInput,
+  machineTypeOf,
+} from '@rebroid/core/automation/workflow-inputs';
 import {
   workflowInputDeclarations,
   workflowInputReference,
 } from './workflow-inputs';
 import { normalizeActionInputs } from './automation-action-input-bindings';
-import {
-  automationDefinitionFormat,
-  currentAutomationDefinitionFormat,
-} from './stored-automation-definition';
+import { namedSteps } from './named-steps';
+import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
-  isControlStepType,
   normalizePositiveInteger,
   normalizeStepId,
 } from './automation-definition-normalizer.utils';
@@ -49,24 +62,13 @@ export class AutomationDefinitionNormalizerService {
     private readonly conditions: AutomationConditionService,
   ) {}
 
-  normalize(raw: unknown): AutomationDefinition {
-    if (!isRecord(raw)) {
+  normalize(received: unknown): AutomationDefinition {
+    const upgraded = upgradeAutomationDefinition(received);
+    if (!isRecord(received) || !isRecord(upgraded)) {
       throw new BadRequestException('Automation definition must be an object.');
     }
-    if (raw.apiVersion !== AUTOMATION_API_VERSION) {
-      const format = automationDefinitionFormat(raw.apiVersion);
-      if (format !== null && format > currentAutomationDefinitionFormat) {
-        throw new BadRequestException(
-          `This workflow uses ${String(raw.apiVersion)}, from a newer Rebroid release. Update Rebroid to import it.`,
-        );
-      }
-      throw new BadRequestException(
-        `apiVersion must be ${AUTOMATION_API_VERSION}.`,
-      );
-    }
-    if (raw.kind !== AUTOMATION_KIND) {
-      throw new BadRequestException(`kind must be ${AUTOMATION_KIND}.`);
-    }
+    assertReadableFormat(received);
+    const raw = upgraded;
 
     const metadata = this.normalizeMetadata(raw.metadata);
     const spec = isRecord(raw.spec) ? raw.spec : null;
@@ -96,18 +98,37 @@ export class AutomationDefinitionNormalizerService {
           throw new BadRequestException(
             `Step "${step.id}" references an undeclared workflow input.`,
           );
+        if (isMachineInput(input))
+          throw new BadRequestException(
+            `Step "${step.id}" uses the machine input "${key}" as a value. Use target.name or target.id instead.`,
+          );
         if (!acceptsWorkflowInput(step.uses, field, input.type))
           throw new BadRequestException(
             'Secret inputs can only be used as the text of a UI text assertion.',
           );
       }
     });
-    return {
+    const definition: AutomationDefinition = {
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
       metadata,
-      spec: { ...(inputs.length && { inputs }), steps },
+      spec: { inputs, steps },
     };
+    this.assertStepsFitType(definition);
+    return definition;
+  }
+
+  private assertStepsFitType(definition: AutomationDefinition) {
+    const type = machineTypeOf(definition);
+    const steps = unsupportedSteps(
+      definition,
+      (uses) => this.registry.needsOf(uses),
+      machineTypeTargets[type],
+    );
+    if (steps.length === 0) return;
+    throw new BadRequestException(
+      `${machineTypePurpose(type)}. These steps do not work there: ${namedSteps(steps)}.`,
+    );
   }
 
   private normalizeMetadata(value: unknown): AutomationDefinitionMetadata {
@@ -205,6 +226,13 @@ export class AutomationDefinitionNormalizerService {
 
     if (typeof rawStep.uses !== 'string' || !rawStep.uses.trim()) {
       throw new BadRequestException(`Step ${index + 1} must define uses.`);
+    }
+    const uses = rawStep.uses.trim();
+    const name = currentStepName(uses);
+    if (name !== uses) {
+      throw new BadRequestException(
+        `"${uses}" is called "${name}" in this format.`,
+      );
     }
     return this.normalizeActionStep(
       rawStep,
@@ -519,3 +547,26 @@ export class AutomationDefinitionNormalizerService {
       : (controlStepOutputs[`flow.${step.type}`] ?? []);
   }
 }
+
+/** Refuses a document whose apiVersion or kind this release does not read. */
+const assertReadableFormat = ({
+  apiVersion,
+  kind,
+}: Record<string, unknown>) => {
+  const format = automationDefinitionFormat(apiVersion);
+  if (format !== null && format > currentAutomationDefinitionFormat) {
+    throw new BadRequestException(
+      `This workflow uses ${String(apiVersion)}, from a newer Rebroid release. Update Rebroid to import it.`,
+    );
+  }
+  const expectedKind =
+    format === null ? undefined : automationDefinitionKinds[format];
+  if (expectedKind === undefined) {
+    throw new BadRequestException(
+      `apiVersion must be ${AUTOMATION_API_VERSION}.`,
+    );
+  }
+  if (kind !== expectedKind) {
+    throw new BadRequestException(`kind must be ${expectedKind}.`);
+  }
+};

@@ -1,5 +1,9 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast, toastFailure } from '@/hooks/use-toast'
+import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
+import { actionError } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useActivityEventsController } from './use-activity-events-controller'
 import type { ActivityEventsTableProps } from './activity-types'
@@ -8,8 +12,9 @@ const renderHook = ((callback: Parameters<typeof renderHookBase>[0], options?: P
   renderHookBase(callback, { wrapper: QueryClientWrapper, ...options })) as typeof renderHookBase
 
 const { push } = vi.hoisted(() => ({ push: vi.fn<(url: string, options: { scroll: boolean }) => void>() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ push, refresh: vi.fn() }) }))
 vi.mock('@/server/audit/actions', () => ({ purgeAllAuditEventsAction: vi.fn(), saveAuditRetentionAction: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), toastFailure: vi.fn() }))
 const props: ActivityEventsTableProps = {
   application: { id: 'app-1', name: 'Example' },
   result: { events: [], total: 0, page: 1, pageSize: 20, summary: { success: 0, failure: 0, lastEventAt: null } },
@@ -18,12 +23,15 @@ const props: ActivityEventsTableProps = {
   facets: { actors: [], categories: [], actions: [], resourceTypes: [] },
   auditRetentionDays: 30
 }
-beforeEach(() => push.mockClear())
+beforeEach(() => {
+  push.mockClear()
+  vi.mocked(toastFailure).mockClear()
+})
 describe('embedded application activity navigation', () => {
   it('keeps search, sorting, pagination, and reset on the app activity tab', () => {
     const { result } = renderHook(() => useActivityEventsController(props))
     act(() => result.current.setFilterValue('search', 'start'))
-    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/devices\/app-1\?.*view=activity/), {
+    expect(push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/machines\/android\/app-1\/activity\?/), {
       scroll: false
     })
     act(() => result.current.pushParams({ page: 2 }))
@@ -31,23 +39,27 @@ describe('embedded application activity navigation', () => {
     act(() => result.current.setSorting([{ id: 'action', desc: false }]))
     expect(push).toHaveBeenLastCalledWith(expect.stringContaining('sort=action%3Aasc'), { scroll: false })
     act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/devices/app-1?view=activity', { scroll: false })
+    expect(push).toHaveBeenLastCalledWith('/machines/android/app-1/activity', { scroll: false })
   })
   it('keeps external device filters on the device activity tab', () => {
     const { result } = renderHook(() =>
       useActivityEventsController({
         ...props,
-        application: { id: 'device-1', name: 'Phone', href: '/devices/external/device-1' }
+        application: {
+          id: 'device-1',
+          name: 'Phone',
+          href: pagePath('/machines/external/[id]/activity', { id: 'device-1' })
+        }
       })
     )
     act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/devices/external/device-1?view=activity', { scroll: false })
+    expect(push).toHaveBeenLastCalledWith('/machines/external/device-1/activity', { scroll: false })
   })
   it('preserves global audit navigation outside an app', () => {
     const globalProps = { ...props, application: undefined, filters: {} }
     const { result } = renderHook(() => useActivityEventsController(globalProps))
     act(() => result.current.resetFilters())
-    expect(push).toHaveBeenLastCalledWith('/security/audit-log', { scroll: false })
+    expect(push).toHaveBeenLastCalledWith('/admin/security/audit-log', { scroll: false })
   })
   it('keeps export scoped to this app', () => {
     const { result } = renderHook(() => useActivityEventsController(props))
@@ -109,7 +121,7 @@ describe('embedded application activity navigation', () => {
     expect(result.current.localFilters.search).toBe('failed')
     act(() => result.current.setFilterValue('actor', 'admin'))
     const params = new URL(push.mock.lastCall![0], 'https://example.test').searchParams
-    expect(Object.fromEntries(params)).toMatchObject({ actor: 'admin', search: 'failed', view: 'activity' })
+    expect(Object.fromEntries(params)).toMatchObject({ actor: 'admin', search: 'failed' })
     expect(params.has('outcome')).toBe(false)
     expect(params.has('resourceId')).toBe(false)
     expect(result.current.exportHref).toContain('resourceId=app-1')
@@ -142,11 +154,31 @@ describe('embedded application activity navigation', () => {
       result.current.setFilterValue('resourceId', 'other-app')
     })
     const url = new URL(push.mock.lastCall![0], 'https://example.test')
-    expect(url.pathname).toBe('/devices/app-1')
-    expect(url.searchParams.get('view')).toBe('activity')
+    expect(url.pathname).toBe('/machines/android/app-1/activity')
     expect(url.searchParams.get('actor')).toBe('admin')
     expect(url.searchParams.has('outcome')).toBe(false)
     expect(url.searchParams.has('resourceId')).toBe(false)
     expect(result.current.localFilters.resourceId).toBe('app-1')
+  })
+})
+
+describe('refused audit maintenance', () => {
+  const refusal = actionError({ message: 'Only administrators can do this.', code: 'forbidden' })
+
+  it('shows why the purge was refused', async () => {
+    vi.mocked(purgeAllAuditEventsAction).mockResolvedValue(refusal)
+    const { result } = renderHook(() => useActivityEventsController({ ...props, application: undefined }))
+    await act(() => result.current.purgeAll())
+    expect(vi.mocked(toast).mock.lastCall?.[0]).toMatchObject({
+      detail: 'Only administrators can do this.',
+      variant: 'danger'
+    })
+  })
+
+  it('shows why the retention was refused', async () => {
+    vi.mocked(saveAuditRetentionAction).mockResolvedValue(refusal)
+    const { result } = renderHook(() => useActivityEventsController({ ...props, application: undefined }))
+    await act(async () => result.current.saveRetention(30))
+    expect(vi.mocked(toastFailure).mock.lastCall?.[2]).toMatchObject({ message: 'Only administrators can do this.' })
   })
 })

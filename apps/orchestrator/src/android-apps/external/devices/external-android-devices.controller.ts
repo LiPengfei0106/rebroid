@@ -13,89 +13,49 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBody, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
-  externalDeviceVerificationProofs,
-  isExternalDeviceTrustPolicy,
-  isExternalWirelessPairing,
-  isExternalAdbTcpEndpoint,
-  isExternalAdbTcpAllowlistEntry,
-  maxExternalAdbTcpEndpoints,
-} from '@rebroid/core/android/android-device';
+  checkExternalTcpEndpointSchema,
+  connectExternalDeviceSchema,
+  externalDeviceAvailabilitySchema,
+  externalDeviceSchema,
+  externalDeviceTrustPolicySchema,
+  externalTcpCheckSchema,
+  externalTcpPolicySchema,
+  externalUsbCandidateSchema,
+  externalVerificationInstructionsSchema,
+  forgetExternalDeviceTrustsSchema,
+  forgottenExternalDeviceSchema,
+  pairWirelessExternalDeviceSchema,
+  registerExternalDeviceSchema,
+  rememberExternalDeviceSchema,
+  setExternalDeviceUnattendedConnectSchema,
+  updateExternalDeviceTrustPolicySchema,
+  updateExternalTcpPolicySchema,
+  verifyExternalDeviceSchema,
+  wirelessPairingResultSchema,
+} from '@rebroid/core/contracts/external-devices';
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
-} from '@rebroid/core/android/runtime-quota';
+} from '@rebroid/core/machines/runtime-quota';
 import { z } from 'zod';
 import {
-  ApiOpenAppQuota,
-  OpenAppQuota,
-} from '../../common/controllers/open-app-quota-header';
+  ApiOpenMachineQuota,
+  OpenMachineQuota,
+} from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import {
+  ApiCheckedBody,
   ExternalAndroidDeviceDto,
-  ExternalDeviceAvailabilityDto,
-  ExternalDeviceCandidateDto,
-  ExternalDeviceTcpCheckDto,
-  ExternalDeviceTrustPolicyDto,
-  ExternalDeviceVerificationInstructionsDto,
-  ExternalTcpEndpointDto,
-  WirelessPairingDto,
-  WirelessPairingResultDto,
-  ExternalTcpPolicyDto,
-  ForgetExternalDeviceTrustsDto,
-  ForgottenExternalDeviceDto,
-  maxForgottenExternalDeviceTrusts,
-  RegisterExternalAndroidDeviceDto,
-  RememberExternalAndroidDeviceDto,
-  VerifyExternalAndroidDeviceDto,
 } from './external-android-device.dto';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import {
   externalDeviceActor,
   type ExternalDeviceActorHeaders,
 } from './external-device-actor';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
-const base = {
-  name: z.string().trim().min(2).max(100),
-};
-const registration = z.discriminatedUnion('transport', [
-  z.strictObject({
-    ...base,
-    transport: z.literal('tcp'),
-    endpoint: z.string().max(21),
-  }),
-  z.strictObject({
-    ...base,
-    transport: z.literal('usb'),
-    candidateId: z.uuid(),
-  }),
-]);
-const verification = z.strictObject({
-  attemptId: z.uuid(),
-  proof: z.enum(externalDeviceVerificationProofs),
-  code: z
-    .string()
-    .regex(/^[0-9]{6}$/)
-    .optional(),
-});
-const remembering = z.strictObject({
-  attachmentId: z.uuid(),
-  unattendedConnect: z.boolean().optional(),
-});
-const tcpCheck = z.strictObject({ endpoint: z.string().max(21) });
-const tcpPolicy = z.strictObject({
-  revision: z
-    .number()
-    .int()
-    .min(0)
-    .max(Number.MAX_SAFE_INTEGER - 1),
-  endpoints: z
-    .array(z.string().max(21).refine(isExternalAdbTcpAllowlistEntry))
-    .max(maxExternalAdbTcpEndpoints),
-});
-const trustsToForget = z.strictObject({
-  ids: z.array(z.uuid()).min(1).max(maxForgottenExternalDeviceTrusts),
-});
+const devicesSchema = z.array(externalDeviceSchema);
 type ActorHeaders = ExternalDeviceActorHeaders;
 const actorFrom = externalDeviceActor;
 
@@ -109,18 +69,19 @@ function assertAdministrator(headers: ActorHeaders) {
 @ApiHeader({ name: 'x-rebroid-device-admin', required: false })
 @ApiHeader({ name: 'x-rebroid-device-enroll', required: false })
 @ApiHeader({ name: 'x-rebroid-device-use', required: false })
+@RequiresFeature('feature.android')
 @Controller('devices/external')
 export class ExternalAndroidDevicesController {
   constructor(private readonly devices: ExternalAndroidDevicesService) {}
 
   @Get('availability')
-  @ApiOkResponse({ type: ExternalDeviceAvailabilityDto })
+  @ApiOkResponse({ standardSchema: externalDeviceAvailabilitySchema })
   availability() {
     return this.devices.availability();
   }
 
   @Get()
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto, isArray: true })
+  @ApiOkResponse({ standardSchema: devicesSchema })
   async list(@Headers() headers: ActorHeaders) {
     return (await this.devices.list(actorFrom(headers))).map(
       ExternalAndroidDeviceDto.fromEntity,
@@ -128,27 +89,28 @@ export class ExternalAndroidDevicesController {
   }
 
   @Get('usb-candidates')
-  @ApiOkResponse({ type: ExternalDeviceCandidateDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(externalUsbCandidateSchema) })
   candidates(@Headers() headers: ActorHeaders) {
     return this.devices.candidates(actorFrom(headers));
   }
 
   @Post('wireless-pair')
   @HttpCode(200)
-  @ApiBody({ type: WirelessPairingDto })
-  @ApiOkResponse({ type: WirelessPairingResultDto })
+  @ApiCheckedBody(pairWirelessExternalDeviceSchema)
+  @ApiOkResponse({ standardSchema: wirelessPairingResultSchema })
   pairWireless(@Body() body: unknown, @Headers() headers: ActorHeaders) {
-    if (!isExternalWirelessPairing(body))
+    const input = pairWirelessExternalDeviceSchema.safeParse(body);
+    if (!input.success)
       throw new BadRequestException('Invalid wireless pairing request.');
-    return this.devices.pairWireless(body, actorFrom(headers));
+    return this.devices.pairWireless(input.data, actorFrom(headers));
   }
 
   @Post('tcp-check')
   @HttpCode(200)
-  @ApiBody({ type: ExternalTcpEndpointDto })
-  @ApiOkResponse({ type: ExternalDeviceTcpCheckDto })
+  @ApiCheckedBody(checkExternalTcpEndpointSchema)
+  @ApiOkResponse({ standardSchema: externalTcpCheckSchema })
   checkTcp(@Body() body: unknown, @Headers() headers: ActorHeaders) {
-    const input = tcpCheck.safeParse(body);
+    const input = checkExternalTcpEndpointSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid connection target.');
     return this.devices.checkTcpEndpoint(
@@ -158,18 +120,18 @@ export class ExternalAndroidDevicesController {
   }
 
   @Get('tcp-policy')
-  @ApiOkResponse({ type: ExternalTcpPolicyDto })
+  @ApiOkResponse({ standardSchema: externalTcpPolicySchema })
   readTcpPolicy(@Headers() headers: ActorHeaders) {
     assertAdministrator(headers);
     return this.devices.readTcpPolicy();
   }
 
   @Put('tcp-policy')
-  @ApiBody({ type: ExternalTcpPolicyDto })
-  @ApiOkResponse({ type: ExternalTcpPolicyDto })
+  @ApiCheckedBody(updateExternalTcpPolicySchema)
+  @ApiOkResponse({ standardSchema: externalTcpPolicySchema })
   updateTcpPolicy(@Body() body: unknown, @Headers() headers: ActorHeaders) {
     assertAdministrator(headers);
-    const input = tcpPolicy.safeParse(body);
+    const input = updateExternalTcpPolicySchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid allowed TCP endpoints.');
     return this.devices.updateTcpPolicy(
@@ -179,24 +141,25 @@ export class ExternalAndroidDevicesController {
   }
 
   @Get('trust-policy')
-  @ApiOkResponse({ type: ExternalDeviceTrustPolicyDto })
+  @ApiOkResponse({ standardSchema: externalDeviceTrustPolicySchema })
   readTrustPolicy(@Headers() headers: ActorHeaders) {
     assertAdministrator(headers);
     return this.devices.readTrustPolicy();
   }
 
   @Put('trust-policy')
-  @ApiBody({ type: ExternalDeviceTrustPolicyDto })
-  @ApiOkResponse({ type: ExternalDeviceTrustPolicyDto })
+  @ApiCheckedBody(updateExternalDeviceTrustPolicySchema)
+  @ApiOkResponse({ standardSchema: externalDeviceTrustPolicySchema })
   updateTrustPolicy(@Body() body: unknown, @Headers() headers: ActorHeaders) {
     assertAdministrator(headers);
-    if (!isExternalDeviceTrustPolicy(body))
+    const input = updateExternalDeviceTrustPolicySchema.safeParse(body);
+    if (!input.success)
       throw new BadRequestException('Invalid remembered device policy.');
-    return this.devices.updateTrustPolicy(body);
+    return this.devices.updateTrustPolicy(input.data);
   }
 
   @Get('remembered')
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto, isArray: true })
+  @ApiOkResponse({ standardSchema: devicesSchema })
   async listRemembered(@Headers() headers: ActorHeaders) {
     assertAdministrator(headers);
     return (await this.devices.listRemembered(actorFrom(headers))).map(
@@ -206,14 +169,14 @@ export class ExternalAndroidDevicesController {
 
   @Post('remembered/forget')
   @HttpCode(200)
-  @ApiBody({ type: ForgetExternalDeviceTrustsDto })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto, isArray: true })
+  @ApiCheckedBody(forgetExternalDeviceTrustsSchema)
+  @ApiOkResponse({ standardSchema: devicesSchema })
   async forgetRemembered(
     @Body() body: unknown,
     @Headers() headers: ActorHeaders,
   ) {
     assertAdministrator(headers);
-    const input = trustsToForget.safeParse(body);
+    const input = forgetExternalDeviceTrustsSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid remembered devices to forget.');
     return (
@@ -226,10 +189,10 @@ export class ExternalAndroidDevicesController {
 
   @Post()
   @HttpCode(200)
-  @ApiBody({ type: RegisterExternalAndroidDeviceDto })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiCheckedBody(registerExternalDeviceSchema)
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async register(@Body() body: unknown, @Headers() headers: ActorHeaders) {
-    const input = registration.safeParse(body);
+    const input = registerExternalDeviceSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid external device registration.');
     return ExternalAndroidDeviceDto.fromEntity(
@@ -238,7 +201,7 @@ export class ExternalAndroidDevicesController {
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async get(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
@@ -250,33 +213,18 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/connect')
   @HttpCode(200)
-  @ApiBody({
-    required: false,
-    schema: {
-      type: 'object',
-      properties: {
-        endpoint: {
-          type: 'string',
-          description: 'Updated TCP connection address when reconnecting.',
-        },
-      },
-    },
-  })
-  @ApiOpenAppQuota()
+  @ApiCheckedBody(connectExternalDeviceSchema, { required: false })
+  @ApiOpenMachineQuota()
   @ApiHeader({ name: runtimeQuotaHeaders.maxSessionSeconds, required: false })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async connect(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
     @Body() body: unknown,
-    @OpenAppQuota() maxOpenDevices?: number,
+    @OpenMachineQuota() maxOpenDevices?: number,
     @Headers(runtimeQuotaHeaders.maxSessionSeconds) maxSessionSeconds?: string,
   ) {
-    const input = z
-      .strictObject({
-        endpoint: z.string().refine(isExternalAdbTcpEndpoint).optional(),
-      })
-      .safeParse(body ?? {});
+    const input = connectExternalDeviceSchema.safeParse(body ?? {});
     if (!input.success)
       throw new BadRequestException('Invalid TCP connection address.');
     const timeout = parseRuntimeQuotaHeader(maxSessionSeconds);
@@ -295,7 +243,7 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/refresh')
   @HttpCode(200)
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async refresh(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
@@ -306,7 +254,7 @@ export class ExternalAndroidDevicesController {
   }
 
   @Get(':id/verification')
-  @ApiOkResponse({ type: ExternalDeviceVerificationInstructionsDto })
+  @ApiOkResponse({ standardSchema: externalVerificationInstructionsSchema })
   instructions(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('attemptId', ParseUUIDPipe) attemptId: string,
@@ -317,14 +265,14 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/verify')
   @HttpCode(200)
-  @ApiBody({ type: VerifyExternalAndroidDeviceDto })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiCheckedBody(verifyExternalDeviceSchema)
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async verify(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @Headers() headers: ActorHeaders,
   ) {
-    const input = verification.safeParse(body);
+    const input = verifyExternalDeviceSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid verification request.');
     return ExternalAndroidDeviceDto.fromEntity(
@@ -340,14 +288,14 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/trust')
   @HttpCode(200)
-  @ApiBody({ type: RememberExternalAndroidDeviceDto })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiCheckedBody(rememberExternalDeviceSchema)
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async remember(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @Headers() headers: ActorHeaders,
   ) {
-    const input = remembering.safeParse(body);
+    const input = rememberExternalDeviceSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid remembered device request.');
     return ExternalAndroidDeviceDto.fromEntity(
@@ -361,20 +309,14 @@ export class ExternalAndroidDevicesController {
   }
 
   @Put(':id/unattended-connect')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['enabled'],
-      properties: { enabled: { type: 'boolean' } },
-    },
-  })
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiCheckedBody(setExternalDeviceUnattendedConnectSchema)
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async setUnattendedConnect(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @Headers() headers: ActorHeaders,
   ) {
-    const input = z.strictObject({ enabled: z.boolean() }).safeParse(body);
+    const input = setExternalDeviceUnattendedConnectSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Invalid workflow connection setting.');
     return ExternalAndroidDeviceDto.fromEntity(
@@ -387,7 +329,7 @@ export class ExternalAndroidDevicesController {
   }
 
   @Delete(':id/trust')
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async forgetTrust(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
@@ -399,7 +341,7 @@ export class ExternalAndroidDevicesController {
 
   @Post(':id/disconnect')
   @HttpCode(200)
-  @ApiOkResponse({ type: ExternalAndroidDeviceDto })
+  @ApiOkResponse({ standardSchema: externalDeviceSchema })
   async disconnect(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
@@ -410,7 +352,7 @@ export class ExternalAndroidDevicesController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: ForgottenExternalDeviceDto })
+  @ApiOkResponse({ standardSchema: forgottenExternalDeviceSchema })
   forget(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,

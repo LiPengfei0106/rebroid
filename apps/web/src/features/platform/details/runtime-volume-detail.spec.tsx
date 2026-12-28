@@ -7,10 +7,10 @@ import {
 } from '@/server/orchestrator/platform/volume-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { readVolumeInspect, RuntimeVolumePageContent } from './runtime-volume-detail'
-import type { PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contracts/platform'
+import type { PlatformContainer, PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => router }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   measurePlatformVolumeSizesAction: vi.fn(),
   removePlatformVolumeAction: vi.fn()
@@ -26,7 +26,8 @@ const statusWith = (text: string) => {
 const details = (
   size: Partial<PlatformVolumeSize> = {},
   volume: Partial<PlatformVolumeDetails['volume']> = {}
-): PlatformVolumeDetails => ({
+): PlatformVolumeDetails & { hostId: string } => ({
+  hostId: 'local',
   volume: {
     name: 'rebroid-app-1-data',
     driver: 'local',
@@ -57,6 +58,25 @@ const details = (
   }
 })
 
+const container: PlatformContainer = {
+  id: 'c1',
+  shortId: 'c1',
+  names: ['immich'],
+  image: 'immich:latest',
+  imageId: 'image-id',
+  command: '',
+  createdAt: '2026-12-01T10:00:00Z',
+  state: 'running',
+  status: 'Up 2 hours',
+  labels: {},
+  managed: false,
+  orphaned: false,
+  applicationId: null,
+  component: null,
+  ports: [],
+  networks: []
+}
+
 describe('RuntimeVolumePageContent', () => {
   afterEach(() => {
     vi.mocked(measurePlatformVolumeSizesAction).mockReset()
@@ -69,10 +89,10 @@ describe('RuntimeVolumePageContent', () => {
     render(<RuntimeVolumePageContent details={details()} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'rebroid-app-1-data' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Volumes' })).toHaveAttribute('href', '/runtime/volumes')
-    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/devices/app-1')
+    expect(screen.getByRole('link', { name: 'Volumes' })).toHaveAttribute('href', '/admin/docker/volumes')
+    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/machines/android/app-1')
     expect(screen.getByText('/var/lib/docker/volumes/rebroid-app-1-data/_data')).toBeVisible()
-    expect(screen.getByText(/Not measured yet/)).toHaveTextContent('Measure Docker volume sizes')
+    expect(screen.getByText(/Measuring scans every file/)).toHaveTextContent('Measure Docker volume sizes')
     expect(screen.getByRole('button', { name: 'Measure' })).toBeEnabled()
     expect(screen.getByText('No container mounts this volume.')).toBeVisible()
     expect(measurePlatformVolumeSizesAction).not.toHaveBeenCalled()
@@ -116,10 +136,45 @@ describe('RuntimeVolumePageContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove volume' }))
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/runtime/volumes'))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/admin/docker/volumes'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1)
+    expect(removePlatformVolumeAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'local', id: 'rebroid-app-1-data' })
+  })
+
+  it('shows a volume of another host without a device or a size, and removes it only there', async () => {
+    const hostId = '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90'
+    vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'data', removed: true }))
+    render(
+      <RuntimeVolumePageContent
+        hostName='Lab'
+        details={{
+          ...details(
+            { state: 'unavailable' },
+            { name: 'data', managed: false, applicationId: null, applicationName: null, profile: null }
+          ),
+          hostId,
+          relatedContainers: [container]
+        }}
+      />
+    )
+
+    expect(screen.getByText('Sizes are measured only on the machine Rebroid runs on.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Measure/ })).toBeNull()
+    expect(screen.queryByText('Volume sizes are unavailable')).toBeNull()
+    expect(screen.queryByText('Size not measured')).toBeNull()
+    expect(screen.queryByText('Device')).toBeNull()
+    for (const link of screen.getAllByRole('link', { name: 'immich' }))
+      expect(link).toHaveAttribute('href', `/admin/docker/containers/${hostId}/c1`)
+    expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute(
+      'href',
+      `/admin/docker/volumes/${hostId}/data/inspect`
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove volume' }))
+
+    await waitFor(() => expect(removePlatformVolumeAction).toHaveBeenCalledExactlyOnceWith({ hostId, id: 'data' }))
   })
 
   it('keeps the dialog open and lets the user try again when removal fails', async () => {

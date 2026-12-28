@@ -1,3 +1,7 @@
+import type {
+  CreateAutomation,
+  UpdateAutomation,
+} from '@rebroid/core/contracts/automations';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   BadRequestException,
@@ -5,16 +9,31 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';
-import {
-  CreateAutomationDto,
-  UpdateAutomationDto,
-} from '../dto/automation.dto';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+
+/**
+ * Whether a saved text already says what is being saved. It then stays as it
+ * is, also in an older format, because webhook listeners approve its exact text.
+ */
+const saysTheSame = (saved: string, definition: AutomationDefinition) => {
+  let current: unknown;
+  try {
+    current = readStoredAutomationDefinition(saved);
+  } catch {
+    // Saving repairs a workflow that can no longer be read.
+    return false;
+  }
+  return isDeepStrictEqual(plain(current), plain(definition));
+};
+
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 /** Writes stored workflow definitions and their input secrets. Reads go through AutomationsQueryService. */
 @Injectable()
@@ -27,7 +46,7 @@ export class AutomationsService {
     private readonly triggerScheduler: AutomationTriggerSchedulerService,
   ) {}
 
-  async create(dto: CreateAutomationDto) {
+  async create(dto: CreateAutomation) {
     const definition = this.definitionFromDto(dto);
     const automation = this.automations.create({
       id: randomUUID(),
@@ -44,13 +63,14 @@ export class AutomationsService {
     return this.mapper.automation(await this.automations.save(automation));
   }
 
-  async update(ownerUserId: string, id: string, dto: UpdateAutomationDto) {
+  async update(ownerUserId: string, id: string, dto: UpdateAutomation) {
     const automation = await this.queries.getEntity(ownerUserId, id);
     if (dto.yaml !== undefined || dto.definition !== undefined) {
       const definition = this.definitionFromDto(dto);
       automation.name = definition.metadata.name;
       automation.description = definition.metadata.description ?? null;
-      automation.definitionJson = JSON.stringify(definition);
+      if (!saysTheSame(automation.definitionJson, definition))
+        automation.definitionJson = JSON.stringify(definition);
     }
 
     const revision = automation.inputRevision ?? 0;

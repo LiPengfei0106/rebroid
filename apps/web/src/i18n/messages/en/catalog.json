@@ -12,40 +12,14 @@
       "getSetting": "Read Android setting",
       "adbShell": "Run ADB shell command",
       "tapText": "Tap text",
-      "tapNormalized": "Tap relative position",
-      "swipeNormalized": "Swipe",
       "tap": "Tap by pixels",
       "swipe": "Swipe by pixels",
-      "inputText": "Type text",
-      "setClipboard": "Set Android clipboard",
-      "getClipboard": "Read Android clipboard",
-      "wait": "Wait for a duration",
       "waitForText": "Wait for text",
       "pushFile": "Write file to Android",
       "pullFile": "Read file from Android",
       "deleteFile": "Delete Android file",
       "fileExists": "Check whether file exists",
       "listFiles": "List Android files",
-      "screenshot": "Capture screenshot"
-    },
-    "flow": {
-      "stop": "End workflow successfully",
-      "fail": "Fail workflow",
-      "condition": "Condition",
-      "switch": "Switch",
-      "repeat": "Repeat",
-      "ref": "Go back"
-    },
-    "assert": {
-      "textExists": "Require text on screen",
-      "textMissing": "Require text off screen",
-      "fileExists": "Require Android file"
-    },
-    "vision": {
-      "observe": "Observe screen",
-      "locate": "Find on screen"
-    },
-    "container": {
       "network": {
         "allowCidr": "Allow IPv4 address or range",
         "removeAllowedCidr": "Remove allowed IPv4 address or range",
@@ -53,16 +27,60 @@
         "setRestrictions": "Set network restrictions",
         "resetPolicy": "Reset network policy",
         "setEgressGateway": "Set egress gateway"
-      }
+      },
+      "assertTextExists": "Require text on screen",
+      "assertTextMissing": "Require text off screen"
+    },
+    "flow": {
+      "stop": "End workflow successfully",
+      "fail": "Fail workflow",
+      "condition": "Condition",
+      "switch": "Switch",
+      "repeat": "Repeat",
+      "ref": "Go back",
+      "wait": "Wait for a duration"
+    },
+    "assert": {
+      "fileExists": "Require Android file"
+    },
+    "vision": {
+      "observe": "Observe screen",
+      "locate": "Find on screen"
     },
     "debug": {
       "log": "Write to run log"
     },
-    "artifact": {
-      "saveScreenshot": "Save screenshot in run"
-    },
     "ai": {
       "run": "Run a device agent task"
+    },
+    "machine": {
+      "start": "Start machine",
+      "waitForState": "Wait for machine state",
+      "shutdown": "Shut down machine",
+      "restart": "Restart machine",
+      "forceOff": "Force off machine",
+      "createSnapshot": "Take snapshot",
+      "revertSnapshot": "Revert to snapshot"
+    },
+    "screen": {
+      "tap": "Tap relative position",
+      "swipe": "Swipe",
+      "typeText": "Type text",
+      "capture": "Capture screenshot"
+    },
+    "mouse": {
+      "click": "Click",
+      "scroll": "Scroll"
+    },
+    "keyboard": {
+      "press": "Press keys"
+    },
+    "clipboard": {
+      "read": "Read clipboard",
+      "write": "Set clipboard"
+    },
+    "container": {
+      "exec": "Run command in container"
     }
   },
   "actionDescription": {
@@ -71,65 +89,84 @@
       "viewerCommand": "Sends a supported viewer control command.",
       "key": "Sends an Android key event.",
       "openSystemSettings": "Opens the Android system Settings main screen using typed, internally managed Android intent routes.",
-      "expandQuickSettings": "Opens the Android quick settings panel using the native status bar/viewer control. Use this for quick settings tiles instead of swipeNormalized.",
+      "expandQuickSettings": "Opens the Android quick settings panel using the native status bar/viewer control. Use this for quick settings tiles instead of screen.swipe.",
       "collapsePanels": "Closes the open Android system panel.",
       "rotateDisplay": "Sets the Android display orientation.",
       "listPackages": "Lists installed Android packages, optionally filtered by package-name text.",
       "getSetting": "Reads one Android setting by namespace and key.",
       "adbShell": "Runs an Android device shell command.",
       "tapText": "Finds visible UI text and taps its bounds center.",
-      "tapNormalized": "Taps normalized screen coordinates from 0 to 1.",
-      "swipeNormalized": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
       "tap": "Taps absolute display coordinates.",
       "swipe": "Swipes between absolute display coordinates.",
-      "inputText": "Types text through Android input.",
-      "setClipboard": "Writes Android clipboard text.",
-      "getClipboard": "Reads Android clipboard text.",
-      "wait": "Pauses the automation for a fixed duration.",
       "waitForText": "Waits for a visible, tappable Android label.",
       "pushFile": "Writes base64 content to a device file.",
       "pullFile": "Reads a device file as base64 content.",
       "deleteFile": "Deletes a device file.",
       "fileExists": "Checks whether a device file exists.",
       "listFiles": "Lists device files under a directory.",
-      "screenshot": "Captures a PNG screenshot artifact."
-    },
-    "flow": {
-      "stop": "Stops the automation successfully at this step.",
-      "fail": "Fails the automation intentionally."
-    },
-    "assert": {
-      "textExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
-      "textMissing": "Fails when a visible label matches in the current Android UI hierarchy.",
-      "fileExists": "Fails unless a device file exists."
-    },
-    "vision": {
-      "observe": "Captures the current screen and returns normalized detected elements.",
-      "locate": "Finds visible UI elements by text, label, role, or description."
-    },
-    "container": {
       "network": {
         "allowCidr": "Adds a CIDR to the selected app container network allowlist.",
         "removeAllowedCidr": "Removes a CIDR from the selected app container network allowlist.",
         "clearAllowedCidrs": "Clears all custom CIDRs from the selected app container network allowlist.",
         "setRestrictions": "Enables or disables Rebroid network restrictions for the selected app container.",
         "resetPolicy": "Restricts the app to approved destinations and clears custom allowlist CIDRs."
-      }
+      },
+      "assertTextExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
+      "assertTextMissing": "Fails when a visible label matches in the current Android UI hierarchy."
+    },
+    "flow": {
+      "stop": "Stops the automation successfully at this step.",
+      "fail": "Fails the automation intentionally.",
+      "wait": "Pauses the automation for a fixed duration."
+    },
+    "assert": {
+      "fileExists": "Fails unless a device file exists."
+    },
+    "vision": {
+      "observe": "Captures the current screen and returns normalized detected elements.",
+      "locate": "Finds visible UI elements by text, label, role, or description."
     },
     "debug": {
       "log": "Records a message in the run step results."
     },
-    "artifact": {
-      "saveScreenshot": "Captures a screenshot into the run step output."
-    },
     "ai": {
       "run": "Runs an AI harness that can call permitted automation tools to satisfy a prompt."
+    },
+    "machine": {
+      "start": "Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.",
+      "waitForState": "Waits until the machine is running, shut off, or its guest agent answers.",
+      "shutdown": "Asks the guest to shut down and does not wait until the machine is off.",
+      "restart": "Asks the guest to restart and does not wait until it is up again.",
+      "forceOff": "Turns the machine off at once, without a shutdown of the guest.",
+      "createSnapshot": "Takes a snapshot of the disks, and of the memory while the machine runs. Fails when the machine has a snapshot with this name.",
+      "revertSnapshot": "Returns the machine to a snapshot and discards its current state."
+    },
+    "screen": {
+      "tap": "Taps normalized screen coordinates from 0 to 1.",
+      "swipe": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
+      "typeText": "Types text into the field that has the focus on the screen.",
+      "capture": "Captures a PNG screenshot artifact."
+    },
+    "mouse": {
+      "click": "Clicks a mouse button at a point of the screen, given from 0 to 1.",
+      "scroll": "Turns the mouse wheel at a point of the screen, given from 0 to 1."
+    },
+    "keyboard": {
+      "press": "Presses a key or a combination, such as Enter, Ctrl+S or Ctrl+Alt+Delete."
+    },
+    "clipboard": {
+      "read": "Reads the text on the clipboard.",
+      "write": "Writes text to the clipboard."
+    },
+    "container": {
+      "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run."
     }
   },
   "actionGroup": {
     "flowControl": "Flow control",
     "deviceApps": "Device & apps",
     "touchGestures": "Touch & gestures",
+    "mouseKeyboard": "Mouse & keyboard",
     "textClipboard": "Text & clipboard",
     "timing": "Timing",
     "checks": "Checks",
@@ -137,7 +174,10 @@
     "files": "Files",
     "network": "Network",
     "ai": "AI",
-    "debugging": "Debugging"
+    "debugging": "Debugging",
+    "power": "Power",
+    "container": "Container",
+    "snapshots": "Snapshots"
   },
   "operator": {
     "equals": "equals",
@@ -159,5 +199,72 @@
     "lengthGreaterThan": "length is greater than",
     "lengthLessThan": "length is less than"
   },
-  "unknownStep": "Workflow step"
+  "unknownStep": "Workflow step",
+  "containerActionDescription": {
+    "machine": {
+      "start": "Starts the container. Succeeds at once when it already runs.",
+      "waitForState": "Waits until the container is running, shut off, or passes its health check.",
+      "shutdown": "Stops the container. The engine ends it by force when its stop time runs out.",
+      "restart": "Restarts the container, or starts it when it is off.",
+      "forceOff": "Ends the container at once."
+    }
+  },
+  "virtualMachineActionDescription": {
+    "screen": {
+      "tap": "Clicks the left mouse button at a point of the screen, given from 0 to 1.",
+      "swipe": "Drags with the left mouse button from a start point to an end point of the screen, given from 0 to 1."
+    }
+  },
+  "maintenanceAction": {
+    "clean_orphaned_apk_files": "Clean orphaned APK files",
+    "clean_runtime_logs": "Clean runtime logs",
+    "clean_interrupted_image_builds": "Clean interrupted image builds",
+    "clean_image_build_history": "Image build history retention",
+    "clean_workflow_history": "Clean workflow history",
+    "prune_images": "Prune images",
+    "prune_containers": "Prune containers",
+    "prune_networks": "Prune networks",
+    "prune_volumes": "Prune volumes",
+    "prune_all": "Full cleanup",
+    "measure_volume_sizes": "Measure Docker volume sizes",
+    "clean_orphaned_vm_metadata": "Clean orphaned virtual machine records",
+    "start_virtual_machine": "Start virtual machine",
+    "shut_down_virtual_machine": "Shut down virtual machine",
+    "clean_workspace_images": "Clean old container images",
+    "download_workspace_images": "Download container images"
+  },
+  "maintenanceActionDescription": {
+    "clean_orphaned_apk_files": "Remove incomplete transfers and APK files without upload records.",
+    "clean_runtime_logs": "Remove old orchestrator runtime log files.",
+    "clean_interrupted_image_builds": "Remove GApps build staging files older than 24 hours when the build is no longer active.",
+    "clean_image_build_history": "Remove old completed image builds and their logs while keeping the latest completed build for each target image.",
+    "clean_workflow_history": "Remove finished workflow runs and their step results and events after the retention period.",
+    "prune_images": "Remove dangling Docker images that no container uses. Images that Rebroid built or its containers start from are kept.",
+    "prune_containers": "Remove stopped Docker containers outside Rebroid.",
+    "prune_networks": "Remove unused Docker networks outside Rebroid.",
+    "prune_volumes": "Remove unused unnamed Docker volumes outside Rebroid.",
+    "prune_all": "Remove stopped containers, unused networks, dangling images and unused unnamed volumes outside Rebroid.",
+    "measure_volume_sizes": "Measure how much space every Docker volume uses, one batch at a time. Reads every file, so schedule it when the host is quiet.",
+    "clean_orphaned_vm_metadata": "Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.",
+    "start_virtual_machine": "Start a chosen virtual machine. The run fails when the machine is missing, its host is not connected or the owner has reached the open-machine limit.",
+    "shut_down_virtual_machine": "Ask a chosen virtual machine to shut down. The run fails when the machine is missing or its host is not connected.",
+    "clean_workspace_images": "Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and of your own are kept.",
+    "download_workspace_images": "Download the images of the offered workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of the disk. An image that is already here is not updated."
+  },
+  "maintenanceTask": {
+    "clean-orphaned-apk-files": "Clean orphaned APK files",
+    "clean-interrupted-image-builds": "Clean interrupted image builds",
+    "clean-workflow-history": "Workflow history retention",
+    "clean-image-build-history": "Image build history retention",
+    "clean-runtime-logs": "Clean runtime logs",
+    "prune-docker-images": "Prune Docker images",
+    "prune-stopped-containers": "Prune stopped containers",
+    "prune-unused-networks": "Prune unused networks",
+    "prune-unused-volumes": "Prune unused volumes",
+    "full-docker-cleanup": "Full Docker cleanup",
+    "measure-docker-volume-sizes": "Measure Docker volume sizes",
+    "clean-orphaned-vm-metadata": "Virtual machine record cleanup",
+    "clean-old-workspace-images": "Clean old container images",
+    "download-workspace-images": "Download container images"
+  }
 }

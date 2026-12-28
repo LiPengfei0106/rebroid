@@ -2,7 +2,7 @@
 set -eu
 
 # The names the certificate covers, as web normalized them, are the only Host
-# values served. rebroid-web is the health check's name.
+# values the console is served under. rebroid-web is the health check's name.
 raw_hosts="${REBROID_TLS_HOSTS:-}"
 if [ -s /app/web-data/certificates/hosts.txt ]; then
   raw_hosts="$(cat /app/web-data/certificates/hosts.txt)"
@@ -46,6 +46,18 @@ if ! resolvers="$(awk '
 fi
 resolvers="${resolvers% }"
 
+# compose.yaml names a reserved .internal alias, which upstream DNS cannot answer
+# while the sidecar is removed. Older Compose files know only the service name.
+display_host="${DISPLAY_SIDECAR_EDGE_HOST:-display-sidecar}"
+case "$display_host" in
+  *[!A-Za-z0-9.-]*)
+    echo "DISPLAY_SIDECAR_EDGE_HOST contains an invalid host." >&2
+    exit 1
+    ;;
+esac
+
+stream_client_files="$(sed 's/#.*//;s/[[:space:]]*$//;/^$/d;s/\./\\./g' /opt/rebroid-stream-client/client-files.txt | tr '\n' '|')"
+
 # The access log follows REBROID_LOG_LEVEL when nginx starts: every request at debug, otherwise
 # only server errors. nginx cannot change it without a restart, unlike the other services.
 case "$(printf '%s' "${REBROID_LOG_LEVEL:-}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
@@ -57,7 +69,9 @@ export REBROID_NGINX_SERVER_NAMES="$server_names"
 export REBROID_NGINX_ACCESS_LOG_ALL="$access_log_all"
 export REBROID_NGINX_TRUSTED_PROXIES="$trusted_proxies"
 export REBROID_NGINX_RESOLVERS="${resolvers:-127.0.0.11}"
-envsubst '${REBROID_NGINX_SERVER_NAMES} ${REBROID_NGINX_TRUSTED_PROXIES} ${REBROID_NGINX_RESOLVERS} ${REBROID_NGINX_ACCESS_LOG_ALL}' \
+export REBROID_NGINX_DISPLAY_HOST="$display_host"
+export REBROID_NGINX_STREAM_CLIENT_FILES="${stream_client_files%|}"
+envsubst '${REBROID_NGINX_SERVER_NAMES} ${REBROID_NGINX_TRUSTED_PROXIES} ${REBROID_NGINX_RESOLVERS} ${REBROID_NGINX_DISPLAY_HOST} ${REBROID_NGINX_ACCESS_LOG_ALL} ${REBROID_NGINX_STREAM_CLIENT_FILES}' \
   < /opt/rebroid-edge/nginx.conf.template \
   > /tmp/rebroid-nginx.conf
 

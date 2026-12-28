@@ -1,0 +1,117 @@
+{
+  "protocol": {
+    "rdp": "RDP",
+    "vnc": "VNC",
+    "ssh": "SSH",
+    "unknown": "Nieznany protokół"
+  },
+  "opened": "Otwarto {when}",
+  "neverOpened": "Jeszcze nie otwarto",
+  "connect": "Połącz",
+  "fields": {
+    "protocol": "Protokół",
+    "protocolDetail": {
+      "rdp": "Komputer z systemem Windows lub inny serwer RDP.",
+      "vnc": "Ekran udostępniany przez serwer VNC.",
+      "ssh": "Terminal na serwerze lub innym komputerze."
+    },
+    "address": "Adres",
+    "addressDescription": "Nazwa hosta lub adres IP, z którym może się połączyć serwer Rebroid.",
+    "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
+    "port": "Port",
+    "portInvalid": "Wpisz port od 1 do 65535.",
+    "name": "Nazwa",
+    "nameInvalid": "Wpisz nazwę, która ma od {min, number} do {max, number} znaków."
+  },
+  "new": {
+    "description": "Połącz się z komputerem lub serwerem, który przyjmuje już połączenia RDP, VNC lub SSH, i używaj go w przeglądarce.",
+    "title": "Komputer",
+    "submit": "Dodaj pulpit zdalny",
+    "pending": "Dodawanie…",
+    "failed": "Nie dodano pulpitu zdalnego",
+    "added": "Dodano: {name}",
+    "machines": {
+      "title": "Czy to jedna z Twoich maszyn wirtualnych?",
+      "description": "Nie dodawaj jej tutaj. Otwórz jej połączenia i tam dodaj RDP, VNC lub SSH, obok konsoli, którą już ma.",
+      "name": "Nazwa",
+      "host": "Host",
+      "connections": "Połączenia",
+      "open": "Otwórz",
+      "openNamed": "Otwórz połączenia maszyny {name}"
+    }
+  },
+  "edit": {
+    "action": "Edytuj",
+    "title": "Edytuj: {name}",
+    "description": "Zmienia się tylko połączenie w Rebroid. Na komputerze nic się nie zmienia.",
+    "submit": "Zapisz",
+    "pending": "Zapisywanie…",
+    "failed": "Nie zapisano zmian",
+    "saved": "Zapisano: {name}",
+    "forgets": "Zmiana protokołu, adresu lub portu zamyka otwarte połączenia i usuwa zapamiętany certyfikat lub klucz hosta."
+  },
+  "delete": {
+    "action": "Usuń",
+    "title": "Usunąć {name}?",
+    "description": "Połączenie zostanie usunięte z Rebroid, a jego otwarte sesje zamknięte. Na komputerze nic się nie zmienia.",
+    "confirm": "Usuń",
+    "pending": "Usuwanie…",
+    "failed": "Nie usunięto pulpitu zdalnego",
+    "deleted": "Usunięto: {name}"
+  },
+  "bulk": {
+    "consequence": "Połączenia zostaną usunięte z Rebroid, a ich otwarte sesje zamknięte. Na komputerach nic się nie zmienia.",
+    "done": "Usunięto pulpity zdalne",
+    "failed": "Nie udało się usunąć niektórych pulpitów zdalnych"
+  },
+  "relayMissing": {
+    "title": "Nie można otwierać pulpitów zdalnych",
+    "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, edytować i usuwać."
+  },
+  "page": {
+    "screen": "Ekran: {name}",
+    "refresh": "Odśwież pulpit zdalny",
+    "backToMachines": "Wróć do maszyn",
+    "loadFailed": {
+      "title": "Nie udało się wczytać pulpitu zdalnego",
+      "description": "Orkiestrator nie zwrócił jego szczegółów."
+    },
+    "stage": {
+      "relayMissing": {
+        "title": "Nie można otworzyć tego pulpitu zdalnego",
+        "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni."
+      },
+      "noAccess": {
+        "title": "Nie możesz otworzyć tego pulpitu zdalnego",
+        "description": "Twoje konto nie ma uprawnienia Otwieranie pulpitów zdalnych."
+      },
+      "unknownProtocol": {
+        "title": "Nie można otworzyć tego pulpitu zdalnego",
+        "description": "Ta wersja Rebroid nie obsługuje jego protokołu."
+      }
+    },
+    "details": {
+      "title": "Szczegóły",
+      "protocol": "Protokół",
+      "address": "Adres",
+      "lastOpened": "Ostatnio otwarto",
+      "owner": "Właściciel",
+      "ownerUnknown": "Nieznany",
+      "added": "Dodano",
+      "certificate": "Certyfikat (SHA-256)",
+      "hostKey": "Klucz hosta (SHA-256)",
+      "notRemembered": "Zapisywany przy pierwszym połączeniu"
+    },
+    "views": {
+      "overview": "Przegląd",
+      "files": "Pliki"
+    },
+    "layout": {
+      "sections": "Sekcje pulpitu zdalnego",
+      "screen": "Ekran",
+      "openScreen": "Otwórz ekran",
+      "backTo": "Wróć do: {view}",
+      "remoteDesktop": "Pulpit zdalny"
+    }
+  }
+}

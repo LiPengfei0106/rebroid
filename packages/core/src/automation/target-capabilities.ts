@@ -1,0 +1,218 @@
+import type { PermissionId } from "../access/permissions";
+import { visitAutomationSteps, type AutomationDefinition } from "./definition";
+
+export type WorkflowTargetKind = "device" | "virtual-machine" | "container";
+
+/** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
+export const containerEngineHostId = "container-engine";
+
+/** Connected devices are of the `device` kind and offer less than managed ones. */
+export type WorkflowTargetOffer = WorkflowTargetKind | "external-device";
+
+/** `ai`: the device agent and the vision models know this kind of machine. */
+export const targetCapabilities = [
+  "state",
+  "start",
+  "stop",
+  "restart",
+  "snapshots",
+  "screen",
+  "pointer",
+  "text",
+  "desktop-input",
+  "clipboard",
+  "ai",
+  "exec",
+  "shell",
+  "files",
+  "network",
+  "android",
+  "android-ui",
+  "android-system",
+] as const;
+
+export type TargetCapability = (typeof targetCapabilities)[number];
+
+/** Input on the console of a virtual machine. Nobody controls a console they may not open. */
+const consoleInput: readonly PermissionId[] = [
+  "virtual-machines:open-console",
+  "virtual-machines:control-console",
+];
+
+/**
+ * What a workflow step can use on each kind of target, and the permissions
+ * that takes besides the ones the command itself requires.
+ */
+const offeredCapabilities: Readonly<
+  Record<
+    WorkflowTargetOffer,
+    Readonly<Partial<Record<TargetCapability, readonly PermissionId[]>>>
+  >
+> = {
+  // The commands for a managed device list every permission they need.
+  device: {
+    screen: [],
+    pointer: [],
+    text: [],
+    clipboard: [],
+    ai: [],
+    shell: [],
+    files: [],
+    network: [],
+    android: [],
+    "android-ui": [],
+    "android-system": [],
+  },
+  "external-device": {
+    screen: ["applications:capture-screenshot"],
+    pointer: ["applications:control-viewer"],
+    text: ["applications:control-viewer"],
+    clipboard: ["applications:sync-clipboard"],
+    ai: [],
+    android: ["applications:control-viewer"],
+  },
+  "virtual-machine": {
+    state: ["virtual-machines:view"],
+    start: ["virtual-machines:start"],
+    stop: ["virtual-machines:stop"],
+    restart: ["virtual-machines:restart"],
+    snapshots: ["virtual-machines:manage-snapshots"],
+    screen: ["virtual-machines:open-console"],
+    pointer: consoleInput,
+    text: consoleInput,
+    "desktop-input": consoleInput,
+    clipboard: [
+      "virtual-machines:open-console",
+      "virtual-machines:sync-console-clipboard",
+    ],
+  },
+  // `administratorOnlyTargets` guards containers: no permission stands for them.
+  container: { state: [], start: [], stop: [], restart: [], exec: [] },
+};
+
+/** Whether a command with these needs works there. */
+export const offersAll = (
+  on: WorkflowTargetOffer,
+  needs: readonly TargetCapability[],
+) => needs.every((need) => offeredCapabilities[on][need] !== undefined);
+
+/** The permissions that these needs take there, besides the command's own. */
+export const permissionsFor = (
+  on: WorkflowTargetOffer,
+  needs: readonly TargetCapability[],
+): PermissionId[] => [
+  ...new Set(needs.flatMap((need) => offeredCapabilities[on][need] ?? [])),
+];
+
+/**
+ * The states a workflow can wait for on each kind. `guest-agent`: the agent
+ * inside the guest answers. `healthy`: the health check of a container passes.
+ */
+export const awaitedStates = {
+  device: [],
+  "virtual-machine": ["running", "shut-off", "guest-agent"],
+  container: ["running", "shut-off", "healthy"],
+} as const satisfies Record<WorkflowTargetKind, readonly string[]>;
+
+export type AwaitedMachineState =
+  (typeof awaitedStates)[WorkflowTargetKind][number];
+
+/** The states of all kinds together, each once. */
+export const awaitedMachineStates = [
+  ...new Set<AwaitedMachineState>(Object.values(awaitedStates).flat()),
+];
+
+/** Whether machines of a kind can be in this state. */
+export const isAwaitedState = <Kind extends WorkflowTargetKind>(
+  kind: Kind,
+  state: unknown,
+): state is (typeof awaitedStates)[Kind][number] =>
+  awaitedStates[kind].some((awaited) => awaited === state);
+
+/**
+ * Kinds only an administrator may use. Being an administrator is not a
+ * permission, so no group can grant it.
+ */
+export const administratorOnlyTargets: readonly WorkflowTargetKind[] = [
+  "container",
+];
+
+export interface UnsupportedStep {
+  id: string;
+  uses: string;
+  /** Set when the step works, but waits for this state, which the kind does not have. */
+  state?: string;
+}
+
+/** Whether a step waits for a state that machines of the kind never reach. */
+export const waitsInVain = (
+  kind: WorkflowTargetKind,
+  { uses, with: input }: { uses: string; with: Record<string, unknown> },
+) =>
+  uses === "machine.waitForState" &&
+  // A value from another step is only known when the step runs.
+  typeof input.state === "string" &&
+  !isAwaitedState(kind, input.state);
+
+type NeedsOf = (uses: string) => readonly TargetCapability[];
+
+/** The steps of a workflow that a kind of target cannot run. */
+export const unsupportedSteps = (
+  definition: AutomationDefinition,
+  needsOf: NeedsOf,
+  kind: WorkflowTargetKind,
+): UnsupportedStep[] => {
+  const unsupported: UnsupportedStep[] = [];
+  visitAutomationSteps(definition.spec.steps, (step) => {
+    if (!("uses" in step)) return;
+    const { id, uses } = step;
+    if (!offersAll(kind, needsOf(uses))) unsupported.push({ id, uses });
+    else if (waitsInVain(kind, step))
+      unsupported.push({ id, uses, state: String(step.with.state) });
+  });
+  return unsupported;
+};
+
+/** Why a connected device does not take a step, by what it needs and by its values. */
+const externalStepIssue = (
+  { uses, with: input }: { uses: string; with: Record<string, unknown> },
+  needsOf: NeedsOf,
+) => {
+  const isSupported = (command: unknown) =>
+    typeof command === "string" &&
+    offersAll("external-device", needsOf(command));
+  if (!isSupported(uses))
+    return `uses "${uses}", which this external device does not support.`;
+  if (uses === "android.launchPackage" && typeof input.packageName !== "string")
+    return "needs an explicit Android package name for an external device.";
+  if (uses === "android.viewerCommand" && input.command === "rotate")
+    return "requests display rotation, which external devices do not support.";
+  if (uses !== "ai.run") return undefined;
+  if (input.rawShellPolicy === "allowlisted")
+    return "requests ADB shell access, which external devices do not support.";
+  if (
+    Array.isArray(input.capabilities) &&
+    !input.capabilities.every(isSupported)
+  )
+    return "requests an AI capability unavailable on external devices.";
+};
+
+/** Why a workflow cannot run on a connected device, by its first such step. */
+export const externalDefinitionIssue = (
+  definition: AutomationDefinition,
+  needsOf: NeedsOf,
+): string | undefined => {
+  let issue: string | undefined;
+  visitAutomationSteps(definition.spec.steps, (step) => {
+    if (issue || !("uses" in step)) return;
+    const reason = externalStepIssue(step, needsOf);
+    if (reason) issue = `Step "${step.id}" ${reason}`;
+  });
+  return issue;
+};
+
+export const workflowTargetKinds = [
+  "device",
+  "virtual-machine",
+  "container",
+] as const satisfies readonly WorkflowTargetKind[];

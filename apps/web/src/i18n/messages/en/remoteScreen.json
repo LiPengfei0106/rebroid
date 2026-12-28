@@ -1,0 +1,159 @@
+{
+  "label": "Remote desktop {name}",
+  "connect": "Connect",
+  "unencrypted": "Not encrypted",
+  "state": {
+    "connecting": "Connecting to {name}",
+    "reconnecting": "Reconnecting to {name}",
+    "failed": "{name} could not be opened.",
+    "disconnected": "{name} is not connected."
+  },
+  "pinned": {
+    "title": "The remote desktop is in the mini-player",
+    "action": "Show here"
+  },
+  "closed": {
+    "machine_stopped": "The virtual machine stopped.",
+    "idle": "The connection was closed because it was not used.",
+    "expired": "The connection was closed at its time limit.",
+    "closed": "The connection was closed.",
+    "revoked": "You no longer have access to this remote desktop.",
+    "denied": "Rebroid refused this connection.",
+    "upstream_failed": "The computer could not be reached.",
+    "console_auth_unsupported": "This VNC server uses a sign-in method that Rebroid does not support.",
+    "protocol_error": "The connection was closed after a protocol error.",
+    "limit": "Too many remote desktops are open.",
+    "slow_client": "The connection was closed because the browser could not keep up.",
+    "unverified": "Rebroid could not check your access to this remote desktop.",
+    "workflow": "The connection was closed because a workflow is using the virtual machine.",
+    "identity_changed": "The certificate or host key of the computer has changed.",
+    "remote_target_not_allowed": "Rebroid cannot connect to this address.",
+    "remote_target_unreachable": "The computer did not answer.",
+    "sign_in_refused": "The computer rejected the sign-in.",
+    "sign_in_not_allowed": "This account is not allowed to use Remote Desktop on the computer.",
+    "guest_ended": "The session on the computer ended.",
+    "lost": "The connection was lost."
+  },
+  "signIn": {
+    "waiting": "Sign in to use {name}.",
+    "open": "Sign in",
+    "title": "Sign in to {name}",
+    "another": "Use another sign-in",
+    "savedHint": "Used for this connection from now on.",
+    "forget": "Forget sign-in",
+    "notChosen": "The sign-in was not chosen",
+    "notForgotten": "The sign-in was not forgotten",
+    "rdpDescription": "Use an account on the computer. Rebroid does not save what you enter here.",
+    "vncDescription": "The connection between Rebroid and the computer is not encrypted. Rebroid does not save the password you enter here.",
+    "sshDescription": "Use an account on the computer. Rebroid does not save what you enter here.",
+    "command": "Start command",
+    "commandChanged": "The start command of this connection has changed. It runs as the user you sign in with.",
+    "commandRemoved": "The start command of this connection was removed. It opens the user's shell now.",
+    "username": "User name",
+    "password": "Password",
+    "domain": "Domain",
+    "domainHint": "Leave empty for a local account.",
+    "vncPasswordHint": "VNC only uses the first 8 characters.",
+    "method": "Sign in with",
+    "methods": {
+      "password": "Password",
+      "key": "Private key"
+    },
+    "key": "Private key",
+    "keyHint": "Used for this connection only.",
+    "keyNone": "No file chosen",
+    "keyKept": "The key you chose before",
+    "keyMissing": "Choose a file.",
+    "keyTooLarge": "The file is too large for a private key.",
+    "keyInvalid": "This file does not contain a private key.",
+    "keyUnusable": "This key is damaged or of a type that Rebroid does not support.",
+    "passphrase": "Passphrase",
+    "passphraseHint": "Leave empty if the key has none.",
+    "passphraseWrong": "Enter the correct passphrase for this key.",
+    "connect": "Connect"
+  },
+  "saveSignIn": {
+    "account": "Use an account on the computer.",
+    "vnc": "The connection between Rebroid and the computer is not encrypted.",
+    "save": "Save this sign-in",
+    "saveHint": "Stored encrypted for your account only, and used for this connection from now on.",
+    "update": "Update the saved sign-in",
+    "updateHint": "Replaces it in every connection of yours that uses it.",
+    "saved": "Sign-in saved",
+    "failed": "The sign-in was not saved",
+    "unchecked": "The computer did not confirm what you entered. You can save it when you edit the connection."
+  },
+  "prompts": {
+    "waiting": "{name} needs more information to sign you in.",
+    "open": "Answer",
+    "title": "Continue signing in",
+    "description": "The SSH server asks for this. Rebroid does not save your answers.",
+    "answer": "Answer"
+  },
+  "identity": {
+    "open": "Compare fingerprints",
+    "retry": "Try again",
+    "readFailed": "The fingerprints could not be read",
+    "pinned": "Remembered (SHA-256)",
+    "offered": "Presented now (SHA-256)",
+    "trust": "Trust and connect",
+    "certificate": {
+      "title": "The certificate has changed",
+      "description": "This happens when the computer is reinstalled or renews its certificate. It also happens when another computer answers at this address."
+    },
+    "hostKey": {
+      "title": "The host key has changed",
+      "description": "This happens when the computer is reinstalled. It also happens when another computer answers at this address."
+    }
+  },
+  "resize": {
+    "label": "Resize desktop",
+    "description": "Changes the resolution of the computer to fit the screen area."
+  },
+  "clipboard": {
+    "sendNow": "Send clipboard to the computer",
+    "sendLabel": "Text to send to the computer",
+    "send": "Send",
+    "receivedLabel": "Last text received from the computer"
+  },
+  "terminal": {
+    "copySelection": "Copy selection",
+    "copyVisible": "Copy visible text",
+    "copied": "Copied",
+    "copyFailed": "The text could not be copied",
+    "selectFirst": "Select some text first",
+    "paste": "Paste",
+    "pasteFailed": "The clipboard could not be read",
+    "tooLong": "The text is too long to send",
+    "smallerText": "Smaller text",
+    "largerText": "Larger text",
+    "keyBar": "Terminal keys",
+    "keys": {
+      "escape": "Esc",
+      "tab": "Tab",
+      "ctrl": "Ctrl",
+      "left": "Arrow left",
+      "up": "Arrow up",
+      "down": "Arrow down",
+      "right": "Arrow right"
+    }
+  },
+  "files": {
+    "title": "Files",
+    "copied": "Copied on the computer",
+    "empty": "Files copied on the computer appear here.",
+    "choose": "Send files",
+    "download": "Download {name}",
+    "paste": "Paste on the computer to finish sending {count, plural, one {# file} other {# files}}",
+    "pasted": "{count, plural, one {# file was} other {# files were}} sent",
+    "notPasted": "{count, plural, one {# file was} other {# files were}} not sent",
+    "notPastedReason": "The files were not pasted on the computer within a minute, or the paste was interrupted.",
+    "notDownloaded": "{name} was not downloaded",
+    "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB.",
+    "description": "Copy files there to download them here. Files you send wait on its clipboard until you paste them."
+  },
+  "sessionFiles": {
+    "start": "Sign in to see the files",
+    "startDescription": "Rebroid opens them over the SSH connection {name}."
+  }
+}

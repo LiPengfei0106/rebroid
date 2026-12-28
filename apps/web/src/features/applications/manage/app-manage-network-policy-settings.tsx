@@ -7,10 +7,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
-import {
-  useEgressGatewayOptions,
-  useEgressRouteApi
-} from '@/features/applications/components/egress-route/egress-route-api'
+import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
 import {
   EgressRouteDownNotice,
   EgressRouteSection
@@ -21,6 +18,7 @@ import {
 } from '@/features/applications/components/outbound-destinations'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
+import { useEgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -37,8 +35,7 @@ import {
   type OutboundAccessMode
 } from '@/shared/model/network/outbound-policy'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplication, UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
@@ -319,7 +316,7 @@ export const AppManageNetworkPolicySettings = ({
           />
         ) : null}
       </NetworkPolicyLayout>
-      <UnsavedChangesBar
+      <UnsavedChanges
         changeCount={Number(mode !== savedMode) + Number(destinationsChanged) + Number(routeChanged)}
         note={app.status === 'running' ? t('appliesRunning') : undefined}
         saving={pending === 'save'}
@@ -330,10 +327,6 @@ export const AppManageNetworkPolicySettings = ({
           resetDraft()
           setFailure(undefined)
         }}
-      />
-      <UnsavedChangesGuard
-        dirty={dirty}
-        onDiscard={resetDraft}
       />
     </form>
   )

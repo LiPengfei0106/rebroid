@@ -1,3 +1,7 @@
+import type {
+  AutomationRunEvent as AutomationRunEventAnswer,
+  AutomationRunEventType,
+} from '@rebroid/core/contracts/automation-runs';
 import { isRecord } from '../../common/object-record';
 import {
   assertNewApiRun,
@@ -14,11 +18,7 @@ import {
   type EntityManager,
 } from 'typeorm';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
-import type {
-  AutomationRunEventInput,
-  AutomationRunEventRecord,
-  AutomationRunEventType,
-} from '../events/automation-run-events.types';
+import type { AutomationRunEventInput } from '../events/automation-run-events.types';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -29,9 +29,9 @@ import {
 } from './automation-write-queue';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
-  EXTERNAL_ATTACHMENT_RESERVATION,
-  type ExternalAttachmentReservationPort,
-} from '../../android-apps/contracts/external-attachment-reservation.port';
+  WORKFLOW_TARGETS,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationStepResult } from '../runner/automation-runner.types';
 
 const eventPageSize = 1_000;
@@ -64,7 +64,7 @@ function isActiveTargetConflict(error: unknown) {
   return (
     driverError.code === 'SQLITE_CONSTRAINT_UNIQUE' &&
     (driverError.message ===
-      'UNIQUE constraint failed: automation_runs.targetDeviceId' ||
+      'UNIQUE constraint failed: automation_runs.targetHostId, automation_runs.targetDeviceId' ||
       driverError.message ===
         "UNIQUE constraint failed: index 'automation_runs_active_target_unique'")
   );
@@ -72,7 +72,7 @@ function isActiveTargetConflict(error: unknown) {
 
 type RunTransition =
   | {
-      status: AutomationRunStatus.Running;
+      status: 'running';
       shortcutRuntimeKey?: string;
       /** The attachment a run connected after it was queued while the device was offline. */
       targetAttachmentId?: string;
@@ -82,10 +82,7 @@ type RunTransition =
       error: null;
     }
   | {
-      status:
-        | AutomationRunStatus.Success
-        | AutomationRunStatus.Failed
-        | AutomationRunStatus.Canceled;
+      status: 'success' | 'failed' | 'canceled';
       completedAt: Date;
       error: string | null;
     };
@@ -102,6 +99,7 @@ type QueuedRun = Pick<
   | 'automationTriggerId'
   | 'ownerUserId'
   | 'targetDeviceId'
+  | 'targetHostId'
   | 'targetKind'
   | 'targetAttachmentId'
   | 'targetProfileMode'
@@ -121,9 +119,27 @@ function transitionSources(status: RunTransition['status']) {
   }
 }
 
+/** Which virtual machine or container it is, so that a reader of the events can link it. */
+const targetData = ({
+  targetKind,
+  targetDeviceId,
+  targetHostId,
+  targetAttachmentId,
+}: AutomationRun) => {
+  if (targetKind === 'virtual-machine')
+    return { targetKind, targetHostId, targetDeviceId };
+  if (targetKind === 'container')
+    return {
+      targetKind,
+      targetDeviceId,
+      targetContainerId: targetAttachmentId,
+    };
+  return {};
+};
+
 function transitionEvent(
   patch: RunTransition,
-  automationId: string,
+  run: AutomationRun,
   data?: Record<string, unknown>,
 ): Omit<AutomationRunEventInput, 'runId' | 'ownerUserId'> {
   switch (patch.status) {
@@ -131,7 +147,7 @@ function transitionEvent(
       return {
         type: 'run.started',
         message: 'Automation started.',
-        data: { automationId },
+        data: { automationId: run.automationId, ...targetData(run) },
       };
     case AutomationRunStatus.Canceled:
       return { type: 'run.canceled', message: 'Automation canceled.' };
@@ -154,8 +170,8 @@ export class AutomationRunEventsRepository {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly metrics: MetricsService,
-    @Inject(EXTERNAL_ATTACHMENT_RESERVATION)
-    private readonly attachments: ExternalAttachmentReservationPort,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
     @Inject(AUTOMATION_WRITE_QUEUE)
     private readonly queue: AutomationWriteQueue,
   ) {}
@@ -186,11 +202,9 @@ export class AutomationRunEventsRepository {
   ) {
     if (input.targetKind === 'external') {
       // Read the attachment under the same transaction as the device reservation.
-      const attachmentId = await this.attachments.readOwnedAttachmentId(
-        manager,
-        input.targetDeviceId,
-        input.ownerUserId,
-      );
+      const attachmentId = await this.targets
+        .providerOf('device')
+        .readAttachment?.(manager, input.targetDeviceId, input.ownerUserId);
       if (
         input.targetAttachmentId &&
         attachmentId !== input.targetAttachmentId
@@ -239,7 +253,11 @@ export class AutomationRunEventsRepository {
       ...identity,
       type: 'run.queued',
       message: 'Automation queued.',
-      data: { automationId: run.automationId, trigger: run.trigger },
+      data: {
+        automationId: run.automationId,
+        trigger: run.trigger,
+        ...targetData(run),
+      },
     });
     const events = [toRecord(queued)];
     if (userMessage) {
@@ -312,7 +330,7 @@ export class AutomationRunEventsRepository {
       if (!updated.affected) return null;
       const run = await runs.findOneByOrFail({ id });
       const record = await this.appendInTransaction(manager, {
-        ...transitionEvent(patch, run.automationId, data),
+        ...transitionEvent(patch, run, data),
         runId: id,
         ownerUserId: run.ownerUserId,
       });
@@ -472,12 +490,12 @@ export class AutomationRunEventsRepository {
   }
 }
 
-const toRecord = (event: AutomationRunEvent): AutomationRunEventRecord => ({
+const toRecord = (event: AutomationRunEvent): AutomationRunEventAnswer => ({
   id: event.id,
   runId: event.runId,
   ownerUserId: event.ownerUserId,
   sequence: event.sequence,
-  type: event.type as AutomationRunEventRecord['type'],
+  type: event.type as AutomationRunEventType,
   stepId: event.stepId,
   parentStepId: event.parentStepId,
   message: event.message,

@@ -5,139 +5,102 @@ import { IconCopy, IconDotsVertical, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import { useWebhookActions, type WebhookMenuAction } from './use-webhook-actions'
 import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-action-dialogs'
-import { webhookHref } from './webhook-href'
+import { webhookUrl } from './webhook-url'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
-export function CreateWebhookDialog({
-  disabled = false,
-  onCreated
-}: {
-  disabled?: boolean
-  onCreated?: (endpoint: WebhookEndpoint) => void
-}) {
+function CreateWebhookForm({ onIssued }: { onIssued: (issued: Issued) => void }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
-  const router = useRouter()
-  const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure } = useAction()
+  return (
+    <DialogForm
+      browserValidation
+      submitLabel={t('create.action')}
+      pendingLabel={t('create.creating')}
+      submitDisabled={!name.trim() || !methods.length}
+      pending={pending}
+      failure={failure}
+      onSubmit={() =>
+        void run(async () => onIssued(unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))))
+      }
+    >
+      <FormField
+        layout='vertical'
+        label={t('create.name')}
+        required
+      >
+        <Input
+          value={name}
+          onChange={event => setName(event.target.value)}
+          name='name'
+          maxLength={100}
+          required
+          autoComplete='off'
+        />
+      </FormField>
+      <WebhookMethodField
+        value={methods}
+        onChange={setMethods}
+      />
+      <WebhookExpiryField
+        value={expiresAt}
+        onChange={setExpiresAt}
+      />
+    </DialogForm>
+  )
+}
+
+export function CreateWebhookDialog({ disabled = false }: { disabled?: boolean }) {
+  const t = useTranslations('automationPages.webhooks')
+  const router = useRouter()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
   const [issued, setIssued] = useState<Issued | null>(null)
-  async function submit() {
-    setPending(true)
-    setError('')
-    try {
-      const result = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
-      setIssued(result)
-      setOpen(false)
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
-  }
   return (
     <>
-      <Dialog
-        open={open}
-        onOpenChange={next => {
-          if (!pending) {
-            setName('')
-            setMethods(['POST'])
-            setExpiresAt(null)
-            setError('')
-            setOpen(next)
-          }
-        }}
+      <Button
+        ref={trigger}
+        type='button'
+        aria-haspopup='dialog'
+        disabled={disabled}
+        onClick={() => setOpen(true)}
       >
-        <DialogTrigger asChild>
-          <Button
-            disabled={disabled}
-            variant={onCreated ? 'secondary' : 'primary'}
-          >
-            {onCreated ? t('create.newAction') : t('create.action')}
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('create.title')}</DialogTitle>
-            <DialogDescription>{onCreated ? t('create.descriptionInline') : t('create.description')}</DialogDescription>
-          </DialogHeader>
-          <form
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              void submit()
-            }}
-          >
-            <FormField
-              layout='vertical'
-              label={t('create.name')}
-              required
-            >
-              <Input
-                value={name}
-                onChange={event => setName(event.target.value)}
-                name='name'
-                maxLength={100}
-                required
-                autoComplete='off'
-              />
-            </FormField>
-            <WebhookMethodField
-              disabled={pending}
-              value={methods}
-              onChange={setMethods}
-            />
-            <WebhookExpiryField
-              value={expiresAt}
-              onChange={setExpiresAt}
-            />
-            {error && (
-              <Notice
-                tone='danger'
-                title={error}
-              />
-            )}
-            <DialogActions
-              onCancel={() => setOpen(false)}
-              disabled={!name.trim() || !methods.length}
-              pending={pending}
-              pendingLabel={t('create.creating')}
-              submitLabel={t('create.action')}
-            />
-          </form>
-        </DialogContent>
-      </Dialog>
+        {t('create.action')}
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('create.title')}
+        description={t('create.description')}
+        // The dialog with the new URL opens over this one and keeps the focus.
+        finalFocus={() => (issued ? false : trigger.current)}
+      >
+        <CreateWebhookForm
+          onIssued={result => {
+            setIssued(result)
+            setOpen(false)
+          }}
+        />
+      </FormDialog>
       <WebhookUrlDialog
-        continueLabel={onCreated ? t('create.continue') : undefined}
-        url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}
+        url={issued ? webhookUrl(issued.capability) : ''}
         onClose={() => {
-          if (issued && onCreated) onCreated(issued.endpoint)
-          else if (issued) router.push(webhookHref(issued.endpoint.id))
+          if (issued) router.push(pagePath('/automations/webhooks/[id]', { id: issued.endpoint.id }))
           setIssued(null)
           router.refresh()
         }}

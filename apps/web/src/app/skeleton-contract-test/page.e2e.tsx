@@ -1,16 +1,15 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { MachineInventoryPreview } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory-preview'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
+import { RegistryApksFrame } from '@/features/applications/apks/pages/registry/registry-apks-frame'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
-import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
-import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
-import { inventoryPreviewExternal } from '@/features/applications/pages/devices/inventory-preview-data'
-import { DevicesLoading } from '@/features/applications/pages/devices/loading'
+import { inventoryPreviewExternal } from '@/features/applications/inventory/inventory-preview-data'
 import { DeviceDetailShell, DeviceDetails } from '@/features/applications/pages/external-devices/device-detail-layout'
 import {
   ExternalDetailConnection,
@@ -26,6 +25,7 @@ import {
 } from '@/features/automations/automations-page/automation-page-skeletons'
 import { WorkflowEditorPreview } from '@/features/automations/automations-page/editor/workflow-editor-preview'
 import { WorkflowStartsPreview } from '@/features/automations/automations-page/editor/workflow-starts-preview'
+import { WorkflowTypeChooser } from '@/features/automations/automations-page/editor/workflow-type-chooser'
 import { AutomationsListPage } from '@/features/automations/automations-page/list/automations-list-page'
 import { AutomationRunPreview } from '@/features/automations/automations-page/traces/automation-run-preview'
 import { AutomationTracesPage } from '@/features/automations/automations-page/traces/automation-traces-page'
@@ -34,6 +34,8 @@ import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-work
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
 import { WorkflowStepToolsProvider } from '@/features/automations/step-trial/workflow-step-tools-provider'
+import { AddDeviceChooser } from '@/features/machines/add-device-chooser'
+import { MachineListLoading } from '@/features/machines/loading'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -52,10 +54,12 @@ import {
   type RuntimeVolumesPreviewState
 } from '@/features/platform/components/runtime-volumes-preview'
 import { NetworkDetachPreview } from '@/features/platform/details/network-detach/network-detach-preview'
+import { DockerOverviewLoading } from '@/features/platform/pages/docker-overview/page-loading'
 import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
+import { OrchestratorServiceSkeleton } from '@/features/platform/services/infrastructure-service-skeleton'
 import { ServicesInventorySkeleton } from '@/features/platform/services/services-page-skeleton'
 import {
   FeaturesPreview,
@@ -79,7 +83,10 @@ import { PlatformRuntimePageSkeleton } from '@/features/settings/orchestrator/pl
 import { PlatformRuntimeUnavailable } from '@/features/settings/orchestrator/platform-runtime-unavailable'
 import { RuntimeSettingsPreview } from '@/features/settings/orchestrator/runtime-settings-preview'
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
-import { ScheduledTasksPreview } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
+import {
+  ScheduledTasksMachinesPreview,
+  ScheduledTasksPreview
+} from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
 import { GroupsSettings } from '@/features/settings/users/groups-settings'
 import { UserEditorPreview } from '@/features/settings/users/user-editor-preview'
 import {
@@ -91,9 +98,15 @@ import {
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
+import { VmInventoryPreview, type VmInventoryPreviewVariant } from '@/features/virtual-machines/admin/inventory-preview'
+import { RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machines-preview'
+import { HostsPreview, type HostsPreviewVariant } from '@/features/virtual-machines/hosts/hosts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
+import { appResourceViews } from '@/shared/model/applications/app-resource-links'
+import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -109,10 +122,14 @@ import { FeedbackPreview } from '@/shared/testing/feedback-preview'
 import { FieldFeedbackPreview } from '@/shared/testing/field-feedback-preview'
 import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-preview'
 import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
 import { BackupsPreview } from './backups-preview'
+import { ConsolePlayerPreview } from './console-player-preview'
+import { DeviceStagePreview } from './device-stage-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
+import { containerWorkspacePreviews, isContainerWorkspacePreview } from './new-container-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -122,11 +139,46 @@ import {
   ResourceChartsPreview,
   UsersListPreview
 } from './preview-compositions'
+import { isRemoteDesktopPreview, remoteDesktopPreviews } from './remote-desktop-preview'
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
+import { SecurityAuditPreview } from './security-audit-preview'
 import { SkeletonContractFixture } from './skeleton-contract-fixture'
+import { VmMachinePreview } from './vm-machine-preview'
+import { VmMiniPlayerPreview } from './vm-mini-player-preview'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
+import { isWorkspaceTemplatePreview, workspaceTemplatePreviews } from './workspace-templates-preview'
 
 export const dynamic = 'force-dynamic'
+
+/** What the `workflows=1` shell turns on; the rest stays off to keep its navigation short. */
+const workflowsShellFeatures = new Set(['feature.docker', 'feature.android', 'feature.workflows'])
+
+const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
+  'device-inventory-vm': 'ready',
+  'device-inventory-every-kind': 'ready',
+  'device-inventory-vm-outage': 'outage'
+}
+
+const everyKind = (Object.keys(machineKinds) as MachineKindId[]).toSorted(
+  (left, right) => machineKinds[left].order - machineKinds[right].order
+)
+
+const consolePreviewStates = [
+  'connected',
+  'view-only',
+  'automation',
+  'automation-blocked',
+  'stopped',
+  'setup',
+  'idle',
+  'revoked',
+  'boot',
+  'drop',
+  'failed'
+] as const
+
+const consolePreviewState = (value: string | undefined) =>
+  consolePreviewStates.find(state => state === value) ?? 'connected'
 
 export default async function SkeletonContractPage({
   searchParams
@@ -139,6 +191,11 @@ export default async function SkeletonContractPage({
     workflows?: string
     display?: string
     workflowName?: string
+    type?: string
+    state?: string
+    abilities?: string
+    host?: string
+    icon?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
@@ -160,18 +217,20 @@ export default async function SkeletonContractPage({
   if (editor === 'workspace-search' || editor === 'workspace-search-baseline')
     return (
       <WorkspaceSearchPreview enabled={editor === 'workspace-search'}>
-        <InventoryPreview />
+        <MachineInventoryPreview />
       </WorkspaceSearchPreview>
     )
   if (editor === 'apk-library-empty')
     return (
       <ConsoleShellPreview>
-        <OperatorApksClient
-          entries={[]}
-          canCreate
-          canUpload
-          canPublish
-        />
+        <RegistryApksFrame>
+          <OperatorApksClient
+            entries={[]}
+            canCreate
+            canUpload
+            canPublish
+          />
+        </RegistryApksFrame>
       </ConsoleShellPreview>
     )
   if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />
@@ -182,6 +241,15 @@ export default async function SkeletonContractPage({
   if (editor === 'immediate-feedback') return <ImmediateFeedbackPreview />
   if (editor === 'field-feedback') return <FieldFeedbackPreview />
   if (editor === 'interaction-polish') return <InteractionPolishPreview />
+  if (editor === 'security-audit') return <SecurityAuditPreview />
+  if (editor === 'console-player')
+    return (
+      <ConsolePlayerPreview
+        state={consolePreviewState(params.view)}
+        icon={params.icon}
+        fullPage={display === 'full'}
+      />
+    )
   if (editor === 'services-unavailable') return <ServicesPreview unavailable />
   if (editor === 'resources-unavailable')
     return (
@@ -246,7 +314,10 @@ export default async function SkeletonContractPage({
               display === 'tablet' ? { width: 1600, height: 1000 } : { width: 1080, height: 2340 }
             )}
           >
-            <AppPageSkeleton activity={<AppActivityLoading />} />
+            <AppPageSkeleton
+              activity={<AppActivityLoading />}
+              view={appResourceViews.find(view => view === params.view)}
+            />
           </AppLoadingDisplayContext>
         </FeatureFlagsProvider>
       </main>
@@ -274,7 +345,7 @@ export default async function SkeletonContractPage({
         enableQueries
         shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}
       >
-        <InventoryPreview />
+        <MachineInventoryPreview />
       </ConsoleShellPreview>
     )
   }
@@ -284,7 +355,7 @@ export default async function SkeletonContractPage({
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <DevicesLoading />
+        <MachineListLoading />
       </ConsoleShellPreview>
     )
   if (
@@ -292,7 +363,10 @@ export default async function SkeletonContractPage({
     editor === 'device-inventory-outage' ||
     editor === 'device-inventory-empty' ||
     editor === 'device-inventory-empty-partial' ||
-    editor === 'device-inventory-snapshot'
+    editor === 'device-inventory-snapshot' ||
+    editor === 'device-inventory-vm' ||
+    editor === 'device-inventory-every-kind' ||
+    editor === 'device-inventory-vm-outage'
   )
     return (
       <ConsoleShellPreview
@@ -300,21 +374,43 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
         enableQueries={editor === 'device-inventory-snapshot'}
       >
-        <InventoryPreview
+        <MachineInventoryPreview
           empty={editor.startsWith('device-inventory-empty')}
-          outage={editor.endsWith('-outage')}
+          outage={editor === 'device-inventory-outage'}
           partial={editor === 'device-inventory-empty-partial'}
           snapshots={editor === 'device-inventory-snapshot'}
+          virtualMachines={virtualMachinesPreview[editor] ?? 'hidden'}
+          containers={editor === 'device-inventory-every-kind'}
+          remoteDesktops={editor === 'device-inventory-every-kind'}
         />
       </ConsoleShellPreview>
     )
-  if (editor === 'add-device' || editor === 'add-device-loading')
+  if (editor === 'add-device' || editor === 'add-device-loading' || editor === 'add-device-every-kind')
     return (
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <AddDeviceChooser loading={editor === 'add-device-loading'} />
+        <AddDeviceChooser
+          loading={editor === 'add-device-loading'}
+          kinds={editor === 'add-device-every-kind' ? everyKind : undefined}
+        />
+      </ConsoleShellPreview>
+    )
+  if (isContainerWorkspacePreview(editor))
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        {containerWorkspacePreviews[editor]()}
+      </ConsoleShellPreview>
+    )
+  if (isRemoteDesktopPreview(editor))
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>{remoteDesktopPreviews[editor]()}</ConsoleShellPreview>
+    )
+  if (isWorkspaceTemplatePreview(editor))
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        {workspaceTemplatePreviews[editor]()}
       </ConsoleShellPreview>
     )
   if (editor === 'external-device-workspace') {
@@ -390,6 +486,8 @@ export default async function SkeletonContractPage({
     const items = Array.from({ length: 240 }, (_, index) => {
       const shortId = (index + 1).toString(16).padStart(12, '0')
       return {
+        hostId: 'local',
+        hostName: 'This host',
         id: shortId.padEnd(64, '0'),
         shortId,
         names: [`worker-${String(index + 1).padStart(3, '0')}`],
@@ -412,8 +510,10 @@ export default async function SkeletonContractPage({
       <Shell>
         <RuntimeContainersPageClient
           gridQuery={{ ownership: 'all' }}
-          containersGrid={{
+          grid={{
             items,
+            hosts: [{ id: 'local', name: 'This host' }],
+            unavailableHosts: [],
             orphanedCount: 0,
             facets: { states: ['running'], applications: [], images: ['local/worker:latest'], networks: ['bridge'] }
           }}
@@ -430,7 +530,7 @@ export default async function SkeletonContractPage({
         <PlatformOverviewPageClient
           ownerId='preview'
           administrator
-          addDevice={{ href: '/devices/new', label: 'Add device' }}
+          addDevice={{ href: '/machines/new', label: 'New machine' }}
         />
       </ConsoleShellPreview>
     )
@@ -443,6 +543,7 @@ export default async function SkeletonContractPage({
             automationId: 'workflow-1',
             workflowName: 'Inventory scan',
             targetDeviceId: 'preview-app',
+            targetKind: 'managed',
             createdAt: '2026-11-12T12:30:00Z',
             status: 'queued'
           },
@@ -451,11 +552,12 @@ export default async function SkeletonContractPage({
             automationId: 'workflow-2',
             workflowName: 'Order sync',
             targetDeviceId: 'preview-app',
+            targetKind: 'managed',
             createdAt: '2026-11-12T12:00:00Z',
             status: 'running'
           }
         ]}
-        targets={{ 'preview-app': 'Warehouse scanner' }}
+        targets={[{ kind: 'managed', id: 'preview-app', name: 'Warehouse scanner' }]}
       />
     )
   if (editor === 'workflow-runs-loading') return <AllRunsLoading />
@@ -506,40 +608,81 @@ export default async function SkeletonContractPage({
         manifest={appResourcePreviewFeatures}
         shortcuts={await previewShortcuts()}
       >
-        <WorkflowEditorPreview canDraftFromPrompt />
+        <WorkflowEditorPreview
+          canDraftFromPrompt
+          unsupportedStep={params.state === 'unsupported-step'}
+        />
       </ConsoleShellPreview>
     )
   if (editor === 'workflow-long') return <WorkflowEditorPreview long />
   if (editor === 'agent') return <AppResourcePreview agent />
-  if (editor === 'workflow-create') return <WorkflowEditorPreview creating />
+  if (editor === 'workflow-create')
+    return (
+      <WorkflowEditorPreview
+        creating
+        type={params.type === 'virtual-machine' ? 'virtual-machine' : 'android'}
+      />
+    )
+  if (editor === 'workflow-choose-type' || editor === 'workflow-choose-type-loading')
+    return (
+      <WorkflowTypeChooser
+        types={['android', 'virtual-machine', 'docker']}
+        loading={editor === 'workflow-choose-type-loading'}
+      />
+    )
   if (editor === 'workflow-loading') return <AutomationEditorPageSkeleton />
-  if (editor === 'workflow-create-loading') return <AutomationCreatePageSkeleton />
+  if (editor === 'workflow-create-loading')
+    return (
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <AutomationCreatePageSkeleton types={['android', 'virtual-machine']} />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'workflows')
     return (
-      <AutomationsListPage
-        initialApplications={[
-          { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
-          { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
-        ]}
-        workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
-        automationsPage={{
-          items: [
-            {
-              ...previewWorkflowGridRow,
-              targetDeviceIds: [applicationPreview.id, 'preview-phone'],
-              tags: [{ name: 'Inventory', color: '#2563eb' }],
-              lastStatus: 'failed',
-              lastRunAt: '2026-11-07T10:00:00Z',
-              lastRunId: 'preview-run'
-            }
-          ],
-          total: 1,
-          page: 1,
-          pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
-        }}
-        gridQuery={{}}
-      />
+      <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
+        <AutomationsListPage
+          machines={[
+            { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
+            { id: 'preview-phone', name: 'External lab phone', kind: 'external' },
+            { kind: 'virtual-machine', hostId: 'lab', id: 'build-server', name: 'Build server', icon: 'debian' }
+          ]}
+          workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
+          automationsPage={{
+            items: [
+              {
+                ...previewWorkflowGridRow,
+                targetDeviceIds: [applicationPreview.id, 'preview-phone'],
+                targetVirtualMachines: [],
+                tags: [{ name: 'Inventory', color: '#2563eb' }],
+                lastStatus: 'failed',
+                lastRunAt: '2026-11-07T10:00:00Z',
+                lastRunId: 'preview-run'
+              },
+              ...(params.state === 'types'
+                ? [
+                    {
+                      ...previewWorkflowGridRow,
+                      id: 'preview-machine-workflow',
+                      name: 'Restart the build server',
+                      stepCount: 3,
+                      machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }],
+                      targetVirtualMachines: [{ hostId: 'lab', uuid: 'build-server' }],
+                      lastStatus: 'success' as const,
+                      lastRunAt: '2026-11-07T10:00:00Z',
+                      lastRunId: 'machine-run'
+                    }
+                  ]
+                : [])
+            ],
+            total: params.state === 'types' ? 2 : 1,
+            page: 1,
+            pageSize: 20,
+            facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
+          }}
+          gridQuery={{}}
+          machineTypes={['android']}
+        />
+      </FeatureFlagsProvider>
     )
   if (editor === 'run-history')
     return (
@@ -550,11 +693,17 @@ export default async function SkeletonContractPage({
         runs={[]}
       />
     )
-  if (editor === 'workflows-loading') return <AutomationsListPageSkeleton canManageHistoryRetention />
+  if (editor === 'workflows-loading')
+    return (
+      <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
+        <AutomationsListPageSkeleton canManageHistoryRetention />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'triggers-loading') return <AutomationTriggersPageSkeleton />
   if (editor === 'run-history-loading') return <AutomationTracesPageSkeleton />
   if (editor === 'overview-loading') return <PlatformOverviewPageSkeleton />
-  if (editor === 'container-loading') return <RuntimeContainerDetailPageLoading />
+  if (editor === 'container-loading')
+    return <RuntimeContainerDetailPageLoading view={readContainerResourceView(params.view)} />
   if (editor === 'image-loading') return <RuntimeImageDetailPageLoading />
   if (editor === 'network-loading') return <RuntimeNetworkDetailPageLoading />
   if (editor === 'activity') return <AuditLogPreview />
@@ -574,7 +723,18 @@ export default async function SkeletonContractPage({
 
   if (editor === 'console-shell') {
     const requestCookies = await cookies()
-    const manifest = workflows === '1' ? servicesPreviewManifest() : undefined
+    const allFeatures = servicesPreviewManifest(true)
+    const workflowsShell = {
+      ...allFeatures,
+      features: allFeatures.features.filter(feature => workflowsShellFeatures.has(feature.key))
+    }
+    let manifest = workflows === '1' ? workflowsShell : undefined
+    const everyFeature = params.view === 'all-features'
+    if (everyFeature)
+      manifest = {
+        ...allFeatures,
+        features: [...allFeatures.features, previewFeature('feature.external-devices', 'android-apps')]
+      }
     return (
       <ConsoleShellPreview
         initialSidebarCollapsed={parseSidebarCollapsed(requestCookies.get(sidebarCollapsedCookie)?.value)}
@@ -593,12 +753,8 @@ export default async function SkeletonContractPage({
               ]
             : undefined
         }
-        manifest={
-          manifest && {
-            ...manifest,
-            features: manifest.features.filter(feature => feature.key === 'feature.workflows')
-          }
-        }
+        canEnrollExternalDevices={everyFeature}
+        manifest={manifest}
       />
     )
   }
@@ -638,7 +794,7 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   }
-  if (editor === 'triggers') return <AutomationTriggersPreview />
+  if (editor === 'triggers') return <AutomationTriggersPreview machines={params.state === 'virtual-machines'} />
   if (editor === 'policies-loading')
     return (
       <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
@@ -698,15 +854,57 @@ export default async function SkeletonContractPage({
   if (editor === 'console-defaults' || editor === 'console-defaults-loading')
     return <ConsoleDefaultsPreview loading={editor === 'console-defaults-loading'} />
   if (editor === 'user' || editor === 'group') return <UserEditorPreview kind={editor} />
+  if (editor === 'vm-raw-machines')
+    return (
+      <ConsoleShellPreview>
+        <RawMachinesPreview />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'vm-machine' || editor === 'vm-machine-loading')
+    return (
+      <ConsoleShellPreview>
+        <VmMachinePreview
+          view={params.view}
+          state={params.state}
+          abilities={params.abilities}
+          host={params.host}
+          unowned={params.state === 'unowned'}
+          loading={editor === 'vm-machine-loading'}
+        />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'device-stage')
+    return (
+      <ConsoleShellPreview>
+        <DeviceStagePreview view={params.view} />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'vm-mini-player') return <VmMiniPlayerPreview abilities={params.abilities} />
+  if (editor?.startsWith('vm-inventory-'))
+    return (
+      <ConsoleShellPreview shortcuts={await previewShortcuts()}>
+        <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
+      </ConsoleShellPreview>
+    )
+  if (editor?.startsWith('vm-hosts-'))
+    return (
+      <ConsoleShellPreview>
+        <HostsPreview variant={editor.slice('vm-hosts-'.length) as HostsPreviewVariant} />
+      </ConsoleShellPreview>
+    )
   if (editor === 'scheduler') return <ScheduledTasksPreview />
+  if (editor === 'scheduler-machines') return <ScheduledTasksMachinesPreview />
   if (editor === 'scheduler-loading') return <ScheduledTasksPageSkeleton />
   if (editor === 'service-docker' || editor === 'service-orchestrator')
     return <InfrastructureServicePreview serviceId={editor === 'service-docker' ? 'docker' : 'orchestrator'} />
   if (editor === 'service-ocr') return <OcrServiceSettingsPreview />
   if (editor === 'services' || editor === 'services-all') return <ServicesPreview all={editor === 'services-all'} />
   if (editor === 'features') return <FeaturesPreview />
+  if (editor === 'features-vm') return <FeaturesPreview noVmHost />
+  if (editor === 'services-vm') return <ServicesPreview vmHosts />
   if (editor === 'features-loading') return <FeaturesPreview loading />
-  if (editor === 'service-route-loading') return <ServicesPreview loading />
+  if (editor === 'service-docker-loading') return <DockerOverviewLoading />
+  if (editor === 'service-orchestrator-loading') return <OrchestratorServiceSkeleton />
   if (editor === 'services-loading') return <ServicesPreview loading />
   if (editor === 'services-all-loading')
     return (

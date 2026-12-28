@@ -1,16 +1,20 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 
 it('requires a usable UI hierarchy to assert that text is missing', async () => {
   const command = new GenericAutomationCommandsService()
     .list()
-    .find(({ uses }) => uses === 'assert.textMissing')!;
+    .find(({ uses }) => uses === 'android.assertTextMissing')!;
   const app = { id: 'app-1' };
   const { signal } = new AbortController();
   const dumpUi = jest
     .fn()
     .mockResolvedValueOnce({ status: 'failed' })
     .mockResolvedValueOnce({ status: 'available', xml: '<hierarchy/>' });
-  const context = { app, adb: { dumpUi }, abortSignal: signal } as never;
+  const context = {
+    ...managedPorts(app, { adb: { dumpUi } }),
+    abortSignal: signal,
+  };
   const input = { text: 'Żappka' };
   await expect(command.execute(input, context)).rejects.toThrow(
     'Android UI hierarchy is unavailable.',
@@ -31,7 +35,7 @@ it('checks visible Unicode labels and keeps raw hierarchy matching explicit', as
     <node enabled="false" content-desc="Z&#x307;appka code" bounds="[0,0][20,20]" />
   </hierarchy>`;
   const dumpUi = jest.fn().mockResolvedValue({ status: 'available', xml });
-  const context = { adb: { dumpUi } } as never;
+  const context = managedPorts({}, { adb: { dumpUi } });
 
   await expect(
     missing.execute({ text: 'Żappka' }, context),

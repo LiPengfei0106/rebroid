@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { withDeviceBenchmark } from './device-benchmark.mjs'
+import { dockerHosts, withDeviceBenchmark } from './device-benchmark.mjs'
 
 const deviceId = index => '00000000-0000-4000-8000-' + String(index).padStart(12, '0')
 const first = deviceId(0)
@@ -18,7 +18,8 @@ function respond(url) {
   if (url.pathname === '/api/v1/diagnostics/summary')
     return JSON.stringify({ ok: true, docker: true, runtime: true, display: true, services })
   if (url.pathname === '/api/v1/devices/gallery') return gallery
-  if (url.pathname === '/api/v1/platform/docker/images') return '[]'
+  if (url.pathname === '/api/v1/platform/docker/hosts') return dockerHosts
+  if (url.pathname === '/api/v1/platform/docker/hosts/local/images') return '[]'
   if (url.pathname.startsWith('/api/v1/devices/' + deviceId(0).slice(0, -12))) {
     return JSON.stringify({ ...example, id: url.pathname.split('/').at(-1) })
   }
@@ -33,7 +34,7 @@ function observe() {
   document.addEventListener(
     'click',
     event => {
-      if (event.target.closest('a')?.pathname === '/apps') window.galleryClick = event.timeStamp
+      if (event.target.closest('a')?.pathname === '/machines') window.galleryClick = event.timeStamp
     },
     true
   )
@@ -93,10 +94,10 @@ await withDeviceBenchmark({ respond }, async ({ app, browser, origin, signedIn, 
           const page = await context.newPage()
           if (process.env.BENCH_DEBUG) page.on('pageerror', error => process.stderr.write(error.message + '\n'))
           await page.addInitScript(observe)
-          await page.goto(mode === 'click' ? '/apps/new' : '/apps', { waitUntil: 'domcontentloaded' })
+          await page.goto(mode === 'click' ? '/machines/new/android' : '/machines', { waitUntil: 'domcontentloaded' })
           if (mode === 'click') {
             await page.getByRole('textbox', { name: /^Name/ }).waitFor()
-            await page.locator('main a[href="/apps"]:visible').first().click()
+            await page.locator('main a[href="/machines"]:visible').first().click()
           }
           await page.waitForFunction(id => document.querySelector('[data-app-tile="' + id + '"]'), first)
           if (customIcons)

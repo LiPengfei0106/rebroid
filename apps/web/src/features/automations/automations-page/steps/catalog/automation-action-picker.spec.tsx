@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FormField } from '@/components/ui/form-field'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { AutomationActionPicker } from './automation-action-picker'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -12,6 +13,7 @@ const commands: AutomationCommand[] = [
   ...command,
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
@@ -56,5 +58,25 @@ describe('AutomationActionPicker', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(input).toHaveValue('Write to run log')
+  })
+
+  it('lists a step that does not work on the type only while it is the chosen one', async () => {
+    const listed = [commands[1], { ...commands[0], uses: 'machine.start', needs: ['start' as const] }]
+    const picker = (value: string) => (
+      <WorkflowMachineTypeContext.Provider value='android'>
+        <AutomationActionPicker
+          aria-label='Action'
+          commands={listed}
+          value={value}
+          onChange={() => undefined}
+        />
+      </WorkflowMachineTypeContext.Provider>
+    )
+    const { rerender } = render(picker('machine.start'))
+    expect(screen.getByRole('combobox', { name: 'Action' })).toHaveValue('Start machine')
+    rerender(picker('debug.log'))
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Action' }))
+    expect(await screen.findByRole('option', { name: /Write to run log/ })).toBeVisible()
+    expect(screen.queryByRole('option', { name: /Start machine/ })).toBeNull()
   })
 })

@@ -2,31 +2,26 @@
   "filters": {
     "tag": "Tag",
     "allTags": "Wszystkie tagi",
-    "target": "Urządzenie docelowe",
-    "targetDevice": "Urządzenie docelowe",
-    "allTargets": "Wszystkie urządzenia",
-    "searchTargets": "Szukaj urządzeń",
+    "target": "Maszyna docelowa",
+    "targetMachine": "Maszyna docelowa",
+    "allTargets": "Wszystkie maszyny",
+    "searchTargets": "Szukaj maszyn",
     "state": "Stan",
     "enabled": "Włączone",
     "disabled": "Wyłączone",
     "status": "Status",
     "lastResult": "Ostatni wynik",
     "anyResult": "Dowolny wynik",
-    "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} other {{value}}}",
+    "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} canceled {Anulowano} other {{value}}}",
     "lastRun": "Ostatnie uruchomienie",
     "anyRun": "Dowolne uruchomienie",
-    "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}"
+    "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}",
+    "container": "Kontener Dockera"
   },
-  "section": "Automatyzacje",
   "unavailable": {
     "description": "Dane automatyzacji są chwilowo niedostępne.",
     "failureTitle": "Usługa automatyzacji jest niedostępna",
     "failureDescription": "Strona nie mogła wczytać danych automatyzacji z orkiestratora."
-  },
-  "triggerTypes": {
-    "label": "Rodzaj wyzwalacza",
-    "schedules": "Harmonogramy",
-    "webhooks": "Przychodzące webhooki"
   },
   "tags": {
     "label": "Tagi",
@@ -41,7 +36,8 @@
     "remove": "Usuń tag"
   },
   "runResult": {
-    "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} other {Błąd}}",
+    "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} canceled {Anulowano} other {Błąd}}",
+    "skipped": "Pominięto",
     "openHistory": "Otwórz historię uruchomień",
     "viewFailure": "Pokaż błąd",
     "openRun": "Otwórz uruchomienie"
@@ -49,41 +45,45 @@
   "inventory": {
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
-    "create": "Utwórz urządzenie wirtualne"
+    "virtualMachines": "Maszyny wirtualne",
+    "containers": "Kontenery Dockera"
   },
   "targetField": {
-    "loadFailed": "Nie udało się wczytać urządzeń",
+    "loadFailed": "Nie udało się wczytać maszyn",
+    "unread": "{type, select, docker {Nie udało się wczytać kontenerów} other {Nie udało się wczytać maszyn wirtualnych}}",
     "retry": "Spróbuj ponownie",
-    "loading": "Wczytywanie urządzeń…"
+    "loading": "Wczytywanie maszyn…",
+    "label": "Maszyna",
+    "placeholder": "Wybierz maszynę",
+    "workflowFirst": "Najpierw wybierz przepływ",
+    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} docker {Brak dostępnych kontenerów} other {Brak dostępnych maszyn wirtualnych}}",
+    "emptyDescription": "{type, select, docker {Kontenery należące do Rebroid nie są wyświetlane.} other {Przepływ działa na maszynie, której jesteś właścicielem.}}",
+    "openMachines": "Otwórz Maszyny",
+    "openContainers": "Otwórz Kontenery",
+    "noOwner": "Ta maszyna nie ma właściciela",
+    "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>",
+    "missing": "Ta maszyna jest niedostępna. Wybierz inną maszynę.",
+    "wrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} other {maszynę wirtualną}}."
   },
   "runOnDevice": {
-    "button": "Uruchom na urządzeniu…",
-    "title": "Uruchom na urządzeniu",
-    "description": "Wybierz, gdzie uruchomić „{name}”. Przed startem możesz sprawdzić dane wejściowe.",
-    "targetLabel": "Urządzenie docelowe",
-    "targetPlaceholder": "Wybierz urządzenie",
+    "button": "Uruchom",
+    "title": "Uruchom przepływ",
+    "description": "Wybierz maszynę, na której uruchomisz „{name}”. Przed startem możesz sprawdzić dane wejściowe.",
     "unavailable": "Tego przepływu nie można już uruchomić.",
-    "noDevicesTitle": "Brak dostępnych urządzeń",
-    "noDevicesDescription": "Aby uruchomić ten przepływ, potrzebujesz własnego urządzenia.",
     "review": "Sprawdź uruchomienie"
   },
   "testRun": {
     "testDraft": "Testuj szkic",
-    "runOnDevice": "Uruchom na urządzeniu",
+    "runOnDevice": "Uruchom przepływ",
     "run": "Uruchom",
     "runFailed": "Nie udało się uruchomić przepływu",
-    "staleInputs": "Dane wejściowe przepływu się zmieniły. Sprawdź bieżące pola i wpisz wartości ponownie.",
     "runFailedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ.",
-    "draftTitle": "Testuj szkic na urządzeniu",
-    "title": "Uruchom na urządzeniu",
-    "draftDescription": "Jednorazowo uruchamia bieżące zmiany. Zapisany przepływ się nie zmieni.",
+    "draftTitle": "Testuj szkic",
+    "title": "Uruchom przepływ",
+    "draftDescription": "Przetestuj bieżące zmiany bez modyfikowania zapisanego przepływu pracy.",
     "description": "Uruchamia „{name}” i pozostawia cię w edytorze.",
     "blockedTitle": "Najpierw popraw przepływ",
     "blockedDescription": "Szkic zawiera błędy, więc nie można go jeszcze uruchomić.",
-    "deviceLabel": "Urządzenie",
-    "devicePlaceholder": "Wybierz urządzenie",
-    "noDevicesTitle": "Brak dostępnych urządzeń",
-    "noDevicesDescription": "Aby przetestować ten przepływ, potrzebujesz własnego urządzenia.",
     "startIfStopped": "Uruchom urządzenie, jeśli jest zatrzymane"
   },
   "list": {
@@ -100,7 +100,8 @@
     "deleteFailed": "Nie udało się usunąć niektórych przepływów",
     "columns": {
       "workflow": "Przepływ",
-      "scheduledTargets": "Zaplanowane urządzenia",
+      "type": "Typ",
+      "scheduledTargets": "Zaplanowane maszyny",
       "steps": "Kroki",
       "runStatus": "Stan uruchomienia",
       "lastRun": "Ostatnie uruchomienie"
@@ -108,11 +109,13 @@
     "noneScheduled": "Brak harmonogramu",
     "stepCount": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
     "emptyTitle": "Nie ma jeszcze przepływów",
-    "emptyDescription": "Utwórz przepływ, aby wielokrotnie używać sekwencji działań na urządzeniu.",
+    "emptyDescription": "Utwórz przepływ, aby wielokrotnie używać sekwencji działań.",
     "deleteSelected": "Usuń wybrane ({count, number})",
-    "runOnDevice": "Uruchom na urządzeniu…",
+    "open": "Otwórz",
+    "schedule": "Zaplanuj",
+    "runOnDevice": "Uruchom",
     "runHistory": "Historia uruchomień",
-    "runOnDeviceFor": "Uruchom {name} na urządzeniu…",
+    "runOnDeviceFor": "Uruchom {name}",
     "runHistoryFor": "Historia uruchomień: {name}",
     "deleteTitle": "Usunąć {name}?",
     "deleteTitleFallback": "Usunąć przepływ?",
@@ -130,7 +133,7 @@
     "menuItem": "Przechowywanie historii uruchomień",
     "title": "Przechowywanie historii uruchomień przepływów",
     "description": "Wbudowane zadanie konserwacyjne zgodnie ze swoim harmonogramem usuwa starsze zakończone uruchomienia przepływów na całej platformie.",
-    "daysLabel": "Liczba dni przechowywania",
+    "daysLabel": "Przechowuj uruchomienia przez",
     "daysDescription": "Przechowuj uruchomienia przez {min}–{max} dni. Domyślnie {count, plural, one {# dzień} other {# dni}}.",
     "daysUnit": "dni",
     "paused": "Automatyczne czyszczenie jest wstrzymane w zadaniach konserwacyjnych.",

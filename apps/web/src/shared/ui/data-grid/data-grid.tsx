@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ContextMenuSeparator } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
+import { DataGridBulkActionsContext, DataGridBulkMenuItems } from './data-grid-bulk-actions'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { getCompactSlot } from './data-grid-slots'
@@ -11,22 +13,12 @@ import { DataGridTable } from './data-grid-table'
 import { useDataGridTable } from './use-data-grid-table'
 import type { DataGridColumnDef, DataGridRow } from './data-grid-features'
 import type { DataGridLoadMore } from './data-grid-load-more'
-import type { DataGridDensity } from './use-grid-density'
-import type {
-  CellData,
-  ColumnVisibilityState,
-  OnChangeFn,
-  Row,
-  RowData,
-  SortingState,
-  TableFeatures
-} from '@tanstack/react-table'
+import type { CellData, OnChangeFn, Row, RowData, SortingState, TableFeatures } from '@tanstack/react-table'
 
 declare module '@tanstack/react-table' {
   interface ColumnMeta<
     in out TFeatures extends TableFeatures,
     in out TData extends RowData,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     TValue extends CellData = CellData
   > {
     label?: string
@@ -99,11 +91,10 @@ export type DataGridProps<TData extends RowData> = {
   onPageIndexChange?: (pageIndex: number) => void
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
-  columnVisibility?: ColumnVisibilityState
-  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
   selection?: DataGridSelectionState
   emptyState?: ReactNode
   minWidth?: string
+  /** The row's own actions. While it is one of several selected rows, the bulk actions of the workspace come first. */
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
@@ -118,8 +109,6 @@ export type DataGridProps<TData extends RowData> = {
    * panel. It never stretches past its rows. Implied by `virtualized.fillPage`.
    */
   fillPage?: boolean
-  /** Row density; defaults to the user's choice from the View menu. Embedded grids may pin `compact`. */
-  density?: DataGridDensity
   /** The row count before search and filters, for the "3 of 12" footer while they narrow the list. */
   unfilteredCount?: number
 }
@@ -134,8 +123,6 @@ export function DataGrid<TData extends RowData>({
   getRowGroupLabel,
   sorting = [],
   onSortingChange,
-  columnVisibility,
-  onColumnVisibilityChange,
   selection,
   emptyState,
   minWidth,
@@ -148,7 +135,6 @@ export function DataGrid<TData extends RowData>({
   loading = false,
   loadMore,
   fillPage = virtualized?.fillPage ?? false,
-  density,
   unfilteredCount
 }: DataGridProps<TData>) {
   'use no memo'
@@ -156,6 +142,23 @@ export function DataGrid<TData extends RowData>({
   const t = useTranslations('sharedUi.dataGrid')
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
   const loadingState = loading === true ? {} : loading || undefined
+  const bulkActions = useContext(DataGridBulkActionsContext)
+  // A selection may hold rows that a filter hides. The bulk actions of a grid work on the rows it shows.
+  const selectedRows =
+    selection && bulkActions.length > 0 ? data.filter(row => selection.selectedIds.has(getRowId(row))).length : 0
+  const rowMenu =
+    rowContextMenu &&
+    ((row: DataGridRow<TData>) => {
+      const menu = rowContextMenu(row)
+      if (selectedRows < 2 || !selection?.selectedIds.has(row.id)) return menu
+      return (
+        <>
+          <DataGridBulkMenuItems actions={bulkActions} />
+          {menu ? <ContextMenuSeparator /> : null}
+          {menu}
+        </>
+      )
+    })
   const {
     getColumnPixelWidth,
     scrollStart,
@@ -175,8 +178,6 @@ export function DataGrid<TData extends RowData>({
     getRowId,
     sorting,
     onSortingChange,
-    columnVisibility,
-    onColumnVisibilityChange,
     selection,
     selectAllLabel: virtualized ? t('selectAllMatching') : undefined,
     rowContextMenu,
@@ -223,6 +224,7 @@ export function DataGrid<TData extends RowData>({
 
   return (
     <div
+      data-slot='data-grid'
       aria-busy={Boolean(loading)}
       className={cn('grid min-w-0 gap-3', className)}
     >
@@ -240,7 +242,7 @@ export function DataGrid<TData extends RowData>({
         getRowId={getRowId}
         getRowGroupLabel={getRowGroupLabel}
         emptyState={emptyState}
-        rowContextMenu={rowContextMenu}
+        rowContextMenu={rowMenu}
         rowActivation={rowActivation}
         virtualized={virtualized}
         focusRow={searchFocus ?? focusRow}
@@ -248,7 +250,6 @@ export function DataGrid<TData extends RowData>({
         loading={loadingState}
         loadMore={loadMore}
         fillPage={fillPage}
-        density={density}
         unfilteredCount={unfilteredCount}
       />
       {selection && data.length > 0 ? <DataGridSelectionSlot /> : null}

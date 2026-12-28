@@ -14,7 +14,7 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { UpdateNetworkPolicyDto } from '../dto/update-network-policy.dto';
+import type { UpdateAndroidDeviceNetworkPolicy } from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsRuntimeNetworkService } from './android-apps-runtime-network.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidAutomationCidrChange } from '../../contracts/android-apps-automation.port';
@@ -39,7 +39,7 @@ export class AndroidAppsNetworkPolicyService {
 
   updateNetworkPolicy(
     id: string,
-    dto: UpdateNetworkPolicyDto,
+    dto: UpdateAndroidDeviceNetworkPolicy,
     canUseInternet: boolean,
   ) {
     return this.policyGate.run(id, () =>
@@ -71,7 +71,9 @@ export class AndroidAppsNetworkPolicyService {
 
   private async saveAndApplyPolicy(
     id: string,
-    resolveUpdate: (app: AndroidApplication) => UpdateNetworkPolicyDto,
+    resolveUpdate: (
+      app: AndroidApplication,
+    ) => UpdateAndroidDeviceNetworkPolicy,
     canUseInternet: boolean,
   ) {
     const app = await this.reconciler.reconcileById(id);
@@ -101,7 +103,7 @@ export class AndroidAppsNetworkPolicyService {
           message: 'You do not have permission to allow broad internet access.',
         });
       }
-      const saved = await this.writer.saveNetworkPolicyConfiguration(id, {
+      const saved = await this.writer.saveNetworkPolicyConfiguration(app, {
         ...(dto.networkPolicyEnabled === undefined
           ? {}
           : { networkPolicyEnabled: dto.networkPolicyEnabled }),
@@ -148,15 +150,16 @@ export class AndroidAppsNetworkPolicyService {
   }
 
   /**
-   * Sends a complete snapshot of the stored inventory. When the agent already
-   * holds a newer snapshot, reads the inventory again and retries once.
+   * Sends a complete snapshot of the stored inventory of every kind of machine
+   * and counts the devices in it. When the agent already holds a newer
+   * snapshot, reads the inventory again and retries once.
    */
   async reconcileNetworkPolicies() {
     for (let attempt = 1; ; attempt += 1) {
       const startedAt = Date.now();
-      const apps = await this.queries.listStored({});
+      const apps = await this.queries.listStoredEntities({});
       try {
-        await this.networkPolicy.reconcile(apps, startedAt);
+        await this.networkPolicy.reconcile(startedAt);
         return { reconciled: apps.length };
       } catch (error) {
         if (

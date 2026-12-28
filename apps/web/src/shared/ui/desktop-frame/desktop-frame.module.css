@@ -1,0 +1,209 @@
+@reference '../../../app/globals.css';
+
+/* A desktop display whose screen follows the machine: lit while running, dimmed when idle, dark when off.
+   Like the phone frame it draws physical hardware, so the bezel and screen are dark in every theme. The machine's own
+   colour, --frame-tint, only colours what the screen shows.
+   Only plain boxes, borders, gradients-free fills and container query units are used, so Firefox draws it as Chromium does. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.6)));
+  aspect-ratio: var(--device-frame-ratio, 1.6);
+  /* The status text scales with the frame, as on the phone frame. */
+  container-type: inline-size;
+}
+
+.slot {
+  position: relative;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.6)));
+  aspect-ratio: var(--device-frame-ratio, 1.6);
+}
+
+/* The overlay fills the desktop display. */
+.slotScreen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.monitor {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 4px;
+  border-radius: 0.75rem;
+  background: #24272d;
+  box-shadow: inset 0 0 0 1px #3a3e47;
+  transition: box-shadow 160ms ease-out;
+}
+
+.frame[data-state='live'] .monitor {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--success) / 55%),
+    0 0 0 3px hsl(var(--success) / 10%);
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--frame-tint, #0c0d10) 5%, #0c0d10);
+  isolation: isolate;
+}
+
+/* The light of the screen, which comes up when the machine starts and goes down when it stops. */
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--frame-tint, #3ecf8e) 14%, #0c0d10);
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.frame[data-state='live'] .screen::before {
+  opacity: 1;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--frame-tint, #a9b0bd) 60%, #0c0d10);
+  transition:
+    opacity 200ms ease-out,
+    color 200ms ease-out;
+}
+
+.frame[data-state='idle'] .content {
+  opacity: 0.6;
+}
+
+.frame[data-state='live'] .content {
+  color: var(--frame-tint, #7ee8b4);
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The whole screen shows, whatever its shape, so the frame does not change its own. */
+.media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.chip {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: calc(100% - 10px);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  color: #c9ccd3;
+  /* 11px is the readable floor for status text; narrow frames truncate the label instead of shrinking it. */
+  font-size: clamp(0.6875rem, 10cqi, 0.75rem);
+  line-height: 1rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.chipLabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: #8a8f99;
+}
+
+@container (max-width: 6.25rem) {
+  .chip {
+    padding-inline: 5px;
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+.chip[data-tone='success'] {
+  color: #7ee8b4;
+}
+.chip[data-tone='success'] .dot {
+  background: #3ecf8e;
+}
+.chip[data-tone='warning'] {
+  color: #f3cd7a;
+}
+.chip[data-tone='warning'] .dot {
+  background: #f0b440;
+}
+.chip[data-tone='danger'] {
+  color: #ff9a9a;
+}
+.chip[data-tone='danger'] .dot {
+  background: #ff6b6b;
+}
+.chip[data-tone='info'] {
+  color: #9cc3ff;
+}
+.chip[data-tone='info'] .dot {
+  background: #5b9dff;
+}
+.chip[data-tone='muted'] {
+  color: #9a9fa8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(a:focus-visible) .frame {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @variant precise-pointer {
+    :where(a:hover) .frame {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.frame {
+  transition: transform 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .monitor,
+  .screen::before,
+  .content {
+    transition: none;
+  }
+}

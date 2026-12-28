@@ -1,5 +1,7 @@
 {
   "codeEditor": {
+    "xmlSyntax": "The XML is not well formed.",
+    "xmlDeclaration": "Document type and entity declarations are not supported.",
     "loading": "Loading editor…",
     "unavailable": "The code editor could not load, so highlighting and suggestions are off. Reload the page to try again."
   },
@@ -36,6 +38,10 @@
     "region": "Unsaved changes",
     "save": "Save changes"
   },
+  "createSummary": {
+    "discard": "Discard",
+    "showDetails": "Show what will be created"
+  },
   "breadcrumbs": {
     "home": "Home",
     "earlierPages": "Earlier pages"
@@ -45,9 +51,10 @@
     "edit": "Edit {label}"
   },
   "platformUnavailable": {
-    "back": "Go to overview",
     "title": "Unable to reach the runtime service",
-    "description": "Try again in a moment. If the service stays offline, contact your administrator."
+    "description": "Try again in a moment. If the service stays offline, contact your administrator.",
+    "engineTitle": "Container engine unavailable",
+    "engineDescription": "Rebroid got no answer from Docker or Podman."
   },
   "pageLoadFailure": {
     "retry": "Try again",
@@ -104,10 +111,6 @@
     "cpus": "{count, plural, one {# logical CPU} other {# logical CPUs}}",
     "total": "Host total <strong>{value}</strong>"
   },
-  "serviceDetail": {
-    "section": "Administration",
-    "trail": "System health"
-  },
   "liveResources": {
     "title": "Live resources",
     "statsFailed": "Could not collect live container stats.",
@@ -123,14 +126,70 @@
     "memoryDetailNoLimit": "peak {peak} · no Docker limit",
     "network": "Network",
     "networkDetail": "total ↓ {received} · ↑ {sent}",
-    "sampling": "Sampled every {seconds, number} s while this page is open. Nothing is stored; the graphs reset when you leave.",
-    "samplingWithSpan": "Sampled every {seconds, number} s while this page is open ({span} so far). Nothing is stored; the graphs reset when you leave."
+    "sampling": "Chart history is not saved.",
+    "samplingWithSpan": "History: {span}. Not saved."
   },
   "network": {
     "internetThrough": "Internet through {gateway}",
     "singleAddressPort": "Single address, port {port}",
     "remove": "Remove {range}",
     "alwaysAllowed": "Always allowed"
+  },
+  "networkAccess": {
+    "needsInternet": "Needs permission to use the internet.",
+    "outboundAccess": "Outbound access",
+    "mode": {
+      "approved": "Approved destinations only",
+      "internet": "Internet only",
+      "unrestricted": "Unrestricted"
+    },
+    "modeDescription": {
+      "internet": "The internet, but not your local network or other private networks.",
+      "unrestricted": "Any destination, including your local network."
+    },
+    "allowedLocal": "Allowed local destinations",
+    "allowed": "Allowed destinations",
+    "count": "{count, plural, one {# destination} other {# destinations}}",
+    "editAsText": "Edit as text",
+    "addLabel": "Add IPv4 destination",
+    "add": "Add",
+    "editLocalTitle": "Edit allowed local destinations",
+    "editTitle": "Edit allowed destinations",
+    "editDescription": "Saving replaces the list. Save the page to apply it.",
+    "useList": "Use list"
+  },
+  "egressRoute": {
+    "title": "Internet route",
+    "loadFailed": "Could not load egress gateways.",
+    "headingSeparator": ": ",
+    "noPermission": "You need permission to use egress gateways to change the internet route.",
+    "gateway": "Gateway",
+    "gatewayDescription": "Everything on the same gateway shares its exit IP address.",
+    "mode": {
+      "gateway": "Through an egress gateway",
+      "directDescription": "Through the server’s own internet connection.",
+      "gatewayDescription": "Through a VPN container. There is no internet while the gateway is down."
+    },
+    "added": {
+      "title": "{name} added",
+      "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
+    },
+    "card": {
+      "add": "Add gateway",
+      "loadFailed": "Could not load egress gateways",
+      "retry": "Retry",
+      "emptyTitle": "No egress gateways yet",
+      "emptyManage": "Add one on a VPN container you run, then choose it here.",
+      "emptyAdmin": "A platform administrator can add one under Networking.",
+      "change": "Change",
+      "choose": "Choose",
+      "changeLabel": "Change gateway",
+      "chooseLabel": "Choose gateway",
+      "manage": "Manage egress gateways",
+      "noneChosenTitle": "No gateway chosen",
+      "noneChosenDescription": "Select the gateway for the internet traffic.",
+      "previous": "was {name}"
+    }
   },
   "ipRangeBulkEdit": {
     "lineError": "Line {line, number, ::group-off}: {error}",
@@ -166,12 +225,6 @@
   "appCard": {
     "select": "Select {name}",
     "actions": "Actions for {name}",
-    "selectDevice": "Select device",
-    "selectApp": "Select app",
-    "copyToMyDevices": "Copy to my devices",
-    "copyToMyApps": "Copy to my apps",
-    "connection": "Connection",
-    "configuration": "Configuration",
     "view": "View {name}",
     "open": "Open {name}",
     "loadingActions": "Loading app actions",
@@ -274,6 +327,8 @@
   },
   "runProgress": {
     "checkingTarget": "Checking app and profile…",
+    "checkingVirtualMachine": "Checking the virtual machine…",
+    "checkingContainer": "Checking the container…",
     "startingApp": "Starting app…",
     "waitingForAndroid": "Waiting for Android…",
     "connectingDevice": "Connecting device…",
@@ -282,7 +337,25 @@
     "running": "Running workflow…",
     "stopping": "Stopping workflow…"
   },
+  "runFailure": {
+    "machineDenied": "Workflow access was denied",
+    "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner.",
+    "containerDeniedDescription": "Only administrators can run workflows on Docker containers.",
+    "container": "{reason, select, lost {There is no container with this name.} protected {This container belongs to Rebroid, so workflows cannot use it.} unidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} engineAway {The container engine does not answer.} dockerOff {Docker is turned off or not available, so containers cannot run workflows.} replaced {The container was recreated or renamed after it was chosen.} hostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} paused {The container is paused.} notRunning {The container is not running.} tooMany {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} withheld {The command ended with exit code {value, number, ::group-off}. Its output was not saved, because Rebroid could not confirm that the account may still use containers.} unanswered {The step timed out after {value, number} s, before the container engine answered, so the change may have run. Rebroid does not repeat it.} timeout {The command timed out after {value, number} s. It may still be running in the container.} other {The answer of the container engine was lost, so the change may have run. Rebroid does not repeat it.}}"
+  },
   "runEvents": {
+    "queued": "Workflow queued",
+    "started": "Workflow started",
+    "completed": "Workflow completed",
+    "canceled": "Workflow canceled",
+    "stepCompleted": "Completed: {step}",
+    "ocrReturned": "OCR returned {count, plural, one {# text box} other {# text boxes}}",
+    "ocrFailed": "OCR request failed",
+    "ocrCanceled": "OCR request canceled",
+    "agentStarted": "Device agent started",
+    "modelAnswered": "The model answered",
+    "screenObserved": "Screen observed",
+    "screenDescribed": "Screen described by the vision model",
     "toolStarted": "Using {tool}",
     "toolPrepared": "Prepared {tool}",
     "toolCompleted": "Completed {tool}",
@@ -303,7 +376,6 @@
     "stopFailed": "Could not stop workflow run",
     "stream": {
       "reconnecting": "Reconnecting to live updates…",
-      "invalidEvent": "A live event could not be read.",
       "unavailable": "Live updates are temporarily unavailable.",
       "loadFailed": "Could not load recorded events."
     },
@@ -323,7 +395,6 @@
     "title": "Run summary"
   },
   "externalDevice": {
-    "external": "External",
     "state": {
       "disconnected": "Disconnected",
       "connecting": "Connecting…",
@@ -368,8 +439,7 @@
       "resetView": "Reset view",
       "noResultsTitle": "No matching results",
       "noResultsDescription": "Try a different search or adjust the filters.",
-      "title": "No items yet",
-      "description": "Items will appear here when they are available."
+      "title": "No items yet"
     },
     "rowActions": "Row actions",
     "openRowActions": "Open row actions",
@@ -389,6 +459,7 @@
     "containsText": "Contains text",
     "updating": "Updating results…",
     "noTime": "No time recorded",
+    "noValue": "No value",
     "copyId": "Copy ID",
     "selected": "{count, number} selected",
     "selectPage": "Select current page",
@@ -397,7 +468,6 @@
     "selectionActions": "Selection actions",
     "clearSelection": "Clear selection",
     "selectIdle": "Select rows for bulk actions",
-    "selectAll": "Select all",
     "select": "Select",
     "moreTags": "{count, number} more: {tags}",
     "moreCount": "+{count, number}",
@@ -410,12 +480,13 @@
       "auditLog": "Audit log",
       "containers": "Containers",
       "deviceActivity": "Device activity",
-      "deviceRunHistory": "Device run history",
-      "devices": "Devices",
+      "deviceRunHistory": "Machine run history",
       "folder": "This folder",
       "gateways": "Gateways",
       "groups": "Groups",
+      "hosts": "Hosts",
       "images": "Images",
+      "machines": "Machines",
       "models": "Models",
       "networks": "Networks",
       "permissions": "Permissions",
@@ -434,5 +505,323 @@
       "webhooks": "Webhooks",
       "workflows": "Workflows"
     }
+  },
+  "machinePulse": {
+    "cpu": "CPU {value} busy",
+    "memory": "Memory {used} of {total} in use",
+    "waiting": "Reading usage…",
+    "unavailable": "Usage could not be read"
+  },
+  "machineType": {
+    "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}",
+    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} other {Runs on virtual machines of your hosts.}}"
+  },
+  "webhookNoDocker": {
+    "title": "Webhooks do not start workflows for Docker containers",
+    "description": "Administrators run them by hand, on a schedule or with a shortcut."
+  },
+  "machineRuns": {
+    "deletedWorkflow": "Deleted workflow",
+    "launch": "Run workflow",
+    "details": {
+      "label": "Run details",
+      "notFound": "Workflow run not found",
+      "loadFailed": "Could not load workflow run",
+      "notFoundDescription": "This run is unavailable for this machine.",
+      "retry": "Retry",
+      "runAgain": "Run again",
+      "fixInEditor": "Fix in editor",
+      "openInEditor": "Open in editor",
+      "stopping": "Stopping…",
+      "stopRun": "Stop run",
+      "refreshFailed": "Could not refresh workflow run",
+      "stopFailed": "Could not stop workflow run",
+      "summary": "Summary",
+      "events": "Events"
+    },
+    "fields": {
+      "runId": "Run ID",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration",
+      "trigger": "Trigger"
+    },
+    "history": {
+      "title": "Run history",
+      "columns": {
+        "workflow": "Workflow",
+        "status": "Status",
+        "time": "Time",
+        "trigger": "Trigger",
+        "duration": "Duration"
+      },
+      "run": "Run {id}",
+      "searchPlaceholder": "Search workflows or run IDs",
+      "searchDetail": "Run {id} · {status}",
+      "refreshFailed": "Could not refresh workflow runs",
+      "loadFailed": "Could not load workflow runs",
+      "emptyTitle": "No workflow runs yet",
+      "emptyDescription": "Run a workflow on this machine to see it here.",
+      "itemLabel": "runs"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "Manual",
+      "schedule": "Scheduled"
+    },
+    "outcome": {
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "allPassed": "All {steps} passed in {duration}",
+      "finishedIn": "Finished in {duration}",
+      "failedBeforeFirst": "Failed before the first step",
+      "failedAtStep": "Failed at step {step, number, ::group-off}",
+      "passedStoppedAfter": "{passed} passed · stopped after {duration}",
+      "stoppedAfterStep": "Stopped after step {count, number}",
+      "stoppedBeforeFirst": "Stopped before the first step",
+      "passed": "{passed} passed",
+      "doneSoFar": "{steps} done so far",
+      "starting": "Starting",
+      "slowerThanUsual": "slower than usual ({usual})",
+      "fasterThanUsual": "faster than usual ({usual})",
+      "aboutAsFast": "about as fast as usual",
+      "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
+      "passedOfTotal": "{passed, number} of {total, number} passed",
+      "median": " · median {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "temporary profile",
+        "named": "{name} profile",
+        "default": "default"
+      },
+      "stepFailed": "{step} failed",
+      "couldNotStart": "The workflow could not start",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "steps": "Steps",
+      "skipped": "Skipped",
+      "lastRuns": "Last {count, number} runs",
+      "recentAria": "Last {count, number} runs, oldest first",
+      "recentRunAria": "{status} run from {date}",
+      "run": "Run",
+      "copyRunId": "Copy run ID",
+      "openTrace": "Open full trace",
+      "fullTrace": "Full trace",
+      "status": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "running": "Running",
+        "queued": "Queued"
+      }
+    },
+    "stepTools": {
+      "record": "Record steps",
+      "try": "Try a step"
+    }
+  },
+  "groupPicker": {
+    "placeholder": "Search and add groups",
+    "empty": "No groups match your search.",
+    "selected": "{selected, number} of {count, plural, one {# group} other {# groups}} selected"
+  },
+  "fileBrowser": {
+    "folder": "Folder",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "nameErrors": {
+      "empty": "Enter a name.",
+      "reserved": "Choose a different name.",
+      "separator": "Names cannot contain path separators.",
+      "control": "Names cannot contain control characters.",
+      "tooLong": "Names cannot exceed {max, number} characters."
+    },
+    "locationsLabel": "File locations",
+    "moreFolders": "More folders",
+    "currentFolder": "Current folder",
+    "newFolder": "New folder",
+    "uploadFiles": "Upload files",
+    "saving": "Saving…",
+    "create": {
+      "title": "Create folder",
+      "description": "Create a folder in the current runtime directory.",
+      "label": "Folder name"
+    },
+    "rename": {
+      "title": "Rename item",
+      "description": "Rename this item without moving it to another directory.",
+      "label": "New name",
+      "submit": "Rename"
+    },
+    "delete": {
+      "folderTitle": "Delete folder?",
+      "fileTitle": "Delete file?",
+      "folderDescription": "Permanently delete “{path}” and everything inside it.",
+      "fileDescription": "Permanently delete “{path}”.",
+      "confirm": "Delete permanently",
+      "pending": "Deleting…",
+      "bulkTitle": "{count, plural, one {Delete # item?} other {Delete # items?}}",
+      "bulkDescription": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}}",
+      "bulkWithFolders": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}} Folders are deleted with everything inside them.",
+      "showItems": "Show items"
+    },
+    "inspector": {
+      "title": "File details",
+      "description": "Preview and actions for the selected file.",
+      "fileDetails": "File details",
+      "previewAlt": "Preview of {name}",
+      "path": "Path",
+      "type": "Type",
+      "file": "File",
+      "size": "Size",
+      "modified": "Modified",
+      "unknown": "Unknown"
+    },
+    "preparingDownload": "Preparing download…",
+    "download": "Download",
+    "deleteAction": "Delete",
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified"
+    },
+    "searchPlaceholder": "Search this folder",
+    "deleteSelected": "Delete selected",
+    "deleteSelectedCount": "Delete selected ({count, number})",
+    "sortLabel": "Sort by {field}, {direction, select, asc {ascending} other {descending}}",
+    "sort": "Sort",
+    "refreshing": "Refreshing…",
+    "entriesLabel": "Folder entries",
+    "openFolder": "Open folder",
+    "openNamed": "Open {name}",
+    "downloadNamed": "Download {name}",
+    "loadFailed": "Could not load this folder",
+    "tryAgain": "Try again",
+    "empty": {
+      "title": "This folder is empty",
+      "description": "Upload or drop files here, or choose another location."
+    },
+    "truncated": "Only the first {count, number} entries are shown.",
+    "status": {
+      "preparingMany": "Preparing {count, number} downloads.",
+      "preparingOne": "Preparing download for {name}.",
+      "entries": "{count, plural, one {# entry} other {# entries}} in {path}.",
+      "entriesRefreshing": "{count, plural, one {# entry} other {# entries}} in {path}, refreshing.",
+      "loading": "Loading {path}."
+    },
+    "destination": "Destination: {path}",
+    "uploads": {
+      "title": "Upload queue",
+      "active": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
+      "cancel": "Cancel {name}",
+      "retry": "Retry",
+      "skip": "Skip",
+      "replace": "Replace",
+      "dismiss": "Dismiss {name}",
+      "progressLabel": "Upload progress for {name}",
+      "status": {
+        "processing": "Processing…",
+        "progress": "{value, number, percent}",
+        "conflict": "File already exists",
+        "failed": "Failed",
+        "completed": "Complete",
+        "canceled": "Canceled",
+        "queued": "Queued",
+        "renamed": "Saved as {name}"
+      },
+      "errors": {
+        "failed": "File upload failed.",
+        "invalidResponse": "The upload service returned an invalid response.",
+        "timedOut": "File upload timed out.",
+        "tooLarge": "File upload exceeds the {limit, number} MB limit."
+      }
+    },
+    "toasts": {
+      "created": "Folder created",
+      "createdDescription": "{name} is available in {path}.",
+      "createFailed": "Could not create folder",
+      "renamed": "Item renamed",
+      "renamedDescription": "{from} is now {to}.",
+      "renameFailed": "Could not rename item",
+      "deleted": "{count, plural, one {Item deleted} other {# items deleted}}",
+      "deletedDescription": "{name} was permanently deleted.",
+      "deleteFailed": "Could not delete item",
+      "bulkDeleteFailed": "Some items could not be deleted",
+      "downloadFailed": "Could not download file"
+    }
+  },
+  "machineFiles": {
+    "home": "Home folder",
+    "session": {
+      "title": "No open session",
+      "description": "You can open the files of this computer while a session is connected.",
+      "connect": "Connect"
+    }
+  },
+  "machineActions": {
+    "open": "Open",
+    "openFullPage": "Open full page",
+    "more": "More actions",
+    "actionsFor": "Actions for {name}",
+    "select": "Select",
+    "liveScreen": "Open live screen",
+    "start": "Start",
+    "stop": "Stop",
+    "copyToMine": "Copy to my devices",
+    "configuration": "Configuration",
+    "connection": "Connection",
+    "exportDefinition": "Export definition",
+    "removeFromRecent": "Remove from recent",
+    "removeFromRecentFailed": "Could not remove the machine from recent",
+    "delete": "Delete",
+    "cancelAndDelete": "Cancel and delete"
+  },
+  "machineColor": {
+    "label": "Color",
+    "hint": "Automatic follows the first letter of the name.",
+    "automatic": "Automatic",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "lime": "Lime",
+      "green": "Green",
+      "teal": "Teal",
+      "cyan": "Cyan",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "pink": "Pink",
+      "slate": "Gray"
+    }
+  },
+  "connectionReadings": {
+    "unknown": "–"
+  },
+  "viewerWindow": {
+    "back": "Back to the machine"
+  },
+  "sharedFolder": {
+    "name": "Shared folder",
+    "description": "On the computer, this folder is the drive named {drive}. Put files here to open them there, and copy files there to download them here. Closing or reloading this page empties it.",
+    "closed": {
+      "title": "Remote Desktop is not connected",
+      "description": "The computer sees this folder only during a Remote Desktop session.",
+      "connect": "Connect"
+    },
+    "refused": {
+      "title": "The computer did not open this folder",
+      "description": "Windows and xrdp can use a shared folder. GNOME Remote Desktop cannot, so use an SSH connection there. You can also copy files through the clipboard."
+    },
+    "errors": {
+      "taken": "This name is already used in the folder.",
+      "invalid": "The name cannot contain < > : \" / \\ | ? * or end with a dot or a space.",
+      "missing": "This file or folder is no longer here.",
+      "full": "The shared folder holds too many files."
+    }
+  },
+  "accountLanguage": {
+    "saveFailed": "Could not save the language"
   }
 }

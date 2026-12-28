@@ -8,7 +8,12 @@ import {
 import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 import { Readable } from 'node:stream';
+import type { RuntimeFileUpload } from '@rebroid/core/contracts/android-runtime';
 import { type MultipartUploadRequest } from '../../../common/http-upload';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../../instance-admission/contracts/instance-admission.port';
 import {
   DEVICE_GUEST_FILES,
   type DeviceGuestFilesPort,
@@ -23,7 +28,6 @@ import type { AndroidApplication } from '../../android-application.entity';
 import type { RunningAndroidApplication } from '../../common/utils/running-application';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
-import { ApplicationRuntimeFileUploadDto } from '../dto/application-runtime-file.dto';
 import {
   assertRuntimeFileWritable,
   normalizeDataPath,
@@ -61,6 +65,15 @@ const requireNewUploadTarget = [
 const requireReplaceableTarget =
   '[ ! -L "$target" ] && { [ ! -e "$target" ] || [ -f "$target" ]; } || exit 43';
 
+/** `stat`'s mode in hexadecimal, size, modification time and path, of which only the name counts. */
+const statLine = /^([\da-f]+)\|(\d+)\|(-?\d+)\|.*\/([^/]+)$/;
+const fileTypeMask = 0xf000;
+/** What the listing shows. Links, sockets and devices are left out. */
+const fileTypes = new Map([
+  [0x4000, 'directory' as const],
+  [0x8000, 'file' as const],
+]);
+
 type UploadStaging = { directory: string; stagingName: string; root: string };
 
 const previewRuntimeKey = (app: AndroidApplication) =>
@@ -84,6 +97,8 @@ export class RuntimeDataFilesService {
     private readonly previews: RuntimeFilePreviewService,
     private readonly queries: AndroidAppsQueryService,
     private readonly redroid: RedroidRuntimeConfigService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   private writeRoot(scope: RuntimeFileScope) {
@@ -97,33 +112,27 @@ export class RuntimeDataFilesService {
       `candidate=${shellQuote(directory)}`,
       ...resolveDataPath('dir'),
       '[ -d "$dir" ] || exit 44',
-      'find "$dir" -mindepth 1 -maxdepth 1 -print 2>/dev/null | while IFS= read -r entry; do',
-      'name=${entry##*/}',
-      'modified=$(stat -c %Y "$entry" 2>/dev/null || echo 0)',
-      'if [ -d "$entry" ] && [ ! -L "$entry" ]; then',
-      '  printf "directory\\t%s\\t%s\\t0\\n" "$name" "$modified"',
-      'elif [ -f "$entry" ] && [ ! -L "$entry" ]; then',
-      '  size=$(stat -c %s "$entry" 2>/dev/null || wc -c < "$entry" 2>/dev/null || echo 0)',
-      '  printf "file\\t%s\\t%s\\t%s\\n" "$name" "$modified" "$size"',
-      'fi',
-      'done',
+      // One stat reads many entries: a process for each makes a large folder take seconds.
+      // An entry that is deleted meanwhile fails stat, but not the listing.
+      `find "$dir" -mindepth 1 -maxdepth 1 -exec stat -c '%f|%s|%Y|%n' {} + 2>/dev/null || true`,
     ]);
 
     return stdout
       .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [type, name = '', modified = '', value = '0'] = line.split('\t');
-        return runtimeFileEntry(
-          name,
-          posix.join(directory, name),
-          type === 'directory' ? 'directory' : 'file',
-          Number(value) || 0,
-          Number(modified),
-        );
+      .flatMap((line) => {
+        const [, mode, size, modified, name] = statLine.exec(line) ?? [];
+        const type = name && fileTypes.get(parseInt(mode, 16) & fileTypeMask);
+        if (!type) return [];
+        return [
+          runtimeFileEntry(
+            name,
+            posix.join(directory, name),
+            type,
+            Number(size),
+            Number(modified),
+          ),
+        ];
       })
-      .filter((entry) => entry.name.length > 0)
       .sort((left, right) => {
         if (left.type !== right.type) {
           return left.type === 'directory' ? -1 : 1;
@@ -132,23 +141,25 @@ export class RuntimeDataFilesService {
       });
   }
 
-  async uploadFile(
+  uploadFile(
     id: string,
     request: MultipartUploadRequest,
     requestedPath?: string,
     overwrite = false,
     scope: RuntimeFileScope = 'all',
   ) {
-    const root = this.writeRoot(scope);
-    return this.uploads.consumeFileUpload(id, request, async () => {
-      const app = await this.reconciler.requireRunningById(id);
-      const directory = normalizeDataPath(requestedPath);
-      assertRuntimeFileWritable(directory, root, true);
-      return (stream, name) =>
-        this.storeRunningFileStream(app, stream, name, directory, {
-          overwrite,
-          root,
-        });
+    return this.admission.admit('upload', async () => {
+      const root = this.writeRoot(scope);
+      return this.uploads.consumeFileUpload(id, request, async () => {
+        const app = await this.reconciler.requireRunningById(id);
+        const directory = normalizeDataPath(requestedPath);
+        assertRuntimeFileWritable(directory, root, true);
+        return (stream, name) =>
+          this.storeRunningFileStream(app, stream, name, directory, {
+            overwrite,
+            root,
+          });
+      });
     });
   }
 
@@ -320,7 +331,7 @@ export class RuntimeDataFilesService {
     originalName: string,
     directory: string,
     { overwrite, root }: { overwrite: boolean; root: string },
-  ): Promise<ApplicationRuntimeFileUploadDto> {
+  ): Promise<RuntimeFileUpload> {
     const fileName = normalizeEntryName(originalName);
     const resolvedDirectory = (
       await this.runDataCommand(app, [

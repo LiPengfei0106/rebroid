@@ -1,0 +1,250 @@
+{
+  "description": "Aplikacje i pulpity, które można uruchamiać, i zasoby dostępne dla każdego z nich.",
+  "add": "Nowe środowisko",
+  "back": "Wróć do środowisk",
+  "search": "Szukaj środowisk",
+  "columns": {
+    "name": "Nazwa",
+    "image": "Obraz",
+    "home": "Profil",
+    "access": "Dostęp",
+    "containers": "Kontenery",
+    "enabled": "Dostępne"
+  },
+  "home": {
+    "kept": "Trwały",
+    "temporary": "Tymczasowy"
+  },
+  "access": {
+    "everyone": "Wszyscy",
+    "nobody": "Tylko administratorzy"
+  },
+  "offer": "Udostępnij {name}",
+  "withdraw": "Wycofaj {name}",
+  "offerAction": "Udostępnij",
+  "withdrawAction": "Wycofaj",
+  "offerFailed": "Nie udało się zmienić środowiska {name}",
+  "unreadable": "Nie można odczytać zapisanych ustawień",
+  "edit": "Edytuj {name}",
+  "editAction": "Edytuj",
+  "deleteAction": "Usuń",
+  "bulk": {
+    "offer": "Udostępnij ({count, number})",
+    "withdraw": "Wycofaj ({count, number})",
+    "delete": "Usuń zaznaczone ({count, number})",
+    "offered": "{count, plural, one {Udostępniono środowisko} other {Udostępniono zaznaczone środowiska}}",
+    "withdrawn": "{count, plural, one {Wycofano środowisko} other {Wycofano zaznaczone środowiska}}",
+    "offerFailed": "{count, plural, one {Nie udało się zmienić środowiska} other {Nie udało się zmienić wszystkich środowisk}}"
+  },
+  "empty": {
+    "title": "Nie ma jeszcze środowisk",
+    "description": "Dodaj środowisko, aby umożliwić uruchamianie aplikacji lub pulpitu Linuksa."
+  },
+  "delete": {
+    "title": "Usunąć {name}?",
+    "description": "Z tego środowiska nie będzie można uruchamiać nowych kontenerów.",
+    "containers": "{count, plural, one {# utworzony z niego kontener nie zostanie usunięty, ale po zatrzymaniu nie da się go ponownie uruchomić.} few {# utworzone z niego kontenery nie zostaną usunięte, ale po zatrzymaniu nie da się ich ponownie uruchomić.} many {# utworzonych z niego kontenerów nie zostanie usuniętych, ale po zatrzymaniu nie da się ich ponownie uruchomić.} other {# utworzonego z niego kontenera nie da się po zatrzymaniu ponownie uruchomić.}}",
+    "confirm": "Usuń",
+    "pending": "Usuwanie…",
+    "done": "Usunięto {name}",
+    "bulkTitle": "{count, plural, one {Usunąć # zaznaczone środowisko?} few {Usunąć # zaznaczone środowiska?} many {Usunąć # zaznaczonych środowisk?} other {Usunąć # zaznaczonego środowiska?}}",
+    "bulkDescription": "Z tych środowisk nie będzie można uruchamiać nowych kontenerów.",
+    "bulkContainers": "{count, plural, one {# utworzony z nich kontener nie zostanie usunięty, ale po zatrzymaniu nie da się go ponownie uruchomić.} few {# utworzone z nich kontenery nie zostaną usunięte, ale po zatrzymaniu nie da się ich ponownie uruchomić.} many {# utworzonych z nich kontenerów nie zostanie usuniętych, ale po zatrzymaniu nie da się ich ponownie uruchomić.} other {# utworzonego z nich kontenera nie da się po zatrzymaniu ponownie uruchomić.}}",
+    "bulkDone": "Usunięto zaznaczone środowiska",
+    "bulkFailed": "Nie udało się usunąć wszystkich środowisk"
+  },
+  "chooseDescription": "Wybierz aplikację lub pulpit.",
+  "registries": {
+    "description": "Źródła obrazów dla środowisk.",
+    "add": "Dodaj rejestr",
+    "search": "Szukaj rejestrów",
+    "builtIn": "Wbudowane obrazy",
+    "withRebroid": "Razem z Rebroidem",
+    "columns": {
+      "name": "Nazwa",
+      "source": "Źródło",
+      "images": "Obrazy",
+      "updated": "Ostatnia aktualizacja"
+    },
+    "refresh": "Zaktualizuj {name}",
+    "refreshAction": "Zaktualizuj",
+    "refreshFailed": "Nie udało się zaktualizować rejestru {name}",
+    "editAction": "Zmień link",
+    "deleteAction": "Usuń",
+    "bulk": {
+      "refresh": "Zaktualizuj zaznaczone ({count, number})",
+      "delete": "Usuń zaznaczone ({count, number})",
+      "refreshed": "Zaktualizowano zaznaczone rejestry",
+      "refreshFailed": "Nie udało się zaktualizować wszystkich rejestrów"
+    },
+    "saved": "{name}: {count, plural, one {# obraz} few {# obrazy} many {# obrazów} other {# obrazu}}",
+    "dialog": {
+      "addTitle": "Dodaj rejestr",
+      "editTitle": "Zmień link rejestru {name}",
+      "description": "Rebroid odczyta teraz listę obrazów z tego linku, a kolejny raz dopiero przy aktualizacji.",
+      "link": "Link",
+      "invalid": "Wpisz link, który zaczyna się od https:// i nie zawiera nazwy użytkownika ani hasła.",
+      "taken": "Ten link jest już na liście.",
+      "add": "Dodaj",
+      "save": "Zapisz",
+      "reading": "Odczytywanie…"
+    },
+    "delete": {
+      "title": "Usunąć {name}?",
+      "description": "{count, plural, =0 {Obrazów z tego rejestru nie będzie można wybierać dla środowisk.} one {# środowisko używa obrazu z tego rejestru i nie uruchomi nowych kontenerów.} few {# środowiska używają obrazów z tego rejestru i nie uruchomią nowych kontenerów.} many {# środowisk używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.} other {# środowiska używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.}}",
+      "confirm": "Usuń",
+      "pending": "Usuwanie…",
+      "done": "Usunięto {name}",
+      "bulkTitle": "{count, plural, one {Usunąć # zaznaczony rejestr?} few {Usunąć # zaznaczone rejestry?} many {Usunąć # zaznaczonych rejestrów?} other {Usunąć # zaznaczonego rejestru?}}",
+      "bulkDescription": "{count, plural, =0 {Obrazów z tych rejestrów nie będzie można wybierać dla środowisk.} one {# środowisko używa obrazu z tych rejestrów i nie uruchomi nowych kontenerów.} few {# środowiska używają obrazów z tych rejestrów i nie uruchomią nowych kontenerów.} many {# środowisk używa obrazów z tych rejestrów i nie uruchomi nowych kontenerów.} other {# środowiska używa obrazów z tych rejestrów i nie uruchomi nowych kontenerów.}}",
+      "bulkDone": "Usunięto zaznaczone rejestry",
+      "bulkFailed": "Nie udało się usunąć wszystkich rejestrów"
+    }
+  },
+  "editor": {
+    "newDescription": "Każdy, kto uruchomi to środowisko, dostanie własny kontener z tymi ustawieniami.",
+    "editDescription": "Kontenery użyją nowych ustawień przy następnym uruchomieniu.",
+    "unreadable": {
+      "title": "Nie można odczytać zapisanych ustawień",
+      "description": "Zapisała je inna wersja Rebroid albo pęk kluczy szyfrowania nie może odblokować zmiennych środowiskowych. Dopóki nie zapiszesz środowiska ponownie, nie uruchomi się z niego żaden kontener. Poniżej widać ustawienia domyślne.",
+      "save": "Zapisz te ustawienia"
+    },
+    "details": "Szczegóły",
+    "image": "Obraz",
+    "change": "Zmień",
+    "changeTitle": "Zmiana obrazu",
+    "ownImage": "Własny obraz",
+    "reference": "Adres obrazu",
+    "referenceDescription": "Pełna nazwa obrazu ze znacznikiem lub skrótem. Rebroid pobiera go bez logowania do rejestru.",
+    "name": "Nazwa",
+    "descriptionLabel": "Opis",
+    "descriptionPlaceholder": "Przeglądarka dla działu wsparcia",
+    "colorDescription": "Nowe kontenery dostają ten kolor, a ich właściciele mogą go zmienić. Automatyczny zależy od pierwszej litery nazwy.",
+    "size": "Zasoby",
+    "sizeDescription": "Najwięcej, ile może zużyć kontener. Wszystkie działające kontenery jednej osoby mogą łącznie używać do {memory} pamięci i {cpus, plural, one {# procesora} few {# procesorów} many {# procesorów} other {# procesora}}.",
+    "memory": "Pamięć",
+    "cpus": "Procesory",
+    "cpusValue": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+    "home": "Profil",
+    "homeDescription": "Pliki, ustawienia i dane przeglądarki każdego kontenera. Zmiana dotyczy tylko nowych kontenerów.",
+    "persistent": "Trwały profil",
+    "persistentDescription": {
+      "kept": "Zachowywany między uruchomieniami. Użytkownik może raz uruchomić kontener bez niego albo go zresetować.",
+      "temporary": "Każde uruchomienie zaczyna się od zera, a po zatrzymaniu kontenera wszystko jest usuwane."
+    },
+    "access": "Dostęp",
+    "accessLabel": "Kto może uruchamiać to środowisko",
+    "audience": {
+      "everyone": {
+        "title": "Wszyscy",
+        "detail": "Każdy, kto ma uprawnienie do tworzenia kontenerów."
+      },
+      "groups": {
+        "title": "Wybrane grupy",
+        "detail": "Członkowie wybranych grup z uprawnieniem do tworzenia kontenerów."
+      }
+    },
+    "groups": "Grupy",
+    "groupsNobody": "Nie wybrano żadnej grupy. To środowisko mogą uruchamiać tylko administratorzy.",
+    "enabled": "Dostępne dla użytkowników",
+    "enabledDescription": "Gdy wyłączone, środowisko mogą uruchamiać tylko administratorzy. Nie wpływa to na działające kontenery.",
+    "network": "Sieć",
+    "gatewayUnknown": "niedostępną bramę",
+    "limits": "Limity",
+    "containersPerUser": "Kontenery na osobę",
+    "containersPerUserDescription": "Ile kontenerów z tego środowiska może mieć jedna osoba, razem z zatrzymanymi.",
+    "containersUnit": "{count, plural, one {kontener} few {kontenery} many {kontenerów} other {kontenera}}",
+    "idle": "Zatrzymywanie nieużywanych",
+    "idleDescription": {
+      "deployment": "Zgodnie z ustawieniem serwera: {when}.",
+      "own": "Zatrzymuje kontener, gdy jego ekran jest zamknięty przez podany czas.",
+      "never": "Kontenery działają, dopóki ktoś ich nie zatrzyma."
+    },
+    "idleWhen": {
+      "never": "nigdy",
+      "after": "po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}} z zamkniętym ekranem"
+    },
+    "idleOptions": {
+      "deployment": "Domyślnie",
+      "own": "Własne",
+      "never": "Nigdy"
+    },
+    "idleMinutes": "Zatrzymaj po",
+    "minutesUnit": "min",
+    "screen": "Ekran",
+    "clipboard": "Schowek",
+    "clipboardDescription": "Kopiowanie i wklejanie tekstu między przeglądarką a kontenerem.",
+    "uploads": "Przesyłanie plików",
+    "uploadsDescription": "Wysyłanie plików z przeglądarki do kontenera.",
+    "downloads": "Pobieranie plików",
+    "downloadsDescription": "Przeglądanie plików kontenera i pobieranie ich w przeglądarce.",
+    "startUp": "Uruchamianie",
+    "arguments": "Argumenty aplikacji",
+    "argumentsDescription": "Dodawane do polecenia, które uruchamia aplikację {app}.",
+    "variables": "Zmienne środowiskowe",
+    "variablesDescription": "Ustawiane w każdym kontenerze. Zmiennych, które ustawia sam Rebroid, nie można zmienić.",
+    "variableName": "Nazwa zmiennej {number, number}",
+    "variableValue": "Wartość zmiennej {number, number}",
+    "variableRemove": "Usuń zmienną {number, number}",
+    "variableAdd": "Dodaj zmienną",
+    "command": "Polecenie",
+    "commandDescription": "Działa obok aplikacji, a kontener zatrzymuje się, gdy polecenie się zakończy. Argumenty ze spacjami ujmij w cudzysłów. Zmienne, takie jak $HOME, nie są rozwijane.",
+    "commandOwnDescription": "Zastępuje polecenie obrazu, a kontener zatrzymuje się, gdy polecenie się zakończy. Argumenty ze spacjami ujmij w cudzysłów. Zmienne, takie jak $HOME, nie są rozwijane.",
+    "summary": {
+      "title": "Podsumowanie",
+      "correct": "Popraw zaznaczone pola",
+      "internet": "Internet",
+      "internetThrough": "Internet przez {gateway}",
+      "noInternet": "Bez internetu",
+      "local": "{count, plural, one {# adres lokalny} few {# adresy lokalne} many {# adresów lokalnych} other {# adresu lokalnego}}",
+      "containers": "{count, plural, one {# kontener na osobę} few {# kontenery na osobę} many {# kontenerów na osobę} other {# kontenera na osobę}}",
+      "idleAfter": "zatrzymanie po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}} bez użycia",
+      "idleNever": "działa także nieużywany",
+      "clipboard": "Schowek",
+      "uploads": "Przesyłanie plików",
+      "downloads": "Pobieranie plików",
+      "nothing": "Schowek oraz przesyłanie i pobieranie plików wyłączone",
+      "arguments": "Argumenty aplikacji",
+      "variables": "{count, plural, one {# zmienna} few {# zmienne} many {# zmiennych} other {# zmiennej}}",
+      "command": "Własne polecenie",
+      "default": "Domyślne ustawienia obrazu",
+      "allLocal": "wszystkie sieci lokalne"
+    },
+    "create": "Utwórz środowisko",
+    "creating": "Tworzenie…",
+    "created": "Utworzono {name}",
+    "networkAccess": {
+      "title": "Dostęp do sieci",
+      "description": "Z czym mogą się łączyć kontenery. Rebroid i serwer, na którym działa, są zawsze zablokowane.",
+      "approved": "Tylko adresy lokalne wymienione poniżej.",
+      "entryApproved": "Adres lokalny lub zakres CIDR, na przykład serwer plików. Możesz wkleić kilka naraz, oddzielając je przecinkami lub spacjami.",
+      "entryInternet": "Adresy lokalne, z którymi kontenery nadal mogą się łączyć, na przykład drukarka lub serwer. Możesz wkleić kilka naraz, oddzielając je przecinkami lub spacjami."
+    },
+    "internetRoute": {
+      "description": "Sposób dostępu kontenerów do internetu. Adresy w sieciach lokalnych serwera zawsze korzystają z połączenia bezpośredniego.",
+      "loadFailed": "Nie udało się odczytać listy bram."
+    }
+  },
+  "problems": {
+    "nameTooShort": "Wpisz co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
+    "imageReference": "Wpisz pełną nazwę obrazu, na przykład ghcr.io/example/desktop:1.0.",
+    "outOfRange": "Wpisz liczbę od {min} do {max}.",
+    "localNotAdded": "Dodaj ten adres albo wyczyść pole.",
+    "variables": "Popraw zaznaczone zmienne.",
+    "variableName": "Użyj liter, cyfr i podkreśleń. Pierwszym znakiem nie może być cyfra.",
+    "variableReserved": "Tę zmienną ustawia już Rebroid lub obraz.",
+    "variableTwice": "Ta zmienna jest już na liście.",
+    "commandIncomplete": "Zamknij cudzysłów lub usuń ukośnik na końcu.",
+    "commandEmptyArgument": "Argument nie może być pusty.",
+    "commandTooLong": "Użyj najwyżej {arguments, number} argumentów po {length, number} znaków.",
+    "imageUnknown": "Obraz {id} nie jest już dostępny. Wybierz inny.",
+    "gatewayMissing": "Wybierz bramę."
+  },
+  "networks": {
+    "empty": "Wpisz adres lokalny lub zakres CIDR.",
+    "invalid": "{entry} nie jest adresem IPv4 ani zakresem CIDR.",
+    "notLocal": "{entry} nie jest adresem lokalnym. Są nimi tylko 10.0.0.0/8, 172.16.0.0/12 i 192.168.0.0/16.",
+    "listed": "{entry} jest już na liście.",
+    "tooMany": "Lista może mieć najwyżej {max, number} wpisów."
+  }
+}

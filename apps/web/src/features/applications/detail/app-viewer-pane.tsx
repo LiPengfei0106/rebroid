@@ -7,7 +7,6 @@ import { Visible } from '@/components/ui/visible'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { DisplayViewerEmbed } from '@/features/applications/viewer/display/display-viewer-embed'
 import { AppViewer } from '@/features/applications/viewer/player/android-viewer'
-import { cn } from '@/lib/utils'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { ownedViewerCapabilities } from '@/shared/permissions/viewer-capabilities'
 import { StateView } from '@/shared/ui/state-view'
@@ -16,7 +15,7 @@ import { useApplicationViewerApp } from './application-viewer-context'
 import { createViewerStreamMetrics } from './viewer-stream-metrics'
 import type { ObservedStreamIssue } from './viewer-stream-issue'
 
-export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'top' }) => {
+export const AppViewerPane = () => {
   const t = useTranslations('applications.detail.viewerPane')
   const {
     app,
@@ -35,7 +34,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
   const [streamIssue, setStreamIssue] = useState<ObservedStreamIssue & { appId: string; runtimeId: string | null }>()
   const currentIssue =
     streamIssue?.appId === app.id && streamIssue.runtimeId === app.containerId ? streamIssue : undefined
-  const { onPrimaryAction, isRunningAction, isBusy } = useRuntimePowerActionContext()
+  const { onPrimaryAction, isWorking } = useRuntimePowerActionContext()
   const runtimeAvailable = app.status === 'running'
   const useDisplayWorkspace = canAttach && runtimeAvailable
   const canCopyApp = isForeignOwnedApp && hasPermission(permissions, 'applications:create')
@@ -43,10 +42,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
   useEffect(() => streamMetrics.clear(), [app.containerId, app.id, streamMetrics])
 
   return (
-    <AppViewerPaneLayout
-      placement={placement}
-      workspace={useDisplayWorkspace}
-    >
+    <AppViewerPaneLayout>
       <div className='relative flex w-full min-h-0 items-center justify-center'>
         <Visible when={canAttach && runtimeAvailable}>
           <DisplayViewerEmbed
@@ -90,7 +86,7 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
               )
             }
             canStart={canAttach && canStartCurrentApp}
-            isStarting={isRunningAction || isBusy}
+            isStarting={isWorking}
             onStart={onPrimaryAction}
           />
         </Visible>
@@ -99,27 +95,8 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
   )
 }
 
-export const AppViewerPaneLayout = ({
-  placement = 'side',
-  workspace = false,
-  children
-}: {
-  placement?: 'side' | 'top'
-  workspace?: boolean
-  children: ReactNode
-}) => (
-  <div
-    className={cn(
-      'flex w-full flex-col items-center justify-start gap-3 max-sm:max-w-full',
-      {
-        'max-w-none lg:sticky lg:top-10 lg:min-w-0 lg:flex-1 lg:self-stretch lg:pr-4 lg:pt-6':
-          placement === 'side' && workspace,
-        'max-w-[min(100%,42rem)] lg:sticky lg:top-10 lg:self-start lg:pr-4 lg:pt-6': placement === 'side' && !workspace,
-        'max-w-none': placement === 'top'
-      },
-      'max-sm:px-1'
-    )}
-  >
+export const AppViewerPaneLayout = ({ children }: { children: ReactNode }) => (
+  <div className='flex w-full max-w-none flex-col items-center justify-start gap-3 max-sm:max-w-full max-sm:px-1'>
     {children}
   </div>
 )

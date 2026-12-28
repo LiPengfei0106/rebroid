@@ -7,6 +7,8 @@ import { RuntimeImagesPageLoading } from './runtime-images-page-client'
 import { RuntimeNetworksPageLoading } from './runtime-networks-page-client'
 import { RuntimeVolumesPageLoading } from './runtime-volumes-page-client'
 
+const oneHost = { hosts: [{ id: 'local', name: 'This host' }], unavailableHosts: [] }
+
 const expectLoadingGrid = (headings: string[]) => {
   expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
   for (const heading of headings) {
@@ -21,17 +23,22 @@ describe('runtime inventory loading geometry', () => {
       <RuntimeInventoryEmptyState
         resource='containers'
         ownership='managed'
+        grid={oneHost}
         onShowAll={onShowAll}
+        onShowAllHosts={vi.fn()}
       />
     )
     expect(screen.getByRole('heading', { name: 'No Rebroid-managed containers' })).toBeVisible()
+    expect(screen.getByText('Other Docker containers may be available on this host.')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Show all Docker resources' }))
     expect(onShowAll).toHaveBeenCalledOnce()
     rerender(
       <RuntimeInventoryEmptyState
         resource='containers'
         ownership='all'
+        grid={oneHost}
         onShowAll={onShowAll}
+        onShowAllHosts={vi.fn()}
       />
     )
     expect(screen.getByRole('heading', { name: 'No Docker containers' })).toBeVisible()
@@ -53,7 +60,7 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid(['Container', 'State', 'Image', 'Application', 'Networks'])
+    expectLoadingGrid(['Container', 'State', 'Image', 'Machine', 'Networks'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
@@ -66,14 +73,11 @@ describe('runtime inventory loading geometry', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(9)
   })
 
-  it('uses the real volume columns without selection for the read-only grid', () => {
+  it('uses the real volume columns', () => {
     render(<RuntimeVolumesPageLoading />)
 
-    expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
-    for (const heading of ['Volume', 'Device', 'Size', 'Mounted by', 'Driver', 'Created']) {
-      expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
-    }
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    expectLoadingGrid(['Volume', 'Machine', 'Size', 'Mounted by', 'Driver', 'Created'])
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9)
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerVolumes')
   })
 })

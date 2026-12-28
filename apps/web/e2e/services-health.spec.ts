@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dockerOperationLimitsSchema } from '../src/shared/contracts/docker-operation-limits'
+import { dockerOperationLimitsSchema } from '@rebroid/core/contracts/settings-forms'
 import { defaultOrchestratorUiSettings } from '../src/shared/model/settings/orchestrator-ui-settings'
 import { filterGrid } from './filter-grid'
 
@@ -11,7 +11,10 @@ test('Firewall shows the connection above network policies and saves connection 
   const row = page.getByRole('row', { name: 'View details for Firewall agent' })
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(2)
   const detailsLink = page.viewportSize()!.width < 640 ? 'Firewall agent' : 'View details'
-  await expect(row.getByRole('link', { name: detailsLink, exact: true })).toHaveAttribute('href', '/security/firewall')
+  await expect(row.getByRole('link', { name: detailsLink, exact: true })).toHaveAttribute(
+    'href',
+    '/admin/networking/firewall'
+  )
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
 
   const firewall = { endpoint: '/run/draft-firewall.sock', timeoutMs: 6000 }
@@ -42,7 +45,7 @@ test('Firewall shows the connection above network policies and saves connection 
   await expect(policies.getByRole('table')).toBeVisible()
   await expect(policies.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/devices/preview-app?view=network'
+    '/machines/android/preview-app/network'
   )
   expect((await policies.boundingBox())!.y).toBeGreaterThan((await connection.boundingBox())!.y)
   const endpoint = connection.getByRole('textbox', { name: 'Endpoint' })
@@ -104,7 +107,6 @@ test('Docker failures stay compact and offer scoped recovery', async ({ page }) 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
   }
-  await page.screenshot({ path: `/tmp/rebroid-docker-errors-${test.info().project.name}.png`, animations: 'disabled' })
   limitsUnavailable = false
   await limitsError.getByRole('button', { name: 'Try again', exact: true }).click()
   await expect(limitsError).toHaveCount(0)
@@ -239,20 +241,16 @@ test('services show complete observed health and matching loading geometry', asy
     await expect(page.getByRole('row', { name: 'View details for Firewall agent' })).toContainText('Offline')
     await expect(
       page.getByRole('row', { name: 'View details for Docker' }).getByRole('link', { name: 'Docker', exact: true })
-    ).toHaveAttribute('href', '/runtime/docker')
+    ).toHaveAttribute('href', '/admin/docker')
     await expect(page.getByRole('link', { name: 'Orchestrator', exact: true })).toHaveAttribute(
       'href',
-      '/platform/services?service=orchestrator'
+      '/admin/system/health/orchestrator'
     )
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
       }, theme)
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-services-health-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
   }
 })
@@ -347,18 +345,13 @@ test('Docker service edits real limits, retains failed drafts, and leaves connec
         document.documentElement.className = value
       }, theme)
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-docker-service-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
   }
   await page.goto('/skeleton-contract-test?editor=service-orchestrator')
   await expect(page.getByRole('heading', { name: 'Orchestrator', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Docker diagnostics and limits' })).toHaveAttribute(
     'href',
-    '/runtime/docker'
+    '/admin/docker'
   )
   await expect(page.getByRole('heading', { name: 'Operation limits' })).toHaveCount(0)
 })

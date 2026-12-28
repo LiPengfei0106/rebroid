@@ -9,7 +9,10 @@ export const permissionCategories = {
   'network-access': 'Network access',
   'profiles-diagnostics': 'Profiles and diagnostics',
   'viewer-files': 'Viewer and files',
-  automations: 'Automations'
+  automations: 'Automations',
+  'virtual-machines': 'Virtual machines',
+  'container-workspaces': 'Containers',
+  'remote-desktops': 'Remote desktops'
 } as const
 
 export const permissionDefinitions = [
@@ -121,7 +124,7 @@ export const permissionDefinitions = [
     category: 'runtime-configuration',
     name: 'Change container arguments',
     description:
-      'Override container command arguments. While devices run privileged, only administrators can change arguments other than display settings.'
+      'Override container command arguments. While devices can reach the host, only administrators can change arguments other than display settings.'
   },
   {
     id: 'applications:configure-egress',
@@ -158,7 +161,7 @@ export const permissionDefinitions = [
     category: 'viewer-files',
     name: 'Transfer files',
     description:
-      'Upload and download files through the live viewer workspace. While devices run privileged, only administrators can change files outside shared storage.'
+      'Upload and download files through the live viewer workspace. While devices can reach the host, only administrators can change files outside shared storage.'
   },
   {
     id: 'applications:manage-files',
@@ -208,7 +211,7 @@ export const permissionDefinitions = [
     category: 'automations',
     name: 'Run ADB shell steps',
     description:
-      'Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host.'
+      'Allow automation steps that run Android shell commands. Only administrators can use them while devices can reach the host, because the root shell in Android can reach it too.'
   },
   {
     id: 'automations:manage-network',
@@ -221,6 +224,161 @@ export const permissionDefinitions = [
     category: 'automations',
     name: 'Run AI automations',
     description: 'Allow automation steps that use configured AI providers and tool calls.'
+  },
+  {
+    id: 'virtual-machines:view',
+    category: 'virtual-machines',
+    name: 'View virtual machines',
+    description:
+      'See the virtual machines you own in Machines and open their pages. Every other virtual machine permission requires it.'
+  },
+  {
+    id: 'virtual-machines:start',
+    category: 'virtual-machines',
+    name: 'Start virtual machines',
+    description: 'Start and resume owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:stop',
+    category: 'virtual-machines',
+    name: 'Stop virtual machines',
+    description: 'Shut down, force off and pause owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:restart',
+    category: 'virtual-machines',
+    name: 'Restart virtual machines',
+    description: 'Reboot and reset owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:change-autostart',
+    category: 'virtual-machines',
+    name: 'Change virtual machine autostart',
+    description: 'Turn autostart on or off for owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:edit-details',
+    category: 'virtual-machines',
+    name: 'Edit virtual machine details',
+    description:
+      'Change the display name, icon, color, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:configure-console',
+    category: 'virtual-machines',
+    name: 'Configure virtual machine consoles',
+    description:
+      'Set up the console and choose the keyboard layout of owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:view-backend-details',
+    category: 'virtual-machines',
+    name: 'View virtual machine backend details',
+    description:
+      'See the disks, network interfaces, graphics devices and XML of owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:manage-snapshots',
+    category: 'virtual-machines',
+    name: 'Manage virtual machine snapshots',
+    description:
+      'See, take, revert and delete snapshots of owned virtual machines. Reverting discards what happened since the snapshot. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:create',
+    category: 'virtual-machines',
+    name: 'Create virtual machines from templates',
+    description:
+      'Create virtual machines from the templates administrators make available, owned by the creator. Each template can limit how many one user has. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:delete',
+    category: 'virtual-machines',
+    name: 'Delete virtual machines',
+    description:
+      'Delete owned virtual machines, and the disks only they use. Deleted machines and disks cannot be brought back. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:open-console',
+    category: 'virtual-machines',
+    name: 'Open virtual machine consoles',
+    description: 'Open the graphical console of a virtual machine you can see. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:control-console',
+    category: 'virtual-machines',
+    name: 'Control virtual machine consoles',
+    description:
+      'Send keyboard and pointer input from an open virtual machine console. Requires Open virtual machine consoles.'
+  },
+  {
+    id: 'virtual-machines:sync-console-clipboard',
+    category: 'virtual-machines',
+    name: 'Sync virtual machine console clipboard',
+    description:
+      'Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles.'
+  },
+  {
+    id: 'container-workspaces:view',
+    category: 'container-workspaces',
+    name: 'View containers',
+    description:
+      'See the containers you own in Machines and open their pages. Every other container permission requires it.'
+  },
+  {
+    id: 'container-workspaces:create',
+    category: 'container-workspaces',
+    name: 'Create containers',
+    description:
+      'Start containers from the workspaces an administrator offers to you, and own them. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:operate',
+    category: 'container-workspaces',
+    name: 'Start, stop and delete containers',
+    description:
+      'Start, stop and delete owned containers, and their profiles. Deleted profiles cannot be brought back. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:open',
+    category: 'container-workspaces',
+    name: 'Open container screens',
+    description: 'Open the screen of a container you can see. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:control',
+    category: 'container-workspaces',
+    name: 'Control container screens',
+    description:
+      'Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens.'
+  },
+  {
+    id: 'container-workspaces:change-idle-limit',
+    category: 'container-workspaces',
+    name: 'Change when unused containers stop',
+    description:
+      'Set how long an owned container runs while its screen is closed, or keep it running without a limit. Requires View containers.'
+  },
+  {
+    id: 'remote-desktops:view',
+    category: 'remote-desktops',
+    name: 'View remote desktops',
+    description:
+      'See the remote desktops you saved in Machines and open their pages. Every other remote desktop permission requires it.'
+  },
+  {
+    id: 'remote-desktops:create',
+    category: 'remote-desktops',
+    name: 'Add remote desktops',
+    description:
+      'Save, change and delete remote desktops of your own, at any address that the server can reach, also on its local network. Also needed to enter an address for one that is linked to a virtual machine. Requires View remote desktops.'
+  },
+  {
+    id: 'remote-desktops:open',
+    category: 'remote-desktops',
+    name: 'Open remote desktops',
+    description:
+      'Connect to a remote desktop you can see over RDP, VNC or SSH, and use its clipboard. Requires View remote desktops.'
   }
 ] as const satisfies readonly {
   id: PermissionId

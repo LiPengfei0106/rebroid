@@ -1,12 +1,16 @@
 import { useMemo } from 'react'
 import {
+  IconBox,
   IconBug,
+  IconCameraPlus,
   IconCheck,
   IconClock,
   IconDeviceMobile,
   IconFiles,
   IconHandFinger,
+  IconMouse,
   IconNetwork,
+  IconPower,
   IconRoute,
   IconScreenshot,
   IconSparkles,
@@ -14,10 +18,10 @@ import {
   type Icon
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -40,8 +44,12 @@ export const STEP_DRAG_TYPE = 'application/x-rebroid-step'
 
 export const stepGroupIcons: Record<StepGroup, Icon> = {
   'Touch & gestures': IconHandFinger,
+  'Mouse & keyboard': IconMouse,
   'Text & clipboard': IconTypography,
   'Device & apps': IconDeviceMobile,
+  Power: IconPower,
+  Snapshots: IconCameraPlus,
+  Container: IconBox,
   Timing: IconClock,
   'Flow control': IconRoute,
   Checks: IconCheck,
@@ -52,12 +60,21 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
   AI: IconSparkles
 }
 
+const machineGroups: readonly StepGroup[] = [
+  'Touch & gestures',
+  'Mouse & keyboard',
+  'Text & clipboard',
+  'Device & apps',
+  'Power',
+  'Snapshots',
+  'Container'
+]
+
 /** The tile behind a step's icon, coloured by what kind of step it is. */
 export const stepGroupToneClassName = (group: StepGroup) => {
   if (group === 'Flow control') return 'bg-info/12 text-info'
   if (group === 'Timing' || group === 'Checks') return 'bg-warning/12 text-warning'
-  if (group === 'Touch & gestures' || group === 'Text & clipboard' || group === 'Device & apps')
-    return 'bg-primary/12 text-primary'
+  if (machineGroups.includes(group)) return 'bg-primary/12 text-primary'
   return 'bg-foreground/8 text-foreground-muted'
 }
 
@@ -82,7 +99,11 @@ const presentationRank = (uses: string) => {
  * Every step people can add, grouped in the catalog's order. Within a group the common steps come first: the blocks
  * lead Flow control, and actions follow the presentation table's order.
  */
-const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPaletteText) => {
+const stepPaletteGroups = (
+  commands: readonly AutomationCommand[],
+  text: StepPaletteText,
+  describe: (command: AutomationCommand) => string
+) => {
   const { label } = text
   const items: StepPaletteItem[] = [
     ...blockOptions(text).map(option => ({
@@ -103,7 +124,7 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
         return {
           choice: command.uses,
           label: label('action', command.uses, englishLabel),
-          description: label('actionDescription', command.uses, command.description || ''),
+          description: describe(command),
           keywords: `${command.uses} ${englishLabel} ${keywords ?? ''}`,
           group
         }
@@ -117,6 +138,8 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
 /** `stepPaletteGroups` in the active language. */
 export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const t = useTranslations('automationSteps')
-  const label = useCatalogLabel()
-  return useMemo(() => stepPaletteGroups(commands, { t, label }), [commands, label, t])
+  const label = useStepCatalogLabel()
+  const describe = useStepDescription()
+  const offered = useOfferedCommands(commands)
+  return useMemo(() => stepPaletteGroups(offered, { t, label }, describe), [offered, label, t, describe])
 }

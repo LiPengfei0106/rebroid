@@ -9,10 +9,11 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
+import type { CreateAndroidDevice } from '@rebroid/core/contracts/android-devices';
 import { rememberSavedProfile } from '../../common/utils/android-apps-profile-history.utils';
 import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime';
 import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime';
+import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import type { UploadedApkReference } from '../../../apk/contracts/apk-catalog.port';
 
 type ApplicationSettings = Awaited<ReturnType<SettingsService['getSettings']>>;
@@ -24,7 +25,7 @@ export class AndroidApplicationFactory {
   ) {}
 
   initialFields(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     settings: ApplicationSettings,
     containerImage: string,
     runtimeKind: RuntimeImageKind,
@@ -45,7 +46,7 @@ export class AndroidApplicationFactory {
       apkOriginalName: null,
       apkPackageName: null,
       uploadedApkId: null,
-      scrcpyTransport: settings.defaultScrcpyTransport,
+      scrcpyTransport: viewerTransport.WebRTC,
       adbPort: this.redroidConfig.adbPort,
       inactivityTimeoutSeconds:
         dto.inactivityTimeoutSeconds ??

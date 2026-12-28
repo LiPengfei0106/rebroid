@@ -1,0 +1,67 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { markSubjectOf } from '@/shared/ui/branding/mark-subject'
+import { useDocumentFaviconHref, useDocumentTitle, useMarkIdentity } from '@/shared/ui/document-identity'
+import { machineColors } from './machine-color'
+import { MachineIconGlyph } from './machine-icon'
+
+const svgNamespace = 'http://www.w3.org/2000/svg'
+
+/** Draws a machine's tile as an SVG address, from the glyph the page rendered, so the tab icon matches the lists. */
+const faviconFrom = (glyph: SVGSVGElement, tile: string, ink: string) => {
+  const icon = glyph.cloneNode(true) as SVGSVGElement
+  icon.removeAttribute('class')
+  icon.setAttribute('x', '5')
+  icon.setAttribute('y', '5')
+  icon.setAttribute('width', '22')
+  icon.setAttribute('height', '22')
+  icon.setAttribute('stroke', ink)
+  icon.setAttribute('stroke-width', '2.25')
+  const svg = document.createElementNS(svgNamespace, 'svg')
+  svg.setAttribute('xmlns', svgNamespace)
+  svg.setAttribute('viewBox', '0 0 32 32')
+  const background = document.createElementNS(svgNamespace, 'rect')
+  background.setAttribute('width', '32')
+  background.setAttribute('height', '32')
+  background.setAttribute('rx', '8')
+  background.setAttribute('fill', tile)
+  svg.append(background, icon)
+  return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
+}
+
+/** Names the tab after a machine, and shows its icon there and its kind in the Rebroid mark, while mounted. */
+export const MachineDocumentIdentity = ({
+  title,
+  icon,
+  name = title,
+  color
+}: {
+  title: string
+  icon: string | null | undefined
+  /** The machine's name, which gives the icon its colour, where the title says more than that. */
+  name?: string
+  color?: string | null
+}) => {
+  const glyphRef = useRef<HTMLSpanElement>(null)
+  const [href, setHref] = useState<string | null>(null)
+  useDocumentTitle(title)
+  useDocumentFaviconHref(href)
+  useMarkIdentity(markSubjectOf(icon))
+
+  useEffect(() => {
+    const glyph = glyphRef.current?.querySelector('svg')
+    const colors = machineColors({ name, color })
+    setHref(glyph && colors ? faviconFrom(glyph, colors.background, colors.ink) : null)
+  }, [icon, name, color])
+
+  return (
+    <span
+      ref={glyphRef}
+      aria-hidden
+      hidden
+    >
+      <MachineIconGlyph icon={icon} />
+    </span>
+  )
+}

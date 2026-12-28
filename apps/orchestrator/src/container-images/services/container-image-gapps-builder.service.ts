@@ -18,7 +18,7 @@ import {
 import { gappsBuilderFor } from '../gapps/registry';
 import { GappsBuildOperations } from '../gapps/operations';
 import { gappsDockerfile, gappsRuntimeMetadata } from '../gapps/image';
-import type { StartGappsBuildDto } from '../dto/gapps-build.dto';
+import type { StartGappsBuild } from '@rebroid/core/contracts/container-images';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { validateContainerImageBuildReference } from '../utils/container-image-reference';
 import { ContainerImageBuildArchiveService } from './container-image-build-archive.service';
@@ -31,6 +31,10 @@ import { ContainerImageGappsPresetService } from './container-image-gapps-preset
 import { ContainerImageGappsSourceService } from './container-image-gapps-source.service';
 import { ContainerImageGappsWorkerService } from './container-image-gapps-worker.service';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
@@ -65,6 +69,7 @@ export class ContainerImageGappsBuilderService
     private readonly lifecycle: ContainerImageBuildLifecycleService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   async onModuleInit() {
@@ -79,12 +84,13 @@ export class ContainerImageGappsBuilderService
     clearTimeout(this.retryTimer);
   }
 
-  startBuild(dto: StartGappsBuildDto) {
+  startBuild(dto: StartGappsBuild) {
     return this.admission.admit('upload', () => this.queueBuild(dto));
   }
 
-  private async queueBuild(dto: StartGappsBuildDto) {
+  private async queueBuild(dto: StartGappsBuild) {
     this.features.assertEnabled('feature.image-builder');
+    await this.disk.assertRoom();
     const resources = await this.presets.list();
     if (!resources.resources.canBuild) {
       throw new RequestRejectedError(

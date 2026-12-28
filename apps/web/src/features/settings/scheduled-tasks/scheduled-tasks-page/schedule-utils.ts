@@ -1,7 +1,8 @@
+import { featurePresentations } from '@/shared/capabilities'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { cronToSchedule, defaultSchedule } from '@/shared/model/automation-schedule'
 import type { FormState } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
-import type { ScheduledTask, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
+import type { ScheduledTask, ScheduledTaskAction, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
 export const actionNeedsDanglingOnly = (type: ScheduledTaskActionType) => type === 'prune_images'
 
@@ -17,6 +18,16 @@ export type RetentionActionType = (typeof retentionActionTypes)[number]
 /** The action, when it removes data older than a number of days. */
 export const retentionActionFor = (type: ScheduledTaskActionType): RetentionActionType | undefined =>
   retentionActionTypes.find(retentionType => retentionType === type)
+
+/** The two power actions of a virtual machine, which store the machine they act on. */
+export const actionNeedsMachine = (type: ScheduledTaskActionType) =>
+  type === 'start_virtual_machine' || type === 'shut_down_virtual_machine'
+
+export type MachineRef = { hostId: string; uuid: string }
+
+/** The machine a payload names, or undefined while none is picked. */
+export const machineRefOf = (payload: ScheduledTask['payload'] | undefined): MachineRef | undefined =>
+  payload?.hostId && payload.uuid ? { hostId: payload.hostId, uuid: payload.uuid } : undefined
 
 export const defaultForm = (actionType: ScheduledTaskActionType): FormState => ({
   name: '',
@@ -42,6 +53,8 @@ export const normalizePayload = (form: FormState) => {
     return { danglingOnly: form.payload?.danglingOnly ?? true }
   }
 
+  if (actionNeedsMachine(form.actionType)) return machineRefOf(form.payload) ?? null
+
   if (retentionActionFor(form.actionType)) {
     return { retentionDays: Number(form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)) }
   }
@@ -49,30 +62,17 @@ export const normalizePayload = (form: FormState) => {
   return null
 }
 
-const dockerCleanupActions = new Set<ScheduledTaskActionType>([
-  'prune_images',
-  'prune_containers',
-  'prune_networks',
-  'prune_volumes',
-  'prune_all'
-])
-const scheduledTaskGroups = ['docker', 'retention', 'integrity', 'custom'] as const
-export type ScheduledTaskGroup = (typeof scheduledTaskGroups)[number]
+type TaskCapability = ScheduledTaskAction['capability']
 
-/** Built-in tasks group by what they clean; custom tasks are listed together last. */
-export const scheduledTaskGroup = (task: ScheduledTask): ScheduledTaskGroup => {
-  if (task.kind === 'custom') return 'custom'
-  if (dockerCleanupActions.has(task.actionType)) return 'docker'
-  if (retentionActionFor(task.actionType)) return 'retention'
-  return 'integrity'
-}
+/** Unknown for an action that this release no longer has, which comes last. */
+const capabilityOrder = (capability: TaskCapability | undefined) =>
+  capability ? featurePresentations[capability].order : Number.MAX_SAFE_INTEGER
 
-/** Stable-sorts tasks into their groups while keeping the chosen order inside each group. */
-export const groupScheduledTasks = (tasks: readonly ScheduledTask[]) =>
-  tasks.toSorted(
-    (left, right) =>
-      scheduledTaskGroups.indexOf(scheduledTaskGroup(left)) - scheduledTaskGroups.indexOf(scheduledTaskGroup(right))
-  )
+/** Stable-sorts by feature, in the order the Features page lists them, and keeps the chosen order inside each one. */
+export const groupByCapability = <Item>(
+  items: readonly Item[],
+  capabilityOf: (item: Item) => TaskCapability | undefined
+) => items.toSorted((left, right) => capabilityOrder(capabilityOf(left)) - capabilityOrder(capabilityOf(right)))
 
 const destructiveRunActions = ['prune_containers', 'prune_volumes', 'prune_all'] as const
 export type DestructiveRunAction = (typeof destructiveRunActions)[number]

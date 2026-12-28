@@ -1,3 +1,8 @@
+import { maxServiceLogTail } from '@rebroid/core/logging/service-log-tail';
+import {
+  type ServiceLogEntry,
+  type ServiceLogs,
+} from '@rebroid/core/contracts/logging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { hostname } from 'node:os';
 import {
@@ -8,12 +13,9 @@ import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../docker/contracts/docker-platform-containers.port';
+import { readEngine } from '../../docker/contracts/engine-read';
 import type { ContainerLogEntry } from '../../docker/docker.types';
-import {
-  maxServiceLogTail,
-  type ServiceLogEntryDto,
-  type ServiceLogsDto,
-} from '../dto/service-logs.dto';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { resolveServiceLogSources } from '../utils/service-log-sources';
 
 const defaultServiceLogTail = 500;
@@ -31,9 +33,9 @@ type SourceRead = {
 export const mergeNewest = (
   reads: readonly SourceRead[],
   limit: number,
-): ServiceLogEntryDto[] => {
+): ServiceLogEntry[] => {
   const cursors = reads.map((read) => read.entries.length - 1);
-  const merged: ServiceLogEntryDto[] = [];
+  const merged: ServiceLogEntry[] = [];
   while (merged.length < limit) {
     let pick = -1;
     let newest = '';
@@ -75,6 +77,7 @@ export class ServiceLogsService {
     private readonly containers: DockerPlatformContainersPort,
     @Inject(DOCKER_EGRESS_ADAPTER)
     private readonly egressAdapters: DockerEgressAdapterPort,
+    private readonly features: FeatureFlagsService,
     @Optional() @Inject(SERVICE_LOG_HOSTNAME) ownHostname?: string,
   ) {
     this.ownHostname = ownHostname ?? hostname();
@@ -83,12 +86,15 @@ export class ServiceLogsService {
   async read(
     tail = defaultServiceLogTail,
     sinceSeconds?: number,
-  ): Promise<ServiceLogsDto> {
+  ): Promise<ServiceLogs> {
     const lines = Math.min(tail, maxServiceLogTail);
-    const [containers, egressAdapterNames] = await Promise.all([
-      this.containers.listPlatformContainers(),
-      this.egressAdapterNames(),
-    ]);
+    const { data, unavailable } = await readEngine(this.features, () =>
+      Promise.all([
+        this.containers.listPlatformContainers(),
+        this.egressAdapterNames(),
+      ]),
+    );
+    const [containers, egressAdapterNames] = data ?? [[], []];
     const sources = resolveServiceLogSources(containers, {
       ownHostname: this.ownHostname,
       egressAdapterNames,
@@ -118,6 +124,7 @@ export class ServiceLogsService {
         available,
       })),
       entries: mergeNewest(reads, lines),
+      ...(unavailable && { unavailable }),
     };
   }
 

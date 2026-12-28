@@ -1,8 +1,19 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
+  type OnApplicationBootstrap,
 } from '@nestjs/common';
+import type {
+  AiModelCatalogProvider,
+  AiProvider,
+  AiProviderHealth,
+  CreateAiProvider,
+  CreateAiProviderModel,
+  UpdateAiProvider,
+  UpdateAiProviderModel,
+} from '@rebroid/core/contracts/ai-providers';
 import { text } from './ai-provider-values';
 import { replaceAiProvider, requireAiProvider } from './ai-provider-catalog';
 import { aiProviderErrorMessage } from './utils/ai-provider-health.utils';
@@ -13,10 +24,17 @@ import {
   normalizeAiModel,
   normalizeAiProvider,
   normalizeDefaultModel,
-  resolveUpdatedApiKey,
 } from './ai-provider-settings';
+import {
+  hasPlainKey,
+  openAiProvider,
+  sealAiProviderKey,
+  sealPlainKey,
+  updatedAiProviderKey,
+  type StoredAiProvider,
+} from './ai-provider-keys';
+import { workflowEncryptionKeys } from '../database/workflow-keyring';
 import type {
-  AutomationAiProvider,
   AutomationAiProviderModel,
   AutomationAiProviderModelRole,
 } from '../ai-provider/contracts/ai-provider';
@@ -24,21 +42,19 @@ import type { AiProviderResolver } from '../ai-provider/contracts/ai-provider-re
 import { AiProviderHealthService } from './ai-provider-health.service';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
-import type {
-  AutomationAiProviderResponseDto,
-  CreateAutomationAiProviderDto,
-  CreateAutomationAiProviderModelDto,
-  UpdateAutomationAiProviderDto,
-  UpdateAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider.dto';
-import type { AutomationAiProviderHealthDto } from './dto/automation-ai-provider-health.dto';
 
-const providerResponse = (
-  provider: AutomationAiProvider,
-): AutomationAiProviderResponseDto => {
-  const billingIssue = isOfficialOpenAiProvider(provider)
-    ? getOpenAiBillingIssue(provider)
-    : undefined;
+/** The issue is recorded per key. While the key cannot be opened, there is none to show. */
+const billingIssueOf = (provider: StoredAiProvider) => {
+  if (!isOfficialOpenAiProvider(provider)) return undefined;
+  try {
+    return getOpenAiBillingIssue(openAiProvider(provider));
+  } catch {
+    return undefined;
+  }
+};
+
+const providerResponse = (provider: StoredAiProvider): AiProvider => {
+  const billingIssue = billingIssueOf(provider);
   return {
     ...maskProvider(provider),
     ...(billingIssue && { billingIssue }),
@@ -46,19 +62,40 @@ const providerResponse = (
 };
 
 @Injectable()
-export class AiProviderSettingsService implements AiProviderResolver {
+export class AiProviderSettingsService
+  implements AiProviderResolver, OnApplicationBootstrap
+{
+  private readonly logger = new Logger(AiProviderSettingsService.name);
+
   constructor(
     private readonly store: OrchestratorSettingsStore,
     private readonly aiProviderHealth: AiProviderHealthService,
     private readonly aiProviderModelDownloads: AiProviderModelDownloadService,
   ) {}
 
+  /** Seals the plain keys of earlier releases and restored backups. The keyring is loaded by now if there is one. */
+  async onApplicationBootstrap() {
+    if (!workflowEncryptionKeys()) return;
+    try {
+      const { aiProviders } = await this.store.getStoredSettings();
+      if (!aiProviders.some(hasPlainKey)) return;
+      await this.store.updateSettings((current) => ({
+        ...current,
+        aiProviders: current.aiProviders.map(sealPlainKey),
+      }));
+    } catch {
+      this.logger.error(
+        'The API keys of AI providers could not be sealed. The next start tries again.',
+      );
+    }
+  }
+
   async listProviders() {
     const settings = await this.store.getStoredSettings();
     return settings.aiProviders.map(providerResponse);
   }
 
-  async listEnabledModelCatalog() {
+  async listEnabledModelCatalog(): Promise<AiModelCatalogProvider[]> {
     const settings = await this.store.getStoredSettings();
     return settings.aiProviders
       .filter((provider) => provider.enabled)
@@ -108,30 +145,21 @@ export class AiProviderSettingsService implements AiProviderResolver {
         `No enabled ${role} AI model is configured for provider "${provider.id}".`,
       );
     }
-    return { provider, model };
+    return { provider: openAiProvider(provider), model };
   }
 
   async checkProviderHealth(
     providerId: string,
     modelId?: string,
     role?: AutomationAiProviderModelRole,
-  ): Promise<AutomationAiProviderHealthDto> {
-    if (
-      role &&
-      role !== 'controller' &&
-      role !== 'planner' &&
-      role !== 'vision'
-    ) {
-      throw new BadRequestException(`Unsupported AI model role "${role}".`);
-    }
-    const provider = requireAiProvider(
-      await this.store.getStoredSettings(),
-      providerId,
+  ): Promise<AiProviderHealth> {
+    const provider = openAiProvider(
+      requireAiProvider(await this.store.getStoredSettings(), providerId),
     );
     return this.aiProviderHealth.checkProviderHealth(provider, modelId, role);
   }
 
-  async checkCandidateHealth(dto: CreateAutomationAiProviderDto) {
+  async checkCandidateHealth(dto: CreateAiProvider) {
     const provider = normalizeAiProvider({
       ...dto,
       enabled: true,
@@ -141,9 +169,8 @@ export class AiProviderSettingsService implements AiProviderResolver {
   }
 
   async listRemoteModels(providerId: string) {
-    const provider = requireAiProvider(
-      await this.store.getStoredSettings(),
-      providerId,
+    const provider = openAiProvider(
+      requireAiProvider(await this.store.getStoredSettings(), providerId),
     );
     try {
       return await this.aiProviderHealth.listRemoteModels(provider);
@@ -152,8 +179,12 @@ export class AiProviderSettingsService implements AiProviderResolver {
     }
   }
 
-  async createProvider(dto: CreateAutomationAiProviderDto) {
-    const provider = normalizeAiProvider(dto);
+  async createProvider(dto: CreateAiProvider) {
+    const plain = normalizeAiProvider(dto);
+    const provider = {
+      ...plain,
+      apiKey: sealAiProviderKey(plain.id, plain.apiKey ?? null),
+    };
     await this.store.updateSettings((settings) => {
       if (settings.aiProviders.some((item) => item.id === provider.id)) {
         throw new BadRequestException(
@@ -168,20 +199,23 @@ export class AiProviderSettingsService implements AiProviderResolver {
     return providerResponse(provider);
   }
 
-  async updateProvider(providerId: string, dto: UpdateAutomationAiProviderDto) {
+  async updateProvider(providerId: string, dto: UpdateAiProvider) {
     const settings = await this.store.updateSettings((current) =>
-      replaceAiProvider(current, providerId, (provider) =>
-        normalizeAiProvider(
+      replaceAiProvider(current, providerId, (provider) => {
+        const next = normalizeAiProvider(
           {
             ...provider,
             ...dto,
             id: dto.id ?? provider.id,
-            apiKey: resolveUpdatedApiKey(provider.apiKey, dto.apiKey),
             models: dto.models ?? provider.models,
           },
           provider,
-        ),
-      ),
+        );
+        return {
+          ...next,
+          apiKey: updatedAiProviderKey(provider, next.id, dto.apiKey),
+        };
+      }),
     );
     return providerResponse(
       requireAiProvider(settings, text(dto.id) || providerId),
@@ -202,10 +236,7 @@ export class AiProviderSettingsService implements AiProviderResolver {
     });
   }
 
-  async createProviderModel(
-    providerId: string,
-    dto: CreateAutomationAiProviderModelDto,
-  ) {
+  async createProviderModel(providerId: string, dto: CreateAiProviderModel) {
     const updatedModels = await this.updateProviderModels(
       providerId,
       (models) => {
@@ -223,7 +254,7 @@ export class AiProviderSettingsService implements AiProviderResolver {
   async updateProviderModel(
     providerId: string,
     modelId: string,
-    dto: UpdateAutomationAiProviderModelDto,
+    dto: UpdateAiProviderModel,
   ) {
     const updatedModels = await this.updateProviderModels(
       providerId,

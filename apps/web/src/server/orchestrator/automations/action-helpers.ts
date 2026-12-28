@@ -1,20 +1,33 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
-import { visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
-import { externalAutomationCapability, externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities'
+import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
+import { externalDefinitionIssue, type WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
-import { OrchestratorRequestError } from '../request'
+import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
+import {
+  assertMayRunOn,
+  assertMayUseKind,
+  assertWorkflowType,
+  kindOf,
+  mayRunOn,
+  mayRunOnSomeKind,
+  targetKindOf
+} from './target-permissions'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
 
-type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
+type CurrentAutomationUser = Pick<
+  Awaited<ReturnType<typeof getCurrentUserContext>>,
+  'permissions' | 'isPlatformAdmin' | 'tokenId' | 'scopes'
+>
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
   assertPermission(user.permissions, permission, 'You do not have permission to use automations.')
@@ -36,15 +49,16 @@ const commandPermissionIsKnown = (permission: string): permission is PermissionI
 
 const canUseAutomationCommand = (
   user: CurrentAutomationUser,
-  command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly'>
+  command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly' | 'needs'>
 ) =>
+  mayRunOnSomeKind(user, command) &&
   (!command.administratorOnly || user.isPlatformAdmin) &&
   command.requiredPermissions.every(
     permission => commandPermissionIsKnown(permission) && hasPermission(user.permissions, permission)
   )
 
 const administratorOnlyError = () =>
-  new PublicActionError('Android shell access is limited to administrators while devices run privileged.', {
+  new PublicActionError('Android shell access is limited to administrators while devices can reach the host.', {
     code: 'forbidden',
     status: 403
   })
@@ -58,52 +72,48 @@ export const assertRawShellPermission = (user: CurrentAutomationUser, commands: 
   if (administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
 }
 
+const unsupportedCommandError = (uses: string) =>
+  new PublicActionError(`Unsupported automation command "${uses}".`, { code: 'validation' })
+
 const defaultAiCapabilitiesFor = (commands: readonly AutomationCommand[]) =>
   commands.filter(command => isDefaultAiCapability(command.uses)).map(command => command.uses)
 
-const externalPermission = {
-  screen: 'applications:capture-screenshot',
-  input: 'applications:control-viewer',
-  clipboard: 'applications:sync-clipboard'
-} as const
-
-const allowsExternalCommand = (user: CurrentAutomationUser, uses: string) => {
-  const capability = externalAutomationCapability(uses)
-  return (
-    capability === 'neutral' ||
-    (capability !== undefined && hasPermission(user.permissions, externalPermission[capability]))
-  )
-}
-
-export const assertExternalCommandPermission = (user: CurrentAutomationUser, uses: string) => {
+/** Checks that the account may use connected devices, and this command on them. */
+export const assertExternalCommandPermission = async (user: CurrentAutomationUser, uses: string) => {
   assertAutomationPermission(user, 'devices:use-external')
-  if (!allowsExternalCommand(user, uses)) {
-    throw new PublicActionError(`Command "${uses}" is unavailable for this external device or account.`, {
-      code: 'forbidden',
-      status: 403
-    })
-  }
+  const command = (await orchestratorAutomationsClient.listCommands()).find(item => item.uses === uses)
+  if (!command) throw unsupportedCommandError(uses)
+  assertMayRunOn(user, 'external-device', command)
 }
 
+/**
+ * Checks every step of a workflow on the type of machine it declares. `target` is what it is about to run on, which
+ * has to be of that type; without one the workflow is only being saved.
+ */
 export const assertDefinitionPermissions = async (
   user: CurrentAutomationUser,
   definition: AutomationDefinition,
-  external = false
+  target?: WorkflowTargetOffer
 ) => {
-  if (external) {
-    assertAutomationPermission(user, 'devices:use-external')
-    const issue = externalDefinitionIssue(definition)
-    if (issue) throw new PublicActionError(issue, { code: 'validation' })
+  if (target) {
+    assertMayUseKind(user, kindOf(target))
+    assertWorkflowType(definition, kindOf(target))
   }
+  const on = target ?? targetKindOf(definition)
+  assertMayUseKind(user, kindOf(on))
+  if (on === 'external-device') assertAutomationPermission(user, 'devices:use-external')
   const commands = await orchestratorAutomationsClient.listCommands()
   const commandByUses = new Map(commands.map(command => [command.uses, command]))
+  if (on === 'external-device') {
+    // Only a managed device has Android's system, so a command that is not in the list counts as unsupported.
+    const issue = externalDefinitionIssue(definition, uses => commandByUses.get(uses)?.needs ?? ['android-system'])
+    if (issue) throw new PublicActionError(issue, { code: 'validation' })
+  }
   let defaultAiCapabilities: string[] | undefined
   const assertCommandPermissions = (uses: string) => {
-    if (external) assertExternalCommandPermission(user, uses)
     const command = commandByUses.get(uses)
-    if (!command) {
-      throw new PublicActionError(`Unsupported automation command "${uses}".`, { code: 'validation' })
-    }
+    if (!command) throw unsupportedCommandError(uses)
+    assertMayRunOn(user, on, command)
     for (const permission of command.requiredPermissions) {
       if (!commandPermissionIsKnown(permission)) {
         throw new PublicActionError(`Automation command "${uses}" requires an unknown permission.`, {
@@ -117,15 +127,14 @@ export const assertDefinitionPermissions = async (
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
+    // A command's own permissions do not tell that one of its steps names an AI model.
+    if (stepUsesAi(step)) assertAutomationPermission(user, 'automations:run-ai')
     if (step.uses === 'ai.run') {
       if (step.with.rawShellPolicy === 'allowlisted') assertRawShellPermission(user, commands)
       const { capabilities } = step.with
       if (capabilities === undefined) {
         defaultAiCapabilities ??= defaultAiCapabilitiesFor(
-          commands.filter(
-            command =>
-              canUseAutomationCommand(user, command) && (!external || allowsExternalCommand(user, command.uses))
-          )
+          commands.filter(command => canUseAutomationCommand(user, command) && mayRunOn(user, on, command))
         )
         return
       }
@@ -149,10 +158,10 @@ export const listPermittedAutomationCommands = async (user: CurrentAutomationUse
   return commands.filter(command => canUseAutomationCommand(user, command))
 }
 
-/** The steps an account may try on one device: what it may run there, without the device agent's AI step. */
-export const listStepTrialCommands = async (user: CurrentAutomationUser, external: boolean) =>
+/** The steps an account may try or draft with on a machine: what it may run there, without the device agent's step. */
+export const listCommandsFor = async (user: CurrentAutomationUser, on: WorkflowTargetOffer) =>
   (await listPermittedAutomationCommands(user)).filter(
-    command => command.uses !== 'ai.run' && (!external || allowsExternalCommand(user, command.uses))
+    command => command.uses !== 'ai.run' && mayRunOn(user, on, command)
   )
 
 export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser, yaml: string) => {
@@ -161,17 +170,12 @@ export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser,
   return validation
 }
 
-export const listPermittedDraftCommands = async (user: CurrentAutomationUser, external = false) =>
-  (await listPermittedAutomationCommands(user))
-    .filter(command => command.uses !== 'ai.run' && (!external || allowsExternalCommand(user, command.uses)))
-    .map(command => command.uses)
-
-export const listPermittedDefaultAiCapabilities = async (user: CurrentAutomationUser, external = false) =>
-  defaultAiCapabilitiesFor(
-    (await listPermittedAutomationCommands(user)).filter(
-      command => !external || allowsExternalCommand(user, command.uses)
-    )
-  )
+/** What the AI agent may use on a device of the account when nothing else is named. */
+export const listPermittedDefaultAiCapabilities = async (
+  user: CurrentAutomationUser,
+  on: 'device' | 'external-device'
+) =>
+  defaultAiCapabilitiesFor((await listPermittedAutomationCommands(user)).filter(command => mayRunOn(user, on, command)))
 
 export const assertTargetApplication = async (targetDeviceId: string) => {
   if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation', status: 400 })
@@ -192,10 +196,13 @@ export const assertTargetApplication = async (targetDeviceId: string) => {
   }
 }
 
-export const assertRunProfilePermission = (
-  user: CurrentAutomationUser,
-  input: Pick<RunAutomationInput, 'profileMode' | 'profileName'>
-) => {
+/** The profile that a request, or a stored schedule, picks for its device. */
+export interface ProfileChoice {
+  profileMode?: string | null
+  profileName?: string | null
+}
+
+export const assertRunProfilePermission = (user: CurrentAutomationUser, input: ProfileChoice) => {
   if (
     (input.profileMode || input.profileName?.trim()) &&
     !hasPermission(user.permissions, 'applications:switch-profile')
@@ -207,17 +214,32 @@ export const assertRunProfilePermission = (
   }
 }
 
+/** The device was removed, its feature is off, or the account may no longer use it. */
+const isLostTarget = (error: unknown) =>
+  isFeatureOffError(error) ||
+  ((error instanceof OrchestratorRequestError || error instanceof PublicActionError) &&
+    (error.status === 403 || error.status === 404))
+
 export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
-  target: RunAutomationInput,
-  options?: { manualRun: true; unattended?: true; definition?: AutomationDefinition }
+  target: Pick<RunAutomationInput, 'targetDeviceId' | 'startPolicy' | 'attachmentId'> & ProfileChoice,
+  options?: {
+    manualRun?: true
+    unattended?: true
+    definition?: AutomationDefinition
+    /** A schedule that already has this workflow and this device, also one that can no longer run. */
+    stored?: boolean
+  }
 ) => {
   if (options?.manualRun && target.startPolicy === 'start-if-needed') {
     assertAutomationPermission(user, 'applications:start')
   }
   assertRunProfilePermission(user, target)
-  const external = await assertTargetApplication(target.targetDeviceId)
+  const external = await assertTargetApplication(target.targetDeviceId).catch((error: unknown) => {
+    if (options?.stored && isLostTarget(error)) return undefined
+    throw error
+  })
   // An API run may omit the attachment when the owner lets workflows connect the device.
   const connectsForRun = options?.unattended && external?.unattendedConnect && target.attachmentId === undefined
   if (options?.manualRun && !connectsForRun) assertCurrentExternalAttachment(external, target.attachmentId)
@@ -227,8 +249,14 @@ export const requireRunnableWorkflow = async (
     })
   }
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
+  // A schedule cannot run once its workflow is for another type, but it can still be renamed or turned off.
+  if (options?.stored && !isAndroidWorkflow(workflow)) return workflow
   // A draft run checks the steps it will actually run.
-  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, Boolean(external))
+  await assertDefinitionPermissions(
+    user,
+    options?.definition ?? workflow.definition,
+    external ? 'external-device' : 'device'
+  )
   return workflow
 }
 

@@ -67,30 +67,23 @@ it('cleans up stored GPU flags without replacing the existing container', async 
 });
 
 describe('AndroidAppsRuntimePreparationService profile deletion', () => {
-  it('preserves a busy volume and fences uploads until its history update finishes', async () => {
-    const { resources, service, state, volumeAccess } = makeService();
+  it('refuses a second deletion of the volume until its history update finishes', async () => {
+    const { resources, service, state } = makeService();
     const app = makeApp();
-    const volume = 'rebroid-data-app1-work';
-    await volumeAccess.withUpload(volume, async () => {
-      await expect(
-        service.deleteSavedPersistentProfile(app, 'work'),
-      ).rejects.toMatchObject({ status: 409 });
-      expect(resources.removeVolume).not.toHaveBeenCalled();
-      expect(state.saveFields).not.toHaveBeenCalled();
-    });
     state.saveFields.mockImplementationOnce(async () => {
-      await expect(volumeAccess.withUpload(volume, jest.fn())).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        service.deleteSavedPersistentProfile(makeApp(), 'work'),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(resources.removeVolume).toHaveBeenCalledTimes(1);
       throw new Error('database unavailable');
     });
     await expect(
       service.deleteSavedPersistentProfile(app, 'work'),
     ).rejects.toThrow('database unavailable');
-    await expect(
-      volumeAccess.withUpload(volume, async () => true),
-    ).resolves.toBe(true);
-    expect(resources.removeVolume).toHaveBeenCalledTimes(1);
+    expect(state.saveFields).toHaveBeenCalledTimes(1);
+
+    await service.deleteSavedPersistentProfile(makeApp(), 'work');
+    expect(resources.removeVolume).toHaveBeenCalledTimes(2);
   });
 
   it('deletes a non-active saved persistent profile and removes its volume', async () => {
@@ -195,12 +188,6 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
       const { service } = makeService();
       const app = makeApp();
       await expect(
-        service.switchProfile(app, {
-          profileMode: ApplicationProfileMode.Persistent,
-          profileName: name,
-        }),
-      ).rejects.toBeInstanceOf(ConflictException);
-      await expect(
         service.prepareRuntimeProfile(app, {
           profileMode: ApplicationProfileMode.Persistent,
           profileName: name,
@@ -217,7 +204,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
         { mode: ApplicationProfileMode.Persistent, name: 'Work' },
       ]),
     });
-    await service.switchProfile(app, {
+    await service.prepareRuntimeProfile(app, {
       profileMode: ApplicationProfileMode.Persistent,
       profileName: 'Work',
     });
@@ -244,10 +231,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
   it('records a newly selected profile on start', async () => {
     const { service, resources } = makeService();
     const app = makeApp();
-    const previousHistory = app.savedProfilesJson;
-    await service.switchProfile(app, { profileName: 'archive' });
-    expect(app.savedProfilesJson).toBe(previousHistory);
-    await service.prepareRuntimeProfile(app, {});
+    await service.prepareRuntimeProfile(app, { profileName: 'archive' });
     expect(JSON.parse(app.savedProfilesJson!)[0]).toEqual({
       mode: ApplicationProfileMode.Persistent,
       name: 'archive',

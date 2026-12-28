@@ -4,13 +4,17 @@ import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
 import { normalizeRequestId } from '@/server/observability/request-id'
 import { requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 
+/** Only containers of Rebroid's own host have a terminal. */
+const terminalPage = /^\/admin\/docker\/containers\/local\/[^/]+\/terminal$/
+
 const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+    // Remote Desktop's player is WebAssembly, which its package reads from a `data:` URL.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    `connect-src 'self'${terminalSource ? ` ${terminalSource}` : ''}`,
+    `connect-src 'self'${terminalSource ? ` ${terminalSource}` : ''} data:`,
     "worker-src 'self' blob:",
     "frame-src 'self'",
     "frame-ancestors 'self'",
@@ -26,7 +30,7 @@ export const proxy = (request: NextRequest) => {
   const nonce = Buffer.from(randomUUID()).toString('base64')
   const origin = requestOrigin(request)
   const terminalSource =
-    request.nextUrl.pathname.startsWith('/runtime/containers/') && origin && /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
+    terminalPage.test(request.nextUrl.pathname) && origin && /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
       ? `${origin.replace(/^https:/, 'wss:')}/terminal/docker/containers/`
       : undefined
   const policy = contentSecurityPolicy(nonce, terminalSource)
@@ -55,7 +59,7 @@ export const proxy = (request: NextRequest) => {
 export const config = {
   matcher: [
     // Next.js clones bodies matched by Proxy. These routes check CSRF themselves and stream uploads.
-    '/api/((?!(?:apks/upload|public/v1/apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload)/?$).*)',
+    '/api/((?!(?:apks/upload|public/v1/apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload|bff/container-workspaces/[^/]+/files/upload|bff/(?:remote-desktops|virtual-machines/machines)/.+/sessions/[^/]+/files/upload)/?$).*)',
     {
       source: '/((?!api/|_next/static|_next/image|favicon.ico).*)',
       missing: [

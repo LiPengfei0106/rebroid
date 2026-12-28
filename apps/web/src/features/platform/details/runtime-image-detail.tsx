@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconDownload, IconTrash } from '@tabler/icons-react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -14,18 +14,26 @@ import {
   RuntimeImagePullNotice,
   RuntimeImagePullStatus
 } from '@/features/platform/components/runtime-image-pull-notice'
+import { imageHref } from '@/features/platform/components/runtime-images-section-model'
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
+import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import {
+  platformResourceViewHref,
+  platformResourceViewPage,
+  type PlatformResourceView
+} from '@/shared/model/platform/platform-resource-view'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
+import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -37,6 +45,9 @@ import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { PlatformImageDetails, PlatformInventoryImage } from '@/shared/contracts/platform'
+import type { Route } from 'next'
+
+type ImageOnHost = PlatformImageDetails & { hostId: string }
 
 /** Removing an image a device runs is allowed; the device pulls it again on its next start. */
 const removeImageDescription = (
@@ -89,55 +100,55 @@ const RuntimeImageActions = ({
   )
 }
 
+/** The image's page. It shows the section the address names and stays mounted, with a running pull, while that changes. */
 export const RuntimeImageDetail = ({
   details,
-  view = 'overview'
+  hostName = null
 }: {
-  details: PlatformImageDetails
-  view?: PlatformResourceView
+  details: ImageOnHost
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
 }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
-  const failureText = useFailureText()
   const router = useRouter()
+  const pathname = usePathname()
+  const view = useRouteSection(['inspect'])
+  // An address may name the image by its ID or by a tag, and its sections stay under the one that is open.
+  const path = (view === 'overview' ? pathname : pathname.slice(0, -`/${view}`.length)) as Route
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
-  const [isRemoving, setIsRemoving] = useState(false)
-  const image = details.image
+  const { run, pending: isRemoving } = useAction()
+  const { hostId, image } = details
   const pullReference = image.repoTags[0] ?? image.repoDigests[0]
 
-  const pullSourcePath = useRef<string>(null)
   const pull = useRuntimeImagePull(() => {
-    if (pullReference && window.location.pathname === pullSourcePath.current) {
-      router.replace(`/runtime/images/${encodeURIComponent(pullReference)}`)
-    }
+    // The address runs ahead of the page while Back is loading another one.
+    if (!pullReference || window.location.pathname !== pathname) return
+    const href = platformResourceViewHref(imageHref({ hostId, id: pullReference }), view)
+    if (href === pathname) router.refresh()
+    else router.replace(href)
   })
   const pullImage = () => {
     if (!pullReference || pull.pending || isRemoving) return
-    pullSourcePath.current = window.location.pathname
-    void pull.start('from-reference', pullReference)
+    void pull.start('from-reference', pullReference, hostId)
   }
 
-  const removeImage = async () => {
-    setIsRemoving(true)
-    try {
-      unwrapActionResult(await removePlatformImageAction(image.id))
-      toast({ title: t('image.removed') })
-      router.push('/runtime/images')
-    } catch (error) {
-      toast({
-        title: t('image.removeError'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsRemoving(false)
-    }
-  }
+  const removeImage = () =>
+    run(
+      async () => {
+        unwrapActionResult(await removePlatformImageAction({ hostId, id: image.id }))
+        toast({ title: t('image.removed') })
+        router.push(pagePath('/admin/docker/images'))
+      },
+      { failed: t('image.removeError') }
+    )
 
   return (
     <>
       <RuntimeImagePageContent
         details={details}
+        hostName={hostName}
+        path={path}
         view={view}
         description={pullReference ? undefined : t('image.noReferenceDescription')}
         actions={
@@ -175,17 +186,18 @@ export const RuntimeImageDetail = ({
   )
 }
 
-const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
+const ImageOverview = ({ details, path }: { details: ImageOnHost; path: Route }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
   const tUsage = useTranslations('platform.images')
   const tCommon = useTranslations('common.values')
   const formatters = useFormatters()
-  const { image, relatedContainers } = details
+  const { hostId, image, relatedContainers } = details
   const inspect = readImageInspect(details.inspect)
+  // Devices run on Rebroid's own host, so only there does it matter what Android an image holds.
+  const isLocal = isLocalDockerHost(hostId)
   const runtime = resolvePlatformImageRuntimeMetadata(image)
   const reference = image.repoTags[0] ?? image.repoDigests[0]
-  const imagePath = `/runtime/images/${encodeURIComponent(image.id)}`
   const config: DetailField[] = [
     ...(inspect.entrypoint ? [{ label: tImage('config.entrypoint'), value: inspect.entrypoint, code: true }] : []),
     ...(inspect.workingDir ? [{ label: tImage('config.workingDir'), value: inspect.workingDir, code: true }] : []),
@@ -235,10 +247,11 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
             },
             {
               label: tImage('size'),
-              value: tImage('sizeValue', {
+              value: tImage(image.sharedSizeBytes < 0 ? 'sizeValueUnshared' : 'sizeValue', {
                 size: formatters.bytes(image.sizeBytes),
                 virtual: formatters.bytes(image.virtualSizeBytes),
-                shared: formatters.bytes(image.sharedSizeBytes)
+                // Docker answers -1 when it did not work it out.
+                shared: formatters.bytes(Math.max(image.sharedSizeBytes, 0))
               })
             },
             { label: t('fields.created'), value: formatters.dateTime(image.createdAt) },
@@ -279,6 +292,7 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
             ) : null}
             <p className='text-sm text-foreground-muted'>{tImage('removeBlocked')}</p>
             <RelatedContainersGrid
+              hostId={hostId}
               containers={relatedContainers}
               relation='application'
             />
@@ -288,12 +302,12 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
           <StateView
             kind='empty'
             artwork='inventory'
-            title={tImage('unused')}
+            title={isLocal ? tImage('unused') : tUsage('notInUse')}
           />
         )}
       </PlatformDetailPanel>
 
-      {runtime.metadata.runtimeKind === 'redroid' || image.runtimeMetadata ? (
+      {isLocal && (runtime.metadata.runtimeKind === 'redroid' || image.runtimeMetadata) ? (
         <PlatformDetailPanel
           title={tImage('runtime.title')}
           phoneOpen={false}
@@ -360,7 +374,7 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
         labels={image.labels}
         resource='image'
       />
-      <InspectTabLink href={platformResourceViewHref(imagePath, 'inspect')} />
+      <InspectTabLink href={platformResourceViewHref(path, 'inspect')} />
     </>
   )
 }
@@ -372,13 +386,18 @@ const ImageOverviewLoading = () => {
 
 export const RuntimeImagePageContent = ({
   details,
+  hostName = null,
+  path,
   description,
   actions,
   feedback,
   view = 'overview',
   loading = false
 }: {
-  details?: PlatformImageDetails
+  details?: ImageOnHost
+  hostName?: string | null
+  /** The image's own address; undefined while loading. */
+  path?: Route
   description?: string
   actions?: ReactNode
   feedback?: ReactNode
@@ -388,14 +407,16 @@ export const RuntimeImagePageContent = ({
   const t = useTranslations('platformDetails')
   const tUsage = useTranslations('platform.images')
   const image = details?.image
+  // The badges say what Android an image holds.
+  const isLocal = details && isLocalDockerHost(details.hostId)
+  const badges = image ? isLocal && <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />
   return (
     <>
       <PageHeader
-        section={{ label: t('header.docker') }}
-        breadcrumbLabel={image ? undefined : t('image.panel')}
-        trail={[{ label: t('header.images'), href: '/runtime/images' }]}
+        page={platformResourceViewPage('/admin/docker/images/[hostId]/[id]', view)}
         title={image ? imageDisplayName(image) : <PageTitleSkeleton />}
-        badges={image ? <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />}
+        resource={image && hostName ? `${imageDisplayName(image)} · ${hostName}` : undefined}
+        badges={badges}
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
             <span className='font-mono'>{image?.shortId}</span>
@@ -415,7 +436,7 @@ export const RuntimeImagePageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           label={t('navigation.imageSections')}
-          path={image ? `/runtime/images/${encodeURIComponent(image.id)}` : undefined}
+          path={path}
           view={view}
         />
         {feedback}
@@ -426,7 +447,12 @@ export const RuntimeImagePageContent = ({
             loading={loading || !details}
           />
         ) : null}
-        {view === 'overview' && details && !loading ? <ImageOverview details={details} /> : null}
+        {view === 'overview' && details && path && !loading ? (
+          <ImageOverview
+            details={details}
+            path={path}
+          />
+        ) : null}
         {view === 'overview' && (loading || !details) ? <ImageOverviewLoading /> : null}
       </PageContent>
     </>

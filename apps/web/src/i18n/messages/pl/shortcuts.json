@@ -22,12 +22,13 @@
     "empty": {
       "managed": "Przypnij urządzenie wirtualne, aby mieć do niego szybki dostęp.",
       "external": "Przypnij urządzenie zewnętrzne, aby mieć do niego szybki dostęp.",
-      "all": "Przypnij aplikację lub urządzenie, aby mieć do nich szybki dostęp."
+      "all": "Przypnij maszynę, aby mieć do niej szybki dostęp.",
+      "workflows": "Przypnij uruchomienie przepływu pracy, aby mieć do niego szybki dostęp."
     },
     "removeFailed": "Nie udało się usunąć skrótów. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać skrótów. Spróbuj ponownie.",
     "new": "Nowy skrót",
-    "newDevice": "Otwórz aplikację lub urządzenie",
+    "newMachine": "Otwórz maszynę",
     "newWorkflow": "Uruchom przepływ pracy",
     "selection": "Zaznaczenie skrótów",
     "selected": "Zaznaczono: {count, number}",
@@ -46,10 +47,22 @@
     "removing": "Usuwanie…",
     "openingEditor": "Otwieranie edytora skrótu…"
   },
-  "deviceRow": {
-    "virtualDevice": "Urządzenie wirtualne",
-    "externalDevice": "Urządzenie zewnętrzne",
-    "summary": "{kind} · {target}"
+  "kind": {
+    "managed": "Urządzenie wirtualne",
+    "external": "Urządzenie zewnętrzne",
+    "virtual-machine": "Maszyna wirtualna",
+    "container-workspace": "Kontener",
+    "remote-desktop": "Pulpit zdalny"
+  },
+  "kinds": {
+    "managed": "Urządzenia wirtualne",
+    "external": "Urządzenia zewnętrzne",
+    "virtual-machine": "Maszyny wirtualne",
+    "container-workspace": "Kontenery",
+    "remote-desktop": "Pulpity zdalne"
+  },
+  "machineRow": {
+    "unavailable": "Niedostępne"
   },
   "row": {
     "completed": "Ukończono",
@@ -64,6 +77,7 @@
     "startsApp": "Uruchamia aplikację",
     "reviewsInputs": "Sprawdza dane wejściowe",
     "opensViewer": "Otwiera podgląd",
+    "opensConsole": "Otwiera konsolę",
     "staysHere": "Pozostaje na tej stronie",
     "reviewTitle": "Uruchom {name}",
     "reviewDescription": "Sprawdź dane wejściowe przepływu {workflow} na: {target}. Zmiany dotyczą tylko tego uruchomienia.",
@@ -72,7 +86,8 @@
     "queuing": "Dodawanie do kolejki…",
     "openConnection": "Otwórz połączenie",
     "viewRun": "Zobacz uruchomienie",
-    "openViewer": "Otwórz podgląd"
+    "openViewer": "Otwórz podgląd",
+    "openConsole": "Otwórz konsolę"
   },
   "save": {
     "action": "Zapisz jako skrót",
@@ -81,47 +96,34 @@
   "editor": {
     "editTitle": "Edytuj skrót",
     "newTitle": "Nowy skrót",
-    "description": "Uruchom zapisany przepływ pracy na jednej aplikacji lub urządzeniu.",
+    "description": "Uruchom zapisany przepływ pracy na jednej maszynie.",
     "choicesUnavailable": "Opcje są niedostępne",
     "retry": "Ponów",
-    "loadingChoices": "Wczytywanie przepływów pracy i celów…",
-    "loadChoicesFailed": "Nie udało się wczytać przepływów pracy i celów.",
+    "loadingChoices": "Wczytywanie przepływów pracy i maszyn…",
+    "loadChoicesFailed": "Nie udało się wczytać przepływów pracy i maszyn.",
     "workflow": "Przepływ pracy",
     "workflowUnavailable": "Ten przepływ pracy jest niedostępny. Wybierz inny.",
     "noWorkflows": "Aby zapisać skrót, potrzebujesz przepływu pracy, który możesz uruchomić.",
     "chooseWorkflow": "Wybierz przepływ pracy",
-    "target": {
-      "all": "Aplikacja lub urządzenie",
-      "managed": "Aplikacja",
-      "external": "Urządzenie"
-    },
-    "chooseTarget": {
-      "all": "Wybierz aplikację lub urządzenie",
-      "managed": "Wybierz aplikację",
-      "external": "Wybierz urządzenie"
-    },
-    "targetUnavailable": "Ten cel jest niedostępny. Wybierz inny.",
-    "noTargets": "Brak dostępnych celów.",
-    "virtualDevices": "Urządzenia wirtualne",
-    "externalDevices": "Urządzenia zewnętrzne",
     "name": "Nazwa skrótu",
     "namePlaceholder": "Pokaż kartę sklepu",
     "externalConnection": "Podczas uruchamiania tego skrótu urządzenie musi mieć zweryfikowane połączenie, chyba że pozwolisz przepływom pracy je połączyć.",
     "openViewer": "Otwórz podgląd po powodzeniu",
-    "openViewerDescription": "Pozostaw wyłączone, aby uruchomić w tle i pozostać na tej stronie.",
+    "openViewerDescription": "Wyłącz, aby uruchomić przepływ pracy bez otwierania podglądu.",
     "remove": "Usuń",
     "saving": "Zapisywanie…",
     "save": "Zapisz skrót",
     "saveFailed": "Nie udało się zapisać skrótu. Twoje zmiany nadal są w formularzu.",
     "removeFailed": "Nie udało się usunąć skrótu. Spróbuj ponownie.",
     "removeTitle": "Usunąć „{name}”?",
-    "removeDescription": "Przepływ pracy, cel i dotychczasowe uruchomienia pozostaną dostępne.",
+    "removeDescription": "Usunięty zostanie tylko skrót. Przepływ pracy, maszyna i historia uruchomień pozostaną.",
     "removeConfirm": "Usuń skrót",
     "removing": "Usuwanie…",
     "discardTitle": "Odrzucić zmiany w skrócie?",
     "discardDescription": "Wprowadzone zmiany w tym skrócie zostaną odrzucone.",
     "discard": "Odrzuć",
-    "keepEditing": "Kontynuuj edycję"
+    "keepEditing": "Kontynuuj edycję",
+    "openConsole": "Otwórz konsolę po powodzeniu"
   },
   "inputs": {
     "legend": "Dane wejściowe skrótu",
@@ -148,18 +150,18 @@
     "name": "Nazwa profilu",
     "start": "Uruchom aplikację, jeśli jest zatrzymana"
   },
-  "deviceEditor": {
-    "editTitle": "Edytuj skrót urządzenia",
-    "newTitle": "Nowy skrót urządzenia",
-    "description": "Otwieraj aplikację lub urządzenie bezpośrednio z listy Moje skróty.",
-    "target": "Aplikacja lub urządzenie",
-    "noTargets": "Brak dostępnych aplikacji i urządzeń.",
-    "choose": "Wybierz aplikację lub urządzenie",
-    "loading": "Wczytywanie urządzeń…",
-    "loadFailed": "Nie udało się wczytać urządzeń.",
+  "machineEditor": {
+    "editTitle": "Edytuj skrót do maszyny",
+    "newTitle": "Nowy skrót do maszyny",
+    "description": "Otwieraj maszynę bezpośrednio z listy Moje skróty.",
+    "target": "Maszyna",
+    "noTargets": "Brak dostępnych maszyn.",
+    "choose": "Wybierz maszynę",
+    "loading": "Wczytywanie maszyn…",
+    "loadFailed": "Nie udało się wczytać maszyn.",
+    "incomplete": "Na liście może brakować maszyn",
+    "unread": "Nie udało się wczytać wszystkich pozycji: {kinds}.",
     "saveFailed": "Nie udało się zapisać tego skrótu.",
-    "virtualDevices": "Urządzenia wirtualne",
-    "externalDevices": "Urządzenia zewnętrzne",
     "name": "Nazwa skrótu",
     "retry": "Ponów",
     "saving": "Zapisywanie…",

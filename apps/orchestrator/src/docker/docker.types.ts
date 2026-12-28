@@ -2,10 +2,28 @@ import {
   GuestCommandFailedException,
   type GuestCommandResult,
 } from '../device-runtime/contracts/device-guest-shell.port';
+import type { RedroidContainerProfile } from '../config/redroid-container-profile';
 import type {
   RuntimeImageMetadata,
   RuntimeImageMetadataSource,
 } from '@rebroid/core/android/redroid-runtime';
+import type {
+  ContainerLogEntry,
+  ContainerResourceUsage,
+  InventoryVolume,
+  ManagedContainerSummary,
+  PlatformContainer,
+  PlatformImage as EngineImage,
+  PlatformNetwork,
+} from '@rebroid/engine-adapter/contracts';
+
+export type {
+  ContainerLogEntry,
+  ContainerResourceUsage,
+  ManagedContainerSummary,
+  PlatformContainer,
+  PlatformNetwork,
+};
 
 export interface ApplicationContainerSpec {
   applicationId: string;
@@ -15,7 +33,7 @@ export interface ApplicationContainerSpec {
   image: string;
   dataMountPath: string;
   adbPort: number;
-  privileged: boolean;
+  securityProfile: RedroidContainerProfile;
   persistentData: boolean;
   memoryLimitMb?: number | null;
   cpuLimitCpus?: number | null;
@@ -31,59 +49,12 @@ export interface ApplicationContainerSpec {
   disableIpv6?: boolean;
 }
 
-interface ManagedContainerResourceUsage {
-  cpuUsagePercent: number;
-  memoryUsageBytes: number;
-}
-
-export interface ManagedContainerResourceSample extends ManagedContainerResourceUsage {
+export interface ManagedContainerResourceSample extends Pick<
+  ContainerResourceUsage,
+  'cpuUsagePercent' | 'memoryUsageBytes'
+> {
   collectedAt: string | null;
   sampledContainers: number;
-}
-
-export interface ManagedContainerSummary {
-  id: string;
-  name: string;
-  state: string;
-  status: string;
-}
-
-export interface ContainerResourceUsage extends ManagedContainerResourceUsage {
-  memoryLimitBytes: number | null;
-  networkRxBytes: number;
-  networkTxBytes: number;
-  collectedAt: string;
-}
-
-export interface PlatformContainer {
-  id: string;
-  shortId: string;
-  names: string[];
-  image: string;
-  imageId: string;
-  command: string;
-  createdAt: string;
-  state: string;
-  status: string;
-  labels: Record<string, string>;
-  managed: boolean;
-  orphaned: boolean;
-  applicationId: string | null;
-  component: string | null;
-  ports: {
-    privatePort: number;
-    publicPort: number | null;
-    type: string;
-    ip: string | null;
-  }[];
-  networks: string[];
-}
-
-export interface ContainerLogEntry {
-  stream: 'stdout' | 'stderr';
-  /** RFC 3339 time Docker recorded for the line, when timestamps were requested. */
-  timestamp: string | null;
-  text: string;
 }
 
 export interface PlatformContainerLog {
@@ -92,55 +63,30 @@ export interface PlatformContainerLog {
   entries: ContainerLogEntry[];
 }
 
-export interface PlatformImage {
-  id: string;
-  shortId: string;
-  repoTags: string[];
-  repoDigests: string[];
-  sizeBytes: number;
-  sharedSizeBytes: number;
-  virtualSizeBytes: number;
-  createdAt: string;
-  labels: Record<string, string>;
-  managed: boolean;
-  containers: number;
+export interface PlatformImage extends EngineImage {
   runtimeMetadata?: RuntimeImageMetadata | null;
   runtimeMetadataSource?: RuntimeImageMetadataSource | null;
 }
 
+/** A container beside an image, network or volume. An answer passes it on, so it has no kind. */
+export type RelatedContainer = Omit<PlatformContainer, 'kind'>;
+
 export interface PlatformImageDetails {
   image: PlatformImage;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
-}
-
-export interface PlatformNetwork {
-  id: string;
-  shortId: string;
-  name: string;
-  driver: string;
-  scope: string;
-  createdAt: string | null;
-  internal: boolean;
-  attachable: boolean;
-  ingress: boolean;
-  labels: Record<string, string>;
-  managed: boolean;
-  containers: string[];
-  subnets: string[];
-  gateways: string[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformVolumeDetails {
   volume: PlatformVolume;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformNetworkDetails {
   network: PlatformNetwork;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformContainerDetails {
@@ -159,8 +105,10 @@ export interface PlatformContainerSummary {
     | 'state'
     | 'managed'
     | 'orphaned'
+    | 'kind'
     | 'applicationId'
     | 'component'
+    | 'labels'
   >;
   startedAt: string | null;
 }
@@ -181,7 +129,7 @@ export class ContainerCommandFailedException extends GuestCommandFailedException
  * What Rebroid knows about a volume's size. Sizes are measured only when an
  * administrator asks or a scheduled maintenance task runs, never on a read.
  */
-export type VolumeSizeState =
+type VolumeSizeState =
   /** Measured at `measuredAt`; the volume may have changed since. */
   | 'measured'
   /** Waiting for or in the running measurement; any older size is kept. */
@@ -223,25 +171,8 @@ export interface VolumeSizeMeasurementCancellation {
   volumeCount: number;
 }
 
-export interface PlatformVolumeContainer {
-  id: string;
-  name: string;
-}
-
-export interface PlatformVolume {
-  name: string;
-  driver: string;
-  scope: string;
-  createdAt: string | null;
-  labels: Record<string, string>;
-  managed: boolean;
-  /** Device the volume belongs to, from its Rebroid labels. */
-  applicationId: string | null;
-  /** Device profile the volume stores, when it is not the default profile. */
-  profile: string | null;
-  /** A Rebroid label names a device that no longer exists. */
+export interface PlatformVolume extends InventoryVolume {
+  /** A Rebroid label names a machine that no longer exists. */
   orphaned: boolean;
-  /** Containers, running or not, that mount the volume. */
-  containers: PlatformVolumeContainer[];
   size: VolumeSizeEstimate;
 }

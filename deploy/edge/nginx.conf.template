@@ -56,6 +56,19 @@ http {
     ~*^([^|]+)[|]\1\.?(?::[0-9]+)?$ 1;
   }
 
+  # Files of a container's screen are revalidated; its page and answers are never stored.
+  map $uri $rebroid_stream_cache {
+    default no-store;
+    ~^/w/[^/]+/(?!api/).+$ no-cache;
+  }
+
+  # A container's screen connects only to its own paths. A policy cannot name an
+  # IPv6 address, so there it is this server.
+  map $http_host $rebroid_stream_connect {
+    default "'self'";
+    ~^[A-Za-z0-9.-]+(?::[0-9]+)?$ "https://$http_host/w/ wss://$http_host/w/";
+  }
+
   # Web and the orchestrator run in this container.
   upstream rebroid_web {
     server 127.0.0.1:3101;
@@ -67,17 +80,20 @@ http {
     keepalive 16;
   }
 
-  upstream rebroid_display {
-    server display-sidecar:8000;
-    keepalive 32;
-  }
-
   server {
     listen 3443 ssl default_server;
     server_name "";
+    ${REBROID_NGINX_TRUSTED_PROXIES}
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
     ssl_certificate /app/web-data/certificates/rebroid-web.crt;
     ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
-    return 421;
+
+    include /opt/rebroid-edge/host-agents.conf;
+
+    location / {
+      return 421;
+    }
   }
 
   server {
@@ -128,8 +144,11 @@ http {
       return 200 'ok';
     }
 
+    # display-sidecar is optional: resolve it per request so nginx starts
+    # without it.
     location ^~ /viewer/display {
-      proxy_pass http://rebroid_display;
+      set $rebroid_display ${REBROID_NGINX_DISPLAY_HOST}:8000;
+      proxy_pass http://$rebroid_display;
       proxy_http_version 1.1;
       include /opt/rebroid-edge/proxy-headers.conf;
       proxy_set_header Accept-Encoding "";
@@ -151,6 +170,7 @@ http {
     }
 
     include /opt/rebroid-edge/external-display.conf;
+    include /opt/rebroid-edge/host-agents.conf;
 
     location ^~ /api/public/v1/ {
       limit_req zone=public_api_ingress burst=40 nodelay;
@@ -190,8 +210,24 @@ http {
       proxy_send_timeout 1h;
     }
 
+    # Volume image uploads stream straight to the orchestrator, which asks web
+    # to authorize each one and checks the size against the pool. The edge
+    # sets no body limit and buffers nothing.
+    location ^~ /virtual-machines/transfer/ {
+      proxy_pass http://rebroid_orchestrator;
+      proxy_http_version 1.1;
+      include /opt/rebroid-edge/proxy-headers.conf;
+      client_max_body_size 0;
+      proxy_request_buffering off;
+      proxy_buffering off;
+      gzip off;
+      proxy_read_timeout 1h;
+      proxy_send_timeout 1h;
+    }
+
     location ^~ /rebroid/display {
-      proxy_pass http://rebroid_display;
+      set $rebroid_display ${REBROID_NGINX_DISPLAY_HOST}:8000;
+      proxy_pass http://$rebroid_display;
       proxy_http_version 1.1;
       include /opt/rebroid-edge/proxy-headers.conf;
       proxy_set_header Accept-Encoding "";
@@ -204,7 +240,30 @@ http {
       proxy_send_timeout 1h;
     }
 
-    location = /api/v1/automations/runs/events/ws {
+    # Virtual machine consoles: the orchestrator asks web to authorize each
+    # connection, then relays the screen. Pings keep it alive past the timeout.
+    location ^~ /console/vm/sessions/ {
+      proxy_pass http://rebroid_orchestrator;
+      proxy_http_version 1.1;
+      include /opt/rebroid-edge/proxy-headers.conf;
+      proxy_buffering off;
+      proxy_request_buffering off;
+      proxy_read_timeout 60s;
+      proxy_send_timeout 60s;
+    }
+
+    # Remote desktops: authorized and relayed in the same way.
+    location ^~ /console/remote/sessions/ {
+      proxy_pass http://rebroid_orchestrator;
+      proxy_http_version 1.1;
+      include /opt/rebroid-edge/proxy-headers.conf;
+      proxy_buffering off;
+      proxy_request_buffering off;
+      proxy_read_timeout 60s;
+      proxy_send_timeout 60s;
+    }
+
+    location = /api/v1/events/ws {
       proxy_pass http://rebroid_orchestrator;
       proxy_http_version 1.1;
       include /opt/rebroid-edge/proxy-headers.conf;
@@ -244,6 +303,75 @@ http {
       client_max_body_size 257m;
       proxy_read_timeout 5m;
       include /opt/rebroid-edge/web-proxy.conf;
+    }
+
+    # Files sent to a container workspace without its stream.
+    location ~ ^/api/bff/container-workspaces/[^/]+/files/upload$ {
+      client_max_body_size 65m;
+      proxy_read_timeout 5m;
+      include /opt/rebroid-edge/web-proxy.conf;
+    }
+
+    # Files sent to a computer over its open SSH session.
+    location ~ ^/api/bff/(?:remote-desktops|virtual-machines/machines)/.+/sessions/[^/]+/files/upload$ {
+      client_max_body_size 257m;
+      proxy_read_timeout 5m;
+      include /opt/rebroid-edge/web-proxy.conf;
+    }
+
+    # The screens of container workspaces: a small page of Rebroid's, the pinned
+    # Selkies client and the streams, and nothing a container serves. Every answer
+    # is sandboxed by stream-headers.conf, so none of it runs on the console's
+    # origin (ADR-0009).
+    location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/$" {
+      include /opt/rebroid-edge/stream-headers.conf;
+      root /opt/rebroid-stream-client;
+      rewrite ^ /shell.html break;
+    }
+
+    location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/(?<stream_file>${REBROID_NGINX_STREAM_CLIENT_FILES}|shell\.js|shell\.css)$" {
+      include /opt/rebroid-edge/stream-headers.conf;
+      alias /opt/rebroid-stream-client/$stream_file;
+    }
+
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/websockets$" {
+      include /opt/rebroid-edge/stream-headers.conf;
+      if ($request_method != GET) {
+        return 404;
+      }
+      rewrite ^ /container-workspaces/streams/$stream_workspace/socket? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      # Pings keep it alive past the timeout.
+      proxy_read_timeout 60s;
+      proxy_send_timeout 60s;
+    }
+
+    # Stays open as long as the session and ends with the reason it closed.
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/session$" {
+      include /opt/rebroid-edge/stream-headers.conf;
+      if ($request_method != GET) {
+        return 404;
+      }
+      rewrite ^ /container-workspaces/streams/$stream_workspace/session? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      proxy_read_timeout 60s;
+    }
+
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/upload$" {
+      include /opt/rebroid-edge/stream-headers.conf;
+      if ($request_method != POST) {
+        return 404;
+      }
+      client_max_body_size 64m;
+      rewrite ^ /container-workspaces/streams/$stream_workspace/upload? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      proxy_read_timeout 5m;
+      proxy_send_timeout 5m;
+    }
+
+    # Whatever the paths above do not match, which come first.
+    location /w/ {
+      return 404;
     }
 
     location / {

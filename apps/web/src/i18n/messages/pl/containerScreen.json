@@ -1,0 +1,98 @@
+{
+  "label": "Ekran kontenera {name}",
+  "frame": "{name}, ekran na żywo",
+  "toolbar": {
+    "viewOnly": "Tylko podgląd",
+    "clipboard": "Schowek",
+    "keyboard": "Klawiatura",
+    "sound": "Dźwięk",
+    "volume": "Głośność",
+    "picture": "Obraz i dźwięk",
+    "mute": "Wycisz",
+    "unmute": "Włącz dźwięk"
+  },
+  "clipboard": {
+    "copies": "Kopiuj z kontenera",
+    "copiesOn": "Tekst skopiowany w kontenerze trafia też do schowka tego urządzenia, jeśli przeglądarka na to pozwala.",
+    "copiesOff": "Tekst skopiowany w kontenerze widać tylko poniżej.",
+    "sends": "Wysyłaj schowek tego urządzenia",
+    "sendsOn": "Gdy wracasz do ekranu, tekst ze schowka tego urządzenia trafia do kontenera, jeśli przeglądarka na to pozwala.",
+    "sendsOff": "Tekst jest wysyłany tylko wtedy, gdy wkleisz go na ekranie lub wyślesz poniżej.",
+    "sendLabel": "Tekst do wysłania do kontenera",
+    "send": "Wyślij do kontenera",
+    "rejected": "Nie wysłano: tekst jest większy niż 380 KiB.",
+    "receivedLabel": "Ostatni tekst skopiowany w kontenerze",
+    "receivedNone": "Nic jeszcze nie skopiowano."
+  },
+  "picture": {
+    "quality": "Jakość",
+    "qualities": {
+      "low-latency": "Niskie opóźnienie",
+      "sharp": "Ostry obraz",
+      "balanced": "Zrównoważona",
+      "save-data": "Oszczędzanie danych"
+    },
+    "description": {
+      "low-latency": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, do gier i rysowania.",
+      "sharp": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, do małego tekstu i zdjęć.",
+      "balanced": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s.",
+      "save-data": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, dla wolnych łączy i limitów danych."
+    },
+    "fps": "Klatki",
+    "latency": "Opóźnienie",
+    "bandwidth": "Odbieranie",
+    "connection": "Połączenie",
+    "fpsUnit": "/s",
+    "latencyUnit": "ms",
+    "bandwidthUnit": "Mbit/s",
+    "playSound": "Odtwarzaj dźwięk"
+  },
+  "size": {
+    "label": "Rozmiar ekranu",
+    "auto": "Dopasuj",
+    "autoDescription": "Kontener używa miejsca dostępnego na tej stronie.",
+    "fixedDescription": "Kontener zachowuje ten rozmiar, a strona pokazuje go w całości.",
+    "pixels": "{width} × {height}"
+  },
+  "state": {
+    "connecting": "Łączenie z kontenerem",
+    "reconnecting": "Ponowne łączenie z kontenerem",
+    "waiting": "Oczekiwanie na obraz",
+    "disconnected": "Ekran jest rozłączony.",
+    "failed": "Nie udało się otworzyć ekranu."
+  },
+  "refusal": {
+    "session-limit": "Otwartych jest zbyt wiele ekranów kontenerów. Zamknij jeden i spróbuj ponownie.",
+    "no-access": "Twoje konto nie może otworzyć ekranu tego kontenera.",
+    "relay-unavailable": "Na tym serwerze nie zainstalowano przekaźnika strumieni.",
+    "needs-https": "Ekrany kontenerów działają tylko przez HTTPS. Otwórz Rebroid pod adresem https://.",
+    "feature-off": "Kontenery są wyłączone.",
+    "not-running": "Kontener nie jest uruchomiony."
+  },
+  "unreachable": "Nie udało się wczytać ekranu.",
+  "ended": {
+    "machine_stopped": "Kontener się zatrzymał.",
+    "idle": "Ekran został zamknięty, bo nie był używany.",
+    "expired": "Ekran został zamknięty po osiągnięciu limitu czasu.",
+    "closed": "Ekran został zamknięty.",
+    "revoked": "Nie masz już dostępu do tego ekranu.",
+    "denied": "Rebroid odmówił otwarcia tego ekranu.",
+    "unverified": "Rebroid nie mógł sprawdzić Twojego dostępu do tego ekranu.",
+    "upstream_failed": "Rebroid nie mógł połączyć się z ekranem kontenera.",
+    "slow_client": "Ekran został zamknięty, bo przeglądarka nie nadążała.",
+    "limit": "Otwartych jest zbyt wiele ekranów kontenerów. Zamknij jeden i spróbuj ponownie.",
+    "client_failed": "Nie udało się wczytać odtwarzacza ekranu.",
+    "lost": "Połączenie zostało utracone."
+  },
+  "pinned": {
+    "title": "Ekran jest w miniodtwarzaczu",
+    "action": "Pokaż tutaj"
+  },
+  "actions": {
+    "retry": "Spróbuj ponownie",
+    "reconnect": "Połącz ponownie",
+    "reconnectNow": "Połącz teraz",
+    "showScreen": "Pokaż ekran",
+    "cancel": "Anuluj"
+  }
+}

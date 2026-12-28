@@ -2,8 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
+import { useActionGroupLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -26,9 +27,13 @@ export function AutomationActionPicker({
   'aria-label'?: string
 }) {
   const t = useTranslations('automationSteps')
-  const label = useCatalogLabel()
+  const label = useStepCatalogLabel()
+  const describe = useStepDescription()
   const groupLabel = useActionGroupLabel()
-  const actions = commands.map(command => {
+  const offered = useOfferedCommands(commands)
+  // A step that does not work on the type keeps its own name while it is the chosen one.
+  const listed = commands.filter(command => offered.includes(command) || command.uses === value)
+  const actions = listed.map(command => {
     const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
       'Device & apps' as const,
       command.label || command.uses
@@ -37,7 +42,7 @@ export function AutomationActionPicker({
     return {
       value: command.uses,
       label: translated,
-      description: label('actionDescription', command.uses, command.description),
+      description: describe(command),
       group,
       keywords: [command.uses, command.label, englishLabel, keywords ?? '']
     }
@@ -54,7 +59,7 @@ export function AutomationActionPicker({
         .toSorted((left, right) => {
           const groupOrder = automationActionGroups.indexOf(left.group) - automationActionGroups.indexOf(right.group)
           if (groupOrder) return groupOrder
-          return Number(right.value === 'android.swipeNormalized') - Number(left.value === 'android.swipeNormalized')
+          return Number(right.value === 'screen.swipe') - Number(left.value === 'screen.swipe')
         })
         .map(option => ({ ...option, group: groupLabel(option.group) }))}
     />

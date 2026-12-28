@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve as resolvePath } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { withDeviceBenchmark } from './device-benchmark.mjs'
+import { dockerHosts, withDeviceBenchmark } from './device-benchmark.mjs'
 
 const requireBuilt = createRequire(
   resolvePath(process.env.BENCH_ORCHESTRATOR_DIST ?? 'apps/orchestrator/dist', 'src/index.js')
@@ -66,7 +66,7 @@ function observe() {
   document.addEventListener(
     'click',
     event => {
-      if (event.target.closest('a')?.pathname === '/apps/new') window.createClick = event.timeStamp
+      if (event.target.closest('a')?.pathname === '/machines/new/android') window.createClick = event.timeStamp
     },
     true
   )
@@ -121,7 +121,9 @@ try {
         return JSON.stringify({ job })
       case '/api/v1/platform/container-images/gapps-presets':
         return JSON.stringify({ presets: [preset], resources: { canBuild: true, messages: [] } })
-      case '/api/v1/platform/docker/images':
+      case '/api/v1/platform/docker/hosts':
+        return dockerHosts
+      case '/api/v1/platform/docker/hosts/local/images':
         return '[]'
       default:
         return undefined
@@ -150,7 +152,7 @@ try {
       assert.deepEqual((await choices.json()).data, [])
       const page = await checks.newPage()
       for (const id of unavailable) {
-        await page.goto('/apps/new?apk=' + id)
+        await page.goto('/machines/new/android?apk=' + id)
         const name = page.getByRole('textbox', { name: /^Name/ })
         assert.equal(await name.inputValue(), '')
         const response = await checks.request.get('/api/bff/apks?id=' + id)
@@ -187,7 +189,7 @@ try {
           })
           try {
             const page = await context.newPage()
-            await page.goto('/apps/new')
+            await page.goto('/machines/new/android')
             const open = page.getByRole('button', { name: 'Choose APK' })
             await open.waitFor()
             await page.evaluate(() =>
@@ -241,11 +243,14 @@ try {
             read = undefined
             const page = await context.newPage()
             await page.addInitScript(observe)
-            await page.goto(mode === 'click' ? '/runtime/images/build?apk=' + target : '/apps/new?' + query, {
-              waitUntil: 'domcontentloaded'
-            })
+            await page.goto(
+              mode === 'click' ? '/admin/docker/images/build?apk=' + target : '/machines/new/android?' + query,
+              {
+                waitUntil: 'domcontentloaded'
+              }
+            )
             if (mode === 'click') {
-              const link = page.locator('a[href="/apps/new?' + query + '"]')
+              const link = page.locator('a[href="/machines/new/android?' + query + '"]')
               await link.click()
             }
             const name = page.getByRole('textbox', { name: /^Name/ })

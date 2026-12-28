@@ -5,6 +5,12 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import {
+  consoleSocketDirsOf,
+  defaultConsoleSocketDir,
+} from '@rebroid/libvirt-adapter/contracts';
+import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
+import { parseWorkspaceSubnets } from './workspace-subnets';
 
 type Environment = NodeJS.ProcessEnv;
 
@@ -14,6 +20,10 @@ export const buildAppConfigSections = (
   resourcePrefix: string,
 ) => ({
   docker: dockerSection(env, resourcePrefix),
+  hostDisk: {
+    // Null: the smaller of 10 GiB and 5 % of the disk. Zero: no minimum.
+    minimumFreeGb: environmentNumber(env.HOST_DISK_MIN_FREE_GB, null),
+  },
   lifecycle: {
     maxConcurrentJobs: environmentNumber(env.MAX_CONCURRENT_LIFECYCLE_JOBS, 4),
   },
@@ -22,6 +32,7 @@ export const buildAppConfigSections = (
     socketPath: env.FIREWALL_AGENT_SOCKET?.trim() || '',
     sharedSecret: env.FIREWALL_AGENT_SHARED_SECRET || sharedSecret || '',
   },
+  streamRelay: streamRelaySection(env, sharedSecret),
   networkPolicy: networkPolicySection(env),
   container: {
     image: env.CONTAINER_IMAGE ?? 'redroid/redroid:14.0.0-latest',
@@ -34,6 +45,10 @@ export const buildAppConfigSections = (
     // Asked only when an admin tests a gateway.
     exitIpUrl: env.EGRESS_EXIT_IP_URL?.trim() || 'https://ipinfo.io/json',
   },
+  libvirt: libvirtSection(env),
+  hostAgents: hostAgentsSection(env),
+  virtualMachines: virtualMachinesSection(env),
+  containerWorkspaces: containerWorkspacesSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
 });
@@ -61,6 +76,19 @@ const dockerSection = (env: Environment, resourcePrefix: string) => ({
   ),
 });
 
+const streamRelaySection = (
+  env: Environment,
+  sharedSecret: string | undefined,
+) => ({
+  // No default: compose.yaml names the socket only when the relay is installed.
+  socketPath: env.STREAM_RELAY_SOCKET?.trim() || '',
+  sharedSecret: env.STREAM_RELAY_SHARED_SECRET?.trim() || sharedSecret || '',
+  // Where container workspaces get their networks from. The relay is given the same ranges.
+  workspaceSubnets: parseWorkspaceSubnets(
+    env.CONTAINER_WORKSPACE_SUBNETS?.trim() || '10.213.0.0/16',
+  ),
+});
+
 const networkPolicySection = (env: Environment) => ({
   apiHost:
     env.NETWORK_POLICY_API_HOST || env.ORCHESTRATOR_API_HOST || undefined,
@@ -72,29 +100,41 @@ const networkPolicySection = (env: Environment) => ({
   ),
 });
 
-const redroidSection = (env: Environment) => ({
-  dataMountPath: env.REDROID_DATA_MOUNT_PATH ?? '/data',
-  adbPort: environmentNumber(env.REDROID_ADB_PORT, 5555),
-  privileged: environmentBoolean(env.REDROID_PRIVILEGED, true),
-  bootTimeoutSeconds: environmentNumber(env.REDROID_BOOT_TIMEOUT_SECONDS, 300),
-  collectBootEvents: environmentBoolean(env.REDROID_COLLECT_BOOT_EVENTS, false),
-  adbTimeoutSeconds: environmentNumber(env.REDROID_ADB_TIMEOUT_SECONDS, 120),
-  cgroupnsMode: env.REDROID_CGROUPNS_MODE ?? 'private',
-  provisioningStaleTimeoutSeconds: environmentNumber(
-    env.REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS,
-    600,
-  ),
-  defaultInactivityTimeoutSeconds: environmentNumber(
-    env.DEFAULT_INACTIVITY_TIMEOUT_SECONDS,
-    900,
-  ),
-  maxApkUploadSizeMb: environmentNumber(env.MAX_APK_UPLOAD_SIZE_MB, 100),
-  securityOptions: environmentCsv(env.CONTAINER_SECURITY_OPTS, []),
-  devices: environmentCsv(env.REDROID_DEVICES, []),
-  optionalDevices: environmentCsv(env.REDROID_OPTIONAL_DEVICES, [
-    '/dev/ashmem:/dev/ashmem:rwm',
-  ]),
-});
+const redroidSection = (env: Environment) => {
+  const containerProfile = redroidContainerProfileFromEnvironment(env);
+  return {
+    dataMountPath: env.REDROID_DATA_MOUNT_PATH ?? '/data',
+    adbPort: environmentNumber(env.REDROID_ADB_PORT, 5555),
+    containerProfile,
+    // Whether Android can reach the host. A restricted container keeps SYS_ADMIN and a writable
+    // /sys, so it counts as privileged for every permission check.
+    privileged: containerProfile !== 'unprivileged',
+    bootTimeoutSeconds: environmentNumber(
+      env.REDROID_BOOT_TIMEOUT_SECONDS,
+      300,
+    ),
+    collectBootEvents: environmentBoolean(
+      env.REDROID_COLLECT_BOOT_EVENTS,
+      false,
+    ),
+    adbTimeoutSeconds: environmentNumber(env.REDROID_ADB_TIMEOUT_SECONDS, 120),
+    cgroupnsMode: env.REDROID_CGROUPNS_MODE ?? 'private',
+    provisioningStaleTimeoutSeconds: environmentNumber(
+      env.REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS,
+      600,
+    ),
+    defaultInactivityTimeoutSeconds: environmentNumber(
+      env.DEFAULT_INACTIVITY_TIMEOUT_SECONDS,
+      900,
+    ),
+    maxApkUploadSizeMb: environmentNumber(env.MAX_APK_UPLOAD_SIZE_MB, 100),
+    securityOptions: environmentCsv(env.CONTAINER_SECURITY_OPTS, []),
+    devices: environmentCsv(env.REDROID_DEVICES, []),
+    optionalDevices: environmentCsv(env.REDROID_OPTIONAL_DEVICES, [
+      '/dev/ashmem:/dev/ashmem:rwm',
+    ]),
+  };
+};
 
 const displaySidecarSection = (env: Environment, resourcePrefix: string) => {
   const containerName =
@@ -142,18 +182,72 @@ const gappsPatcherSection = (env: Environment) => {
 const releaseTag = /^v\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 
 /**
- * The published adapter image: a release uses its own tag, any other build
+ * An image published with Rebroid: a release uses its own tag, any other build
  * (dev, or images built from a checkout) uses latest.
  */
-const egressAdapterSection = (env: Environment) => {
+const publishedImage = (env: Environment, name: string) => {
   const version = env.REBROID_VERSION?.trim() ?? '';
   const tag = releaseTag.test(version) ? version : 'latest';
+  return `ghcr.io/maeek/rebroid/${name}:${tag}`;
+};
+
+const egressAdapterSection = (env: Environment) => ({
+  image:
+    env.EGRESS_ADAPTER_IMAGE?.trim() || publishedImage(env, 'egress-adapter'),
+});
+
+const hostAgentsSection = (env: Environment) => ({
+  image: publishedImage(env, 'host-agent'),
+});
+
+const defaultLibvirtSocketDir = '/var/run/libvirt';
+
+const libvirtSection = (env: Environment) => {
+  // Off unless the operator mounts the host's libvirt socket directory.
+  const localHostEnabled = environmentBoolean(
+    env.LIBVIRT_LOCAL_HOST_ENABLED,
+    false,
+  );
+  const configured = consoleSocketDirsOf(env.LIBVIRT_CONSOLE_SOCKET_DIRS ?? '');
+  // The default applies only with the local host.
+  const defaults = localHostEnabled ? [defaultConsoleSocketDir] : [];
   return {
-    image:
-      env.EGRESS_ADAPTER_IMAGE?.trim() ||
-      `ghcr.io/maeek/rebroid/egress-adapter:${tag}`,
+    localHostEnabled,
+    socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
+    // Where the local host's VNC sockets can be reached.
+    consoleSocketDirs: configured.length > 0 ? configured : defaults,
   };
 };
+
+const virtualMachinesSection = (env: Environment) => ({
+  // Days a machine can be missing from connected hosts before its owner, tags and note are deleted.
+  orphanGraceDays: environmentNumber(env.VM_ORPHAN_GRACE_DAYS, 30),
+  console: {
+    // Viewer sessions that may be open at once: on one machine, for one user and in total.
+    maxPerMachine: environmentNumber(env.VM_CONSOLE_MAX_PER_VM, 4),
+    maxPerUser: environmentNumber(env.VM_CONSOLE_MAX_PER_USER, 4),
+    maxSessions: environmentNumber(env.VM_CONSOLE_MAX_SESSIONS, 64),
+    // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all. Null is no limit.
+    idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, null),
+    maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, null),
+    // Automation connections (one per machine, shared by its leases) that may be open at once, and the pause between an automation's key events.
+    maxAutomation: environmentNumber(env.VM_CONSOLE_MAX_AUTOMATION, 32),
+    keyPacingMs: environmentNumber(env.VM_CONSOLE_KEY_PACING_MS, 10),
+  },
+});
+
+const containerWorkspacesSection = (env: Environment) => ({
+  // How many workspaces one user may have, running or not. Each keeps a network.
+  maxPerUser: environmentNumber(env.CONTAINER_WORKSPACE_MAX_PER_USER, 10),
+  // What the running workspaces of one user may take together.
+  maxOpen: environmentNumber(env.CONTAINER_WORKSPACE_MAX_OPEN, 3),
+  maxCpus: environmentNumber(env.CONTAINER_WORKSPACE_MAX_CPUS, 4),
+  maxMemoryMb: environmentNumber(env.CONTAINER_WORKSPACE_MAX_MEMORY_MB, 8_192),
+  // A workspace stops after this long without a viewer. 0 is never.
+  idleMinutes: environmentNumber(env.CONTAINER_WORKSPACE_IDLE_MINUTES, 60),
+  // Workspaces may open connections to the local network, and start without a firewall.
+  allowLan: environmentBoolean(env.CONTAINER_WORKSPACE_ALLOW_LAN, false),
+});
 
 const ocrSection = (env: Environment) => ({
   baseUrl: env.OCR_SIDECAR_BASE_URL?.replace(/\/$/, '') || '',
@@ -168,6 +262,8 @@ const imageWebRestoreCli =
 
 const imageWebDataDir = '/app/web-data';
 
+const developmentKeyringFile = './data/workflow-secrets/input-keys';
+
 const backupsSection = (env: Environment) => {
   const externalAdbKeysDir = env.EXTERNAL_ADB_KEYS_DIR?.trim();
   const defaultWebRestoreCli = existsSync(imageWebRestoreCli)
@@ -176,6 +272,14 @@ const backupsSection = (env: Environment) => {
   const webDataDir = existsSync(imageWebDataDir)
     ? imageWebDataDir
     : '../web/data';
+  // The image's entrypoint always sets both, so they differ only when the operator named a file.
+  const defaultKeyringPath = resolve(
+    env.WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE?.trim() ||
+      developmentKeyringFile,
+  );
+  const workflowKeyringPath = resolve(
+    env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE?.trim() || defaultKeyringPath,
+  );
   return {
     dir: resolve(env.BACKUPS_DIR?.trim() || './data/backups'),
     // Empty: the external ADB key cannot be backed up or restored.
@@ -197,9 +301,8 @@ const backupsSection = (env: Environment) => {
           join(webDataDir, 'mfa-encryption-key'),
       ),
     },
-    workflowKeyringPath: resolve(
-      env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE?.trim() ||
-        './data/workflow-secrets/input-keys',
-    ),
+    workflowKeyringPath,
+    /** The operator keeps the keyring in a file of their own, which a restore must not replace. */
+    operatorKeyring: workflowKeyringPath !== defaultKeyringPath,
   };
 };

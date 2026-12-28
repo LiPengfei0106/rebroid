@@ -9,11 +9,11 @@ import {
 } from '@rebroid/core/automation/definition';
 import {
   conditionOperators,
-  runContextOutputs,
+  isRunContextKey,
   unaryOperators,
 } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
-import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
+import type { PreparedTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 
 const conditionOperatorSet = new Set<AutomationConditionOperator>(
   conditionOperators,
@@ -24,7 +24,7 @@ interface AutomationConditionRuntimeState {
   trigger: string;
   targetProfileMode: string | null;
   targetProfileName: string | null;
-  app: AndroidAutomationApplication;
+  target: Pick<PreparedTarget, 'conditionValues'>;
   outputsByStepId: Map<string, Record<string, unknown> | null>;
 }
 
@@ -91,15 +91,11 @@ export class AutomationConditionService {
     if (ref.source === 'runContext') {
       return this.valueAtPath(
         {
+          ...state.target.conditionValues(),
           runId: state.runId,
           trigger: state.trigger,
-          targetDeviceId: state.app.id,
           targetProfileMode: state.targetProfileMode,
           targetProfileName: state.targetProfileName,
-          device:
-            state.app.kind === 'external'
-              ? { id: state.app.id, status: undefined, kind: 'external' }
-              : { ...state.app, kind: 'managed' },
         },
         ref.key,
       );
@@ -192,7 +188,7 @@ export class AutomationConditionService {
   ) {
     if (ref.source === 'literal') return;
     if (ref.source === 'runContext') {
-      if (!runContextOutputs.some((output) => output.key === ref.key)) {
+      if (!isRunContextKey(ref.key)) {
         throw new BadRequestException(`${path}.key "${ref.key}" is unknown.`);
       }
       return;

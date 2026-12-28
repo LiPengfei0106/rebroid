@@ -1,29 +1,41 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
+import { newWorkflowType } from '@/shared/model/workflows/workflow-machine'
 import { AutomationEditorActions } from './editor/automation-editor-actions'
 import { defaultForm } from './editor/builder-utils'
 import { WorkflowEditorWorkspace } from './editor/workflow-editor-workspace'
+import { WorkflowTypeChooser } from './editor/workflow-type-chooser'
 import { AutomationsListPage } from './list/automations-list-page'
 import { WorkflowStepsEditor } from './steps/canvas/workflow-steps-editor'
 import { AutomationTracesPage } from './traces/automation-traces-page'
 import { AutomationTriggersPage } from './triggers/automation-triggers-page'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export const AutomationsListPageSkeleton = ({
+  machineTypes = ['android'],
   canManageHistoryRetention = false
 }: {
+  machineTypes?: readonly WorkflowMachineType[]
   canManageHistoryRetention?: boolean
 }) => {
   const q = useSearchParams()?.get('q')?.trim() || undefined
 
   return (
     <AutomationsListPage
-      initialApplications={[]}
-      automationsPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+      machines={[]}
+      automationsPage={{
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [] }
+      }}
       gridQuery={{ q }}
+      machineTypes={machineTypes}
       canManageHistoryRetention={canManageHistoryRetention}
       loading
     />
@@ -36,9 +48,16 @@ export const AutomationTriggersPageSkeleton = () => {
   return (
     <AutomationTriggersPage
       targetApps={[]}
-      initialApplications={[]}
+      hostedMachines={[]}
+      machines={[]}
       initialAutomations={[]}
-      triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+      triggersPage={{
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [] }
+      }}
       gridQuery={{ q }}
       loading
     />
@@ -47,7 +66,17 @@ export const AutomationTriggersPageSkeleton = () => {
 
 const noop = () => undefined
 
-export const AutomationCreatePageSkeleton = () => <AutomationEditorPageSkeleton creating />
+/** The cards while the type has to be asked, else the editor. */
+export const AutomationCreatePageSkeleton = ({ types }: { types: readonly WorkflowMachineType[] }) => {
+  const requested = useSearchParams()?.get('type')
+  if (newWorkflowType(types, requested)) return <AutomationEditorPageSkeleton creating />
+  return (
+    <WorkflowTypeChooser
+      types={types}
+      loading
+    />
+  )
+}
 
 export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: boolean }) => {
   const t = useTranslations('automationWorkflows.skeleton')
@@ -78,6 +107,7 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
           onToggleYaml={noop}
         />
       }
+      type={null}
       yamlOpen={false}
       disabled
       onToggleYaml={noop}
@@ -98,15 +128,21 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
   )
 }
 
-export const AutomationTracesPageSkeleton = () => {
-  const run = useSearchParams().get('run')
-  return (
-    <AutomationTracesPage
-      applications={[]}
-      automation={null}
-      runs={[]}
-      selectedRunId={run ?? undefined}
-      loading
-    />
-  )
-}
+export const AutomationTracesPageSkeleton = () => (
+  <AutomationTracesPage
+    applications={[]}
+    automation={null}
+    runs={[]}
+    loading
+  />
+)
+
+export const AutomationRunPageSkeleton = () => (
+  <AutomationTracesPage
+    applications={[]}
+    automation={null}
+    runs={[]}
+    selectedRunId={usePathname().split('/').at(-1)}
+    loading
+  />
+)

@@ -9,7 +9,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
+import { displaySessionStatuses } from '@rebroid/core/android/display-session-status';
 import { setTimeout as delay } from 'node:timers/promises';
+import { z } from 'zod';
 import {
   displaySidecarJsonHeaders,
   displaySidecarUrl,
@@ -21,6 +23,10 @@ import {
   RequestRejectedError,
 } from '../../../common/errors/request-rejected.error';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import {
+  ANDROID_FEATURE,
+  type FeatureFlagKey,
+} from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   InvalidResponseBodyError,
@@ -32,6 +38,29 @@ import {
   RUNTIME_LOG_LEVEL,
   type RuntimeLogLevelPort,
 } from '../../../logging/contracts/runtime-log-level.port';
+
+const displaySessionSchema = z.object({
+  id: z.string(),
+  appId: z.string().optional(),
+  ownerUserId: z.string().optional(),
+  status: z.enum(displaySessionStatuses),
+  createdAt: z.string(),
+  lastActivityAt: z.string(),
+  expiresAt: z.string(),
+  capabilities: z.array(z.string()),
+}) satisfies z.ZodType<
+  DisplaySidecarApiSchemas['DisplaySessionInventoryItemDto']
+>;
+
+const toAdminDisplaySession = ({
+  appId,
+  ownerUserId,
+  ...session
+}: z.output<typeof displaySessionSchema>) => ({
+  ...session,
+  applicationId: appId ?? null,
+  ownerUserId: ownerUserId ?? null,
+});
 
 const describeHealthProbeFailure = (error: unknown) => {
   if (!(error instanceof Error)) return 'Health check failed.';
@@ -60,11 +89,6 @@ const describeHealthProbeFailure = (error: unknown) => {
 /** Session inventories are the largest replies; a few thousand sessions fit. */
 const DISPLAY_SIDECAR_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
-type DisplaySidecarSession =
-  DisplaySidecarApiSchemas['DisplaySessionInventoryItemDto'];
-type DisplaySidecarSessionListResponse =
-  DisplaySidecarApiSchemas['DisplaySessionInventoryDto'];
-
 @Injectable()
 export class DockerSidecarApiService
   implements
@@ -75,6 +99,7 @@ export class DockerSidecarApiService
 {
   private unsubscribeFeatures?: () => void;
   private unsubscribeLogLevel?: () => void;
+  private reporting = false;
 
   constructor(
     private readonly config: ConfigService,
@@ -87,6 +112,8 @@ export class DockerSidecarApiService
 
   onModuleInit() {
     this.unsubscribeFeatures = this.features.subscribe(() => {
+      // What it reports itself changes nothing it pushes.
+      if (this.reporting || !this.isNeeded()) return;
       void this.synchronizeFeatures().catch(() => undefined);
     });
     this.unsubscribeLogLevel = this.logLevel?.subscribe(
@@ -110,14 +137,25 @@ export class DockerSidecarApiService
    * Pushes display feature state to a reachable sidecar. Covers a sidecar that
    * was already running when the orchestrator started and one that restarted
    * on its own and lost its snapshot. An unreachable sidecar stays pending.
+   * Does nothing while Android is off: the sidecar may not be installed then,
+   * and turning Android on pushes the current state.
    */
   @Cron('*/15 * * * * *', {
     name: 'display-sidecar-features',
     waitForCompletion: true,
   })
   async reconcileFeatures() {
+    if (!this.isNeeded()) return;
     if (await this.probeHealth()) return;
     await this.synchronizeFeatures().catch(() => undefined);
+  }
+
+  /** Only Android uses the sidecar, and Android needs an engine. */
+  private isNeeded() {
+    return (
+      this.features.isInstalled('feature.docker') &&
+      this.features.isEnabled(ANDROID_FEATURE)
+    );
   }
 
   async listDisplaySessions() {
@@ -132,60 +170,51 @@ export class DockerSidecarApiService
         );
       },
     );
-    if (
-      !response ||
-      typeof response !== 'object' ||
-      !Array.isArray((response as DisplaySidecarSessionListResponse).items) ||
-      !(response as DisplaySidecarSessionListResponse).items.every((session) =>
-        this.isDisplaySession(session),
-      )
-    ) {
+    const sessions = z
+      .object({ items: z.array(displaySessionSchema) })
+      .safeParse(response);
+    if (!sessions.success) {
       throw new RequestRejectedError(
         'upstream_invalid',
         'Display sidecar returned a malformed session list.',
         'display_sidecar_invalid_response',
       );
     }
-    return (response as DisplaySidecarSessionListResponse).items.map(
-      (session) => this.toAdminDisplaySession(session),
-    );
+    return sessions.data.items.map(toAdminDisplaySession);
   }
 
   async revokeDisplaySessions(ownerUserIds: readonly string[]) {
-    const response = await this.request<
-      Partial<DisplaySidecarApiSchemas['DisplaySessionRevocationDto']>
-    >('/sessions/revoke', {
+    const response = await this.request<unknown>('/sessions/revoke', {
       method: 'POST',
       body: JSON.stringify({ ownerUserIds }),
     });
-    const released = response?.released;
-    if (
-      typeof released !== 'number' ||
-      !Number.isSafeInteger(released) ||
-      released < 0
-    ) {
+    const revocation = z
+      .object({ released: z.int().nonnegative() })
+      .safeParse(response);
+    if (!revocation.success) {
       throw new RequestRejectedError(
         'upstream_invalid',
         'Display sidecar returned an invalid revocation acknowledgement.',
         'display_sidecar_invalid_response',
       );
     }
-    return { released };
+    return revocation.data;
   }
 
   async releaseDisplaySession(id: string) {
-    const session = await this.request<unknown>(
-      `/sessions/${encodeURIComponent(id)}`,
-      { method: 'DELETE' },
+    const session = displaySessionSchema.safeParse(
+      await this.request<unknown>(`/sessions/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }),
     );
-    if (!this.isDisplaySession(session)) {
+    if (!session.success) {
       throw new RequestRejectedError(
         'conflict',
         'Display sidecar returned a malformed session.',
         'display_sidecar_invalid_response',
       );
     }
-    return this.toAdminDisplaySession(session);
+    return toAdminDisplaySession(session.data);
   }
 
   async waitForReady(timeoutMs = 10_000, options?: DockerOperationOptions) {
@@ -248,14 +277,27 @@ export class DockerSidecarApiService
         },
         options,
       );
-      for (const { key } of displayFeatures) {
-        this.features.markSynchronization(key, manifest.revision, 'applied');
-      }
+      this.report(displayFeatures, manifest.revision, 'applied');
     } catch (error) {
-      for (const { key } of displayFeatures) {
-        this.features.markSynchronization(key, manifest.revision, 'failed');
-      }
+      this.report(displayFeatures, manifest.revision, 'failed');
       throw error;
+    }
+  }
+
+  private report(
+    features: readonly { key: FeatureFlagKey }[],
+    revision: number,
+    status: 'applied' | 'failed',
+  ) {
+    this.reporting = true;
+    try {
+      this.features.markSynchronization(
+        features.map(({ key }) => key),
+        revision,
+        status,
+      );
+    } finally {
+      this.reporting = false;
     }
   }
 
@@ -290,6 +332,8 @@ export class DockerSidecarApiService
       throw new RequestRejectedError(
         'conflict',
         `Display sidecar API is not reachable: ${this.engine.errorMessage(error)}`,
+        undefined,
+        { cause: error },
       );
     });
 
@@ -328,38 +372,5 @@ export class DockerSidecarApiService
     return options?.signal
       ? AbortSignal.any([timeout, options.signal])
       : timeout;
-  }
-
-  private toAdminDisplaySession(session: DisplaySidecarSession) {
-    return {
-      id: session.id,
-      applicationId: session.appId ?? null,
-      ownerUserId: session.ownerUserId ?? null,
-      status: session.status,
-      createdAt: session.createdAt,
-      lastActivityAt: session.lastActivityAt,
-      expiresAt: session.expiresAt,
-      capabilities: session.capabilities,
-    };
-  }
-
-  private isDisplaySession(value: unknown): value is DisplaySidecarSession {
-    if (!value || typeof value !== 'object') return false;
-    const session = value as Partial<DisplaySidecarSession>;
-    return (
-      typeof session.id === 'string' &&
-      (session.appId === undefined || typeof session.appId === 'string') &&
-      (session.ownerUserId === undefined ||
-        typeof session.ownerUserId === 'string') &&
-      (session.status === 'created' ||
-        session.status === 'active' ||
-        session.status === 'released' ||
-        session.status === 'expired') &&
-      typeof session.createdAt === 'string' &&
-      typeof session.lastActivityAt === 'string' &&
-      typeof session.expiresAt === 'string' &&
-      Array.isArray(session.capabilities) &&
-      session.capabilities.every((item) => typeof item === 'string')
-    );
   }
 }

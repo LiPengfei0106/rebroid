@@ -1,0 +1,159 @@
+{
+  "label": "Pulpit zdalny {name}",
+  "connect": "Połącz",
+  "unencrypted": "Nieszyfrowane",
+  "state": {
+    "connecting": "Łączenie z {name}",
+    "reconnecting": "Ponowne łączenie z {name}",
+    "failed": "Nie udało się otworzyć {name}.",
+    "disconnected": "Brak połączenia z {name}."
+  },
+  "pinned": {
+    "title": "Pulpit zdalny jest w miniodtwarzaczu",
+    "action": "Pokaż tutaj"
+  },
+  "closed": {
+    "machine_stopped": "Maszyna wirtualna się zatrzymała.",
+    "idle": "Połączenie zostało zamknięte, bo nie było używane.",
+    "expired": "Połączenie zostało zamknięte po osiągnięciu limitu czasu.",
+    "closed": "Połączenie zostało zamknięte.",
+    "revoked": "Nie masz już dostępu do tego pulpitu zdalnego.",
+    "denied": "Rebroid odrzucił to połączenie.",
+    "upstream_failed": "Nie udało się połączyć z komputerem.",
+    "console_auth_unsupported": "Ten serwer VNC używa sposobu logowania, którego Rebroid nie obsługuje.",
+    "protocol_error": "Połączenie zostało zamknięte z powodu błędu protokołu.",
+    "limit": "Otwartych jest zbyt wiele pulpitów zdalnych.",
+    "slow_client": "Połączenie zostało zamknięte, bo przeglądarka nie nadążała.",
+    "unverified": "Rebroid nie mógł sprawdzić Twojego dostępu do tego pulpitu zdalnego.",
+    "workflow": "Połączenie zostało zamknięte, bo maszyny wirtualnej używa przepływ pracy.",
+    "identity_changed": "Certyfikat lub klucz hosta komputera się zmienił.",
+    "remote_target_not_allowed": "Rebroid nie może połączyć się z tym adresem.",
+    "remote_target_unreachable": "Komputer nie odpowiedział.",
+    "sign_in_refused": "Komputer odrzucił dane logowania.",
+    "sign_in_not_allowed": "To konto nie może używać pulpitu zdalnego na tym komputerze.",
+    "guest_ended": "Sesja na komputerze się zakończyła.",
+    "lost": "Połączenie zostało utracone."
+  },
+  "signIn": {
+    "waiting": "Zaloguj się, aby używać {name}.",
+    "open": "Zaloguj się",
+    "title": "Logowanie do {name}",
+    "another": "Użyj innego logowania",
+    "savedHint": "Odtąd używane w tym połączeniu.",
+    "forget": "Zapomnij logowanie",
+    "notChosen": "Nie wybrano logowania",
+    "notForgotten": "Nie zapomniano logowania",
+    "rdpDescription": "Użyj konta na tym komputerze. Rebroid nie zapisuje wpisanych tu danych.",
+    "vncDescription": "Połączenie między Rebroid a komputerem nie jest szyfrowane. Rebroid nie zapisuje wpisanego tu hasła.",
+    "sshDescription": "Użyj konta na tym komputerze. Rebroid nie zapisuje wpisanych tu danych.",
+    "command": "Polecenie startowe",
+    "commandChanged": "Zmieniono polecenie startowe tego połączenia. Działa ono z uprawnieniami użytkownika, na którego się logujesz.",
+    "commandRemoved": "Usunięto polecenie startowe tego połączenia. Teraz otwiera ono powłokę użytkownika.",
+    "username": "Nazwa użytkownika",
+    "password": "Hasło",
+    "domain": "Domena",
+    "domainHint": "Zostaw puste dla konta lokalnego.",
+    "vncPasswordHint": "VNC używa tylko pierwszych 8 znaków.",
+    "method": "Sposób logowania",
+    "methods": {
+      "password": "Hasło",
+      "key": "Klucz prywatny"
+    },
+    "key": "Klucz prywatny",
+    "keyHint": "Używany tylko do tego połączenia.",
+    "keyNone": "Nie wybrano pliku",
+    "keyKept": "Klucz wybrany wcześniej",
+    "keyMissing": "Wybierz plik.",
+    "keyTooLarge": "Plik jest za duży na klucz prywatny.",
+    "keyInvalid": "Ten plik nie zawiera klucza prywatnego.",
+    "keyUnusable": "Ten klucz jest uszkodzony lub Rebroid nie obsługuje jego rodzaju.",
+    "passphrase": "Hasło klucza",
+    "passphraseHint": "Zostaw puste, jeśli klucz go nie ma.",
+    "passphraseWrong": "Wpisz poprawne hasło tego klucza.",
+    "connect": "Połącz"
+  },
+  "saveSignIn": {
+    "account": "Użyj konta na tym komputerze.",
+    "vnc": "Połączenie między Rebroid a komputerem nie jest szyfrowane.",
+    "save": "Zapisz to logowanie",
+    "saveHint": "Przechowywane w postaci zaszyfrowanej tylko dla Twojego konta i odtąd używane w tym połączeniu.",
+    "update": "Zaktualizuj zapisane logowanie",
+    "updateHint": "Zastępuje je w każdym Twoim połączeniu, które go używa.",
+    "saved": "Zapisano logowanie",
+    "failed": "Nie zapisano logowania",
+    "unchecked": "Komputer nie potwierdził wpisanych danych. Możesz zapisać je podczas edycji połączenia."
+  },
+  "prompts": {
+    "waiting": "{name} potrzebuje więcej informacji, aby Cię zalogować.",
+    "open": "Odpowiedz",
+    "title": "Dokończ logowanie",
+    "description": "Pyta o to serwer SSH. Rebroid nie zapisuje odpowiedzi.",
+    "answer": "Odpowiedź"
+  },
+  "identity": {
+    "open": "Porównaj odciski",
+    "retry": "Spróbuj ponownie",
+    "readFailed": "Nie udało się odczytać odcisków",
+    "pinned": "Zapamiętany (SHA-256)",
+    "offered": "Przedstawiony teraz (SHA-256)",
+    "trust": "Zaufaj i połącz",
+    "certificate": {
+      "title": "Certyfikat się zmienił",
+      "description": "Dzieje się tak po ponownej instalacji komputera lub odnowieniu certyfikatu, ale też wtedy, gdy pod tym adresem odpowiada inny komputer."
+    },
+    "hostKey": {
+      "title": "Klucz hosta się zmienił",
+      "description": "Dzieje się tak po ponownej instalacji komputera, ale też wtedy, gdy pod tym adresem odpowiada inny komputer."
+    }
+  },
+  "resize": {
+    "label": "Zmień rozmiar pulpitu",
+    "description": "Dopasowuje rozdzielczość komputera do obszaru ekranu."
+  },
+  "clipboard": {
+    "sendNow": "Wyślij schowek do komputera",
+    "sendLabel": "Tekst do wysłania do komputera",
+    "send": "Wyślij",
+    "receivedLabel": "Ostatni tekst otrzymany od komputera"
+  },
+  "terminal": {
+    "copySelection": "Kopiuj zaznaczenie",
+    "copyVisible": "Kopiuj widoczny tekst",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować tekstu",
+    "selectFirst": "Najpierw zaznacz tekst",
+    "paste": "Wklej",
+    "pasteFailed": "Nie udało się odczytać schowka",
+    "tooLong": "Tekst jest zbyt długi, aby go wysłać",
+    "smallerText": "Mniejszy tekst",
+    "largerText": "Większy tekst",
+    "keyBar": "Klawisze terminala",
+    "keys": {
+      "escape": "Esc",
+      "tab": "Tab",
+      "ctrl": "Ctrl",
+      "left": "Strzałka w lewo",
+      "up": "Strzałka w górę",
+      "down": "Strzałka w dół",
+      "right": "Strzałka w prawo"
+    }
+  },
+  "files": {
+    "title": "Pliki",
+    "copied": "Skopiowane na komputerze",
+    "empty": "Tutaj pojawią się pliki skopiowane na komputerze.",
+    "choose": "Wyślij pliki",
+    "download": "Pobierz {name}",
+    "paste": "Wklej na komputerze, aby dokończyć wysyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "pasted": "Wysłano {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+    "notPasted": "Nie wysłano {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "notPastedReason": "Plików nie wklejono na komputerze w ciągu minuty lub wklejanie zostało przerwane.",
+    "notDownloaded": "Nie pobrano {name}",
+    "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB.",
+    "description": "Skopiuj tam pliki, aby pobrać je tutaj. Wysłane pliki czekają w schowku komputera, aż je wkleisz."
+  },
+  "sessionFiles": {
+    "start": "Zaloguj się, aby zobaczyć pliki",
+    "startDescription": "Rebroid otworzy je przez połączenie SSH {name}."
+  }
+}

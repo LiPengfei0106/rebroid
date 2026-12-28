@@ -1,3 +1,4 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import {
   resolveActionCommand,
   expectsScreenChange,
@@ -11,14 +12,14 @@ import {
   assertTargetSession,
   createTargetSession,
 } from './automation-device-target-session';
-import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
-const command = (uses: string): AutomationCommandDto => ({
+const command = (uses: string): AutomationCommand => ({
   uses,
   label: uses,
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] },
@@ -26,18 +27,10 @@ const command = (uses: string): AutomationCommandDto => ({
 
 describe('automation AI execution policy', () => {
   it('rejects a changed target fingerprint', () => {
-    const app = {
-      id: 'app-1',
-      containerId: 'container-1',
-      containerName: 'runtime-1',
-      networkName: 'network-1',
-      adbPort: 5555,
-      lastStartedAt: new Date(0),
-    };
-    const target = createTargetSession(app);
+    const target = createTargetSession({ identity: () => 'run-1' });
 
     expect(() =>
-      assertTargetSession(target, { ...app, containerId: 'container-2' }),
+      assertTargetSession(target, { identity: () => 'run-2' }),
     ).toThrow('a fresh observation is required');
   });
 
@@ -45,7 +38,7 @@ describe('automation AI execution policy', () => {
     'routes screen lookup and package discovery for "%s"',
     (goal) => {
       const commands = [
-        'android.getClipboard',
+        'clipboard.read',
         'android.getSetting',
         'android.deleteFile',
         'android.listFiles',
@@ -109,7 +102,7 @@ describe('automation AI execution policy', () => {
     ).toEqual([command('android.deleteFile')]);
   });
 
-  it.each(['Delete /storage/emulated/0/report.txt', 'Usuń zbędny raport'])(
+  it.each(['Delete /storage/emulated/0/report.txt', 'Usuń zbędny plik'])(
     'keeps an explicitly granted file capability eligible for "%s"',
     (goal) => {
       const commands = ['android.deleteFile', 'vision.locate'].map(command);
@@ -153,7 +146,7 @@ describe('automation AI execution policy', () => {
     const action = resolveActionCommand(
       {
         type: 'invoke_capability',
-        uses: 'android.setClipboard',
+        uses: 'clipboard.write',
         input: { text: 'Żappka' },
       },
       { candidates: [] },

@@ -1,3 +1,4 @@
+import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { webhookMethods } from '@rebroid/core/automation/webhook'
 import { z } from 'zod'
 import {
@@ -15,17 +16,29 @@ import {
 } from '@/server/orchestrator/automations/webhook-actions'
 import { saveShortcutAction, deleteWorkflowShortcutAction } from '@/server/shortcuts/actions'
 import { readWorkflowShortcuts } from '@/server/shortcuts/queries'
-import { workflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import { workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { actionData, resource } from './operation'
+import {
+  assertNoDeviceOptions,
+  namesAtMostOneMachine,
+  namesOneMachine,
+  oneMachineInput,
+  virtualMachineScopeNote
+} from './target-input'
 
 const workflowRevision = z.int().nonnegative().describe('The inputRevision of the workflow you reviewed.')
-const listener = z.strictObject({
-  workflowRevision,
-  workflowId: z.uuid(),
-  targetDeviceId: z.uuid(),
+const machine = z.strictObject({
+  ...oneMachineInput,
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().min(1).max(64).optional(),
-  startPolicy: z.enum(['require-running', 'start-if-needed']),
+  startPolicy: z
+    .enum(['require-running', 'start-if-needed'])
+    .optional()
+    .describe('Required for a device. A virtual machine takes no profile and no start-if-needed: a step starts it.')
+})
+const listener = machine.extend({
+  workflowRevision,
+  workflowId: z.uuid(),
   secretChanges: z
     .record(z.string().max(64), z.string().min(1).max(4096).nullable())
     .meta({ writeOnly: true })
@@ -33,15 +46,27 @@ const listener = z.strictObject({
   values: z.record(z.string().max(64), z.string().max(4096)).optional(),
   mappings: z.record(z.string().max(64), z.string().max(512))
 })
-const listenerView = listener
-  .omit({ secretChanges: true, workflowRevision: true })
-  .extend({ id: z.string(), revision: z.int().positive(), configuredSecrets: z.array(z.string()) })
+// Answers drop what they do not list, so a field that the orchestrator adds does not fail a request that already worked.
+const listenerView = z.object({
+  ...listener.omit({ secretChanges: true, workflowRevision: true }).shape,
+  target: workflowTargetSchema,
+  targetDeviceId: z.string().describe('The UUID of a virtual machine, which its target tells apart by host.'),
+  startPolicy: z.enum(['require-running', 'start-if-needed']),
+  id: z.string(),
+  revision: z.int().positive(),
+  configuredSecrets: z.array(z.string()),
+  needsReview: z
+    .boolean()
+    .optional()
+    .describe('The workflow changed after the listener was saved. It does not run until the listener is saved again.')
+})
 const webhookName = z.strictObject({ name: z.string().trim().min(1).max(100) })
 const deliverySettings = z.strictObject({
   allowedMethods: z.array(z.enum(webhookMethods)).min(1).max(webhookMethods.length),
   expiresAt: z.iso.datetime({ offset: true }).nullable()
 })
-const endpoint = deliverySettings.extend({
+const endpoint = z.object({
+  ...deliverySettings.shape,
   id: z.string(),
   name: z.string(),
   enabled: z.boolean(),
@@ -94,17 +119,24 @@ export const integrationOperations = [
   webhooks.patch(
     '/webhooks/{id}/settings',
     'Set allowed HTTP methods and expiration',
-    { response: endpoint, body: deliverySettings.partial().refine(value => Object.keys(value).length > 0) },
+    {
+      response: endpoint,
+      body: deliverySettings.partial().refine(value => Object.keys(value).length > 0),
+      scopeNote: virtualMachineScopeNote
+    },
     async ({ params }, body) => actionData(updateWebhookSettingsAction(params.id, body))
   ),
   webhooks.patch(
     '/webhooks/{id}',
     'Enable or disable deliveries',
-    { response: endpoint, body: z.strictObject({ enabled: z.boolean() }) },
+    { response: endpoint, body: z.strictObject({ enabled: z.boolean() }), scopeNote: virtualMachineScopeNote },
     async ({ params }, body) => actionData(setWebhookEnabledAction(params.id, body.enabled))
   ),
-  webhooks.post('/webhooks/{id}/rotate', 'Replace the webhook URL', { response: issued }, async ({ params }) =>
-    actionData(rotateWebhookAction(params.id))
+  webhooks.post(
+    '/webhooks/{id}/rotate',
+    'Replace the webhook URL',
+    { response: issued, scopeNote: virtualMachineScopeNote },
+    async ({ params }) => actionData(rotateWebhookAction(params.id))
   ),
   webhooks.delete(
     '/webhooks/{id}',
@@ -115,20 +147,28 @@ export const integrationOperations = [
   webhooks.post(
     '/webhooks/{id}/listeners',
     'Subscribe a workflow and target',
-    { response: endpoint, body: listener, status: 201 },
-    async ({ params }, body) => actionData(addWebhookListenerAction(params.id, body))
+    { response: endpoint, body: listener.refine(namesOneMachine), status: 201, scopeNote: virtualMachineScopeNote },
+    async ({ params }, body) => {
+      assertNoDeviceOptions(body.target, body)
+      return actionData(addWebhookListenerAction(params.id, body))
+    }
   ),
   webhooks.patch(
     '/webhooks/{id}/listeners/{listenerId}',
-    'Update listener inputs and approve the current workflow revision',
+    'Update the machine or the inputs of a listener and approve the current workflow revision',
     {
       response: endpoint,
       body: listener
-        .pick({ values: true, mappings: true, secretChanges: true })
+        .omit({ workflowId: true })
         .partial()
         .extend({ revision: z.int().positive(), workflowRevision })
+        .refine(namesAtMostOneMachine),
+      scopeNote: virtualMachineScopeNote
     },
-    async ({ params }, body) => actionData(updateWebhookListenerAction(params.id, params.listenerId, body))
+    async ({ params }, body) => {
+      assertNoDeviceOptions(body.target, body)
+      return actionData(updateWebhookListenerAction(params.id, params.listenerId, body))
+    }
   ),
   webhooks.delete(
     '/webhooks/{id}/listeners/{listenerId}',
@@ -142,19 +182,26 @@ export const integrationOperations = [
     { response: z.array(delivery) },
     async ({ params }) => actionData(listWebhookDeliveriesAction(params.id))
   ),
-  workflows.get('/shortcuts', 'List personal workflow shortcuts', { response: z.array(shortcutView) }, async () =>
-    readWorkflowShortcuts()
+  workflows.get(
+    '/shortcuts',
+    'List personal workflow shortcuts',
+    { response: z.array(shortcutView), scopeNote: virtualMachineScopeNote },
+    async () => readWorkflowShortcuts()
   ),
   workflows.post(
     '/shortcuts',
     'Create a personal workflow shortcut',
-    { response: shortcutView, body: workflowShortcutInput, status: 201 },
+    { response: shortcutView, body: workflowShortcutInput, status: 201, scopeNote: virtualMachineScopeNote },
     async (_, body) => actionData(saveShortcutAction(body))
   ),
   workflows.patch(
     '/shortcuts/{id}',
     'Replace shortcut settings',
-    { response: shortcutView, body: z.strictObject({ revision: z.int().positive(), settings: workflowShortcutInput }) },
+    {
+      response: shortcutView,
+      body: z.strictObject({ revision: z.int().positive(), settings: workflowShortcutInput }),
+      scopeNote: virtualMachineScopeNote
+    },
     async ({ params }, body) =>
       actionData(saveShortcutAction(body.settings, { id: params.id, revision: body.revision }))
   ),

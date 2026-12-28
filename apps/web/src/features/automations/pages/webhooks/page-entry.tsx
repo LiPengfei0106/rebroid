@@ -1,30 +1,19 @@
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
-import {
-  toTriggerApplication,
-  toTriggerExternalDevice
-} from '../../automations-page/triggers/automation-trigger-resource-options'
-import { AutomationRouteUnavailable } from '../automation-route-unavailable'
+import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
+import { loadScheduleMachines } from '../automation-triggers/schedule-machines.server'
 import { WebhookEditorPage } from './editor'
 import { WebhooksPage } from './page'
-import { webhookHref } from './webhook-href'
 
-export async function WebhooksPageEntry({ searchParams }: { searchParams: Promise<{ endpoint?: string | string[] }> }) {
-  const { endpoint } = await searchParams
-  if (typeof endpoint === 'string' && endpoint) {
-    if (endpoint === '.' || endpoint === '..') notFound()
-    redirect(webhookHref(endpoint))
-  }
+export async function WebhooksPageEntry() {
   const result = await runSafeAction(
     async () => {
       const user = await requireAutomationUser('automations:manage')
@@ -38,9 +27,8 @@ export async function WebhooksPageEntry({ searchParams }: { searchParams: Promis
   )
   if (!result.ok)
     return (
-      <AutomationRouteUnavailable
-        route='webhooks'
-        triggerType='webhooks'
+      <AutomationPageUnavailable
+        page='/automations/webhooks'
         requestId={result.requestId}
       />
     )
@@ -66,10 +54,9 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
       ])
       const canRun = enabled && hasPermission(user.permissions, 'automations:run')
       const { canStart, canSwitchProfile } = resolveRunLaunchAccess(user.permissions)
-      const [workflows, managed, external, deliveries] = await Promise.all([
-        orchestratorAutomationsClient.listOptions(user.ownerUserId),
-        canRun ? listVisibleApplications() : [],
-        canRun ? listExternalWorkflowDevices(user) : [],
+      const [workflows, { targetApps, hostedMachines, missing, machines }, deliveries] = await Promise.all([
+        enabled ? orchestratorAutomationsClient.listOptions(user.ownerUserId) : [],
+        loadScheduleMachines(user, { containers: false }),
         webhookClient.deliveries(user.ownerUserId, id)
       ])
       return {
@@ -78,20 +65,16 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
         deliveries,
         workflows,
         canRun,
-        canStart,
-        canSwitchProfile,
-        targets: [
-          ...managed.filter(app => app.ownerUserId === user.ownerUserId).map(toTriggerApplication),
-          ...external.map(toTriggerExternalDevice)
-        ]
+        machines,
+        choices: { targets: targetApps, hostedMachines, missing, canStart, canSwitchProfile }
       }
     },
     { logLabel: 'Load webhook editor' }
   )
   if (!result.ok) {
     return (
-      <AutomationRouteUnavailable
-        route='webhook'
+      <AutomationPageUnavailable
+        page='/automations/webhooks/[id]'
         requestId={result.requestId}
       />
     )

@@ -6,6 +6,7 @@ import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
 import { getOrchestratorApiUrl } from '@/server/orchestrator/config'
 import { parseResponse, type ResponseParser } from '@/server/orchestrator/response-schema'
+import { egressUserKinds, type EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 
 const orchestratorSharedSecret = process.env.ORCHESTRATOR_SHARED_SECRET?.trim()
 
@@ -33,11 +34,15 @@ export class OrchestratorRequestError extends Error {
       allowedMethods?: string[]
       retryable?: boolean
       /** Devices that keep the request from completing, such as those still routed through an egress gateway. */
-      devices?: { id: string; name: string }[]
+      devices?: EgressRoutedDevice[]
+      /** The free space of the server's disk and the least that new work needs, in GB. */
+      disk?: { freeGb: number; minimumGb: number }
       /** The orchestrator never answered: the connection failed or timed out. */
       transport?: boolean
       /** An egress gateway attach or rebuild that only a restart of its VPN container can finish. */
       restartNeeded?: boolean
+      /** The refused parts of a virtual machine definition change. */
+      definitionErrors?: { deviceId: string | null; field: string | null; code: string }[]
     }
   ) {
     super(message)
@@ -45,7 +50,12 @@ export class OrchestratorRequestError extends Error {
   }
 }
 
-const isNamedDevice = (value: unknown): value is { id: string; name: string } =>
+/** The orchestrator refused because the feature is turned off or this installation cannot run it. */
+export const isFeatureOffError = (error: unknown) =>
+  error instanceof OrchestratorRequestError &&
+  (error.details?.code === 'feature_disabled' || error.details?.code === 'feature_unsupported')
+
+const isNamedDevice = (value: unknown): value is { id: string; name: string; kind?: unknown } =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as Record<string, unknown>).id === 'string' &&
@@ -55,8 +65,32 @@ const blockingDevices = (details: unknown) => {
   if (!details || typeof details !== 'object') return undefined
   const devices = (details as Record<string, unknown>).devices
   if (!Array.isArray(devices)) return undefined
-  return devices.filter(isNamedDevice).map(({ id, name }) => ({ id, name }))
+  return devices.filter(isNamedDevice).map(({ id, name, kind }): EgressRoutedDevice => {
+    const known = egressUserKinds.find(candidate => candidate === kind)
+    return known ? { id, name, kind: known } : { id, name }
+  })
 }
+
+const definitionErrors = (body: Record<string, unknown>) => {
+  if (!Array.isArray(body.errors)) return undefined
+  return body.errors.flatMap((entry: unknown) => {
+    if (typeof entry !== 'object' || entry === null) return []
+    const { deviceId, field, code } = entry as Record<string, unknown>
+    if (typeof code !== 'string') return []
+    return [
+      {
+        deviceId: typeof deviceId === 'string' ? deviceId : null,
+        field: typeof field === 'string' ? field : null,
+        code
+      }
+    ]
+  })
+}
+
+const diskSpace = ({ code, freeGb, minimumGb }: Record<string, unknown>) =>
+  code === 'host_disk_low' && typeof freeGb === 'number' && typeof minimumGb === 'number'
+    ? { freeGb, minimumGb }
+    : undefined
 
 const parseResponseError = (response: Response, text: string, requestId: string) => {
   let body: unknown
@@ -67,11 +101,14 @@ const parseResponseError = (response: Response, text: string, requestId: string)
   }
   const details = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
   const devices = blockingDevices(details.details)
+  const disk = diskSpace(details)
   return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
     code: typeof details.code === 'string' ? details.code : undefined,
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
     ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
     ...(devices && { devices }),
+    ...(disk && { disk }),
+    ...(details.code === 'definition_invalid' && { definitionErrors: definitionErrors(details) }),
     ...((details.restartAvailable === true || details.restartRequired === true) && { restartNeeded: true }),
     ...(Array.isArray(details.allowedMethods) && {
       allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')

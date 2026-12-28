@@ -1,0 +1,103 @@
+'use client'
+
+import { useState } from 'react'
+import { IconPlus } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useAction } from '@/hooks/use-action'
+import { toast } from '@/hooks/use-toast'
+import { deleteVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
+import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
+import { VmInventoryPage } from '../grid/vm-inventory-page'
+import { TemplatesGrid } from './templates-grid'
+import { machineTemplatesQueryKey, useMachineTemplates } from './use-machine-templates'
+import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
+
+const TemplatesInventoryPage = ({ loading = false, children }: { loading?: boolean; children: React.ReactNode }) => {
+  const t = useTranslations('virtualMachines.templates')
+  const router = useRouter()
+  return (
+    <VmInventoryPage
+      page='/admin/virtual-machines/templates'
+      description={t('description')}
+      refresh={false}
+      actions={
+        <PageHeaderActionButton
+          size='sm'
+          icon={IconPlus}
+          label={t('new')}
+          disabled={loading}
+          onClick={() => router.push(pagePath('/admin/virtual-machines/templates/new'))}
+        />
+      }
+    >
+      {children}
+    </VmInventoryPage>
+  )
+}
+
+/** Administration → Virtual machines → Templates: what people who may create machines can create. */
+export const TemplatesPage = ({
+  initial,
+  hostNames
+}: {
+  initial: VirtualMachineTemplateList
+  hostNames: Record<string, string>
+}) => {
+  const t = useTranslations('virtualMachines.templates')
+  const queryClient = useQueryClient()
+  const query = useMachineTemplates(initial)
+  const [deleting, setDeleting] = useState<VirtualMachineTemplate | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
+
+  const remove = (template: VirtualMachineTemplate) =>
+    run(async () => {
+      unwrapActionResult(await deleteVirtualMachineTemplateAction(template.id))
+      await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
+      setDeleting(null)
+      toast({ title: t('delete.done', { name: template.name }), variant: 'success' })
+    })
+
+  return (
+    <TemplatesInventoryPage>
+      <TemplatesGrid
+        mode='manage'
+        templates={query.data?.templates ?? []}
+        hostNames={hostNames}
+        onDelete={template => {
+          clearFailure()
+          setDeleting(template)
+        }}
+      />
+      <ConfirmMutationDialog
+        open={deleting !== null}
+        title={t('delete.title', { name: deleting?.name ?? '' })}
+        description={t('delete.description')}
+        confirmLabel={t('delete.confirm')}
+        pendingLabel={t('delete.pending')}
+        pending={pending}
+        error={failure?.message}
+        onConfirm={() => {
+          if (deleting) void remove(deleting)
+        }}
+        onOpenChange={open => {
+          if (!open) setDeleting(null)
+        }}
+      />
+    </TemplatesInventoryPage>
+  )
+}
+
+export const TemplatesPageLoading = () => (
+  <TemplatesInventoryPage loading>
+    <TemplatesGrid
+      mode='manage'
+      templates={[]}
+      loading
+    />
+  </TemplatesInventoryPage>
+)

@@ -1,13 +1,20 @@
 import { actionOk } from '@/shared/actions/action-result'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
+import { toTriggerApplication } from '../triggers/automation-trigger-resource-options'
 import { previewTrigger } from '../triggers/automation-triggers-preview'
 import { AutomationEditorPage } from './automation-editor-page'
 import type { WorkflowStarts } from './types'
 
 const previewWorkflowStarts: WorkflowStarts = {
   schedules: [{ ...previewTrigger, nextRunAt: '2026-11-08T08:00:00Z' }],
-  targets: [applicationPreview, { id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }],
+  targets: [
+    toTriggerApplication(applicationPreview),
+    { kind: 'external', id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }
+  ],
+  hostedMachines: [],
+  missing: {},
+  machines: [{ kind: 'managed', id: applicationPreview.id, name: applicationPreview.name }],
   endpoints: [
     {
       id: 'release',
@@ -21,6 +28,7 @@ const previewWorkflowStarts: WorkflowStarts = {
           id: 'release-listener',
           workflowId: previewWorkflow.id,
           targetDeviceId: 'lab-phone',
+          target: { kind: 'device', id: 'lab-phone' },
           startPolicy: 'require-running',
           mappings: { version: '/release/tag' },
           revision: 1,
@@ -81,10 +89,10 @@ export function WorkflowStartsPreview({ empty = false }: { empty?: boolean }) {
       ...previewWorkflow.definition,
       spec: {
         ...previewWorkflow.definition.spec,
-        inputs: [{ key: 'version', type: 'text' as const }],
+        inputs: [...(previewWorkflow.definition.spec.inputs ?? []), { key: 'version', type: 'text' as const }],
         steps: [
           { id: 'wake', uses: 'android.viewerCommand', with: { command: 'wake' } },
-          { id: 'wait_for_sign_in', uses: 'android.wait', with: { durationMs: 1000 } },
+          { id: 'wait_for_sign_in', uses: 'flow.wait', with: { durationMs: 1000 } },
           { id: 'report', uses: 'debug.log', with: { message: 'Signed in' } }
         ]
       }
@@ -102,6 +110,7 @@ export function WorkflowStartsPreview({ empty = false }: { empty?: boolean }) {
       canUseAi={false}
       canManageAi={false}
       initialCommands={[]}
+      machineTypes={['android']}
     />
   )
 }

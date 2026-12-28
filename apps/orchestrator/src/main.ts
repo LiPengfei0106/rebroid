@@ -1,23 +1,12 @@
 import { ConfigService } from '@nestjs/config';
-import websocket from '@fastify/websocket';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { BACKUP_SETUP_ELIGIBILITY } from './backups/contracts/backup-setup-eligibility.port';
-import { BackupFilesService } from './backups/files/backup-files.service';
-import { BackupTransferAuthorizationService } from './backups/transfer/backup-transfer-authorization.service';
-import { registerBackupTransferRoutes } from './backups/transfer/backup-transfer-routes';
-import { INSTANCE_ADMISSION } from './instance-admission/contracts/instance-admission.port';
-import { OrchestratorErrorResponseDto } from './common/errors/error-response.dto';
-import { AutomationRunEventStreamService } from './automations/events/automation-run-event-stream.service';
-import { registerDockerTerminalWebSocket } from './docker-maintenance/containers/controllers/docker-terminal-websocket';
-import { DockerTerminalAuthorizationService } from './docker-maintenance/containers/services/docker-terminal-authorization.service';
-import { DockerTerminalSessionService } from './docker-maintenance/containers/services/docker-terminal-session.service';
-import { terminalFrameLimit } from './docker-maintenance/containers/services/docker-terminal-stream';
 import {
   configureFastifyPlatform,
   createOrchestratorApplication,
 } from './platform/http-platform';
-import { secretHeaderName } from './security/shared-secret.guard';
+import { buildOpenApiDocument } from './platform/openapi-document';
+import { registerRawRoutes } from './raw-routes/register-raw-routes';
 
 async function bootstrap() {
   const app = await createOrchestratorApplication(AppModule);
@@ -30,67 +19,15 @@ async function bootstrap() {
     );
   }
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Rebroid Orchestrator')
-    .setDescription(
-      'Internal API for Android devices and runtime orchestration.',
-    )
-    .setVersion('0.1.0')
-    .addTag('devices')
-    .addTag('app-lifecycle')
-    .addTag('app-runtime')
-    .addTag('app-viewer')
-    .addTag('apk-uploads')
-    .addTag('backups')
-    .addTag('network-policies')
-    .addTag('egress-gateways')
-    .addTag('platform-docker')
-    .addTag('platform-container-images')
-    .addTag('platform-display-sidecar')
-    .addTag('platform-system-resources')
-    .addTag('settings')
-    .addTag('features')
-    .addTag('health')
-    .addApiKey(
-      {
-        type: 'apiKey',
-        in: 'header',
-        name: secretHeaderName,
-        description:
-          'Shared secret required when ORCHESTRATOR_SHARED_SECRET is configured.',
-      },
-      'orchestrator-secret',
-    )
-    .addSecurityRequirements('orchestrator-secret')
-    .build();
-
   if (config.get<boolean>('app.enableApiDocs')) {
-    const document = SwaggerModule.createDocument(app, swaggerConfig, {
-      extraModels: [OrchestratorErrorResponseDto],
-    });
-    SwaggerModule.setup('docs', app, document, {
+    SwaggerModule.setup('docs', app, buildOpenApiDocument(app), {
       swaggerOptions: {
         persistAuthorization: true,
       },
     });
   }
 
-  const fastify = app.getHttpAdapter().getInstance();
-  await fastify.register(websocket, {
-    options: { maxPayload: terminalFrameLimit },
-  });
-  app.get(AutomationRunEventStreamService).register(fastify);
-  registerDockerTerminalWebSocket(
-    fastify,
-    app.get(DockerTerminalAuthorizationService),
-    app.get(DockerTerminalSessionService),
-  );
-  await registerBackupTransferRoutes(fastify, {
-    authorization: app.get(BackupTransferAuthorizationService),
-    files: app.get(BackupFilesService),
-    admission: app.get(INSTANCE_ADMISSION),
-    setupEligibility: app.get(BACKUP_SETUP_ELIGIBILITY),
-  });
+  await registerRawRoutes(app);
   app.enableShutdownHooks();
 
   const port = config.getOrThrow<number>('app.port');

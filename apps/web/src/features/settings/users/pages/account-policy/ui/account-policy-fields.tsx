@@ -2,17 +2,18 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput, NumberInputSkeleton, numberInputWidthClassName } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { accountPolicyLimits, type AccountPolicy } from '@/shared/model/settings/account-policy'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import { pagePath } from '@/shared/navigation/path'
+import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { GroupMembershipPicker } from '../../../components/group-membership-picker'
 import {
   apiTokenExpiryOptions,
   idleTimeoutOptions,
@@ -31,10 +32,6 @@ type BooleanKey = {
 export type AccountPolicyGroup = { id: string; name: string; description: string }
 
 type Limits = { readonly min: number; readonly max: number }
-
-/** Number boxes and dropdowns share one width, so every row's control ends on the same edge. */
-const controlWidthClassName = 'w-44'
-const controlSkeletonClassName = 'touch-control h-9 w-44'
 
 const clamp = (value: number, { min, max }: Limits) => Math.min(max, Math.max(min, value))
 
@@ -61,10 +58,10 @@ export const AccountPolicyFields = ({
   type Unit = 'characters' | 'attempts' | 'minutes' | 'days' | 'sessions'
   /** `zeroLabel` shows instead of 0 for settings where 0 lifts the limit. */
   const numberInput = (key: NumberKey, unit: Unit, limits: Limits, zeroLabel?: string) => {
-    if (loading) return <Skeleton className={controlSkeletonClassName} />
+    if (loading) return <NumberInputSkeleton />
     const value = policy[key]
     return (
-      <InlineUnitInput
+      <NumberInput
         inputMode='numeric'
         unit={p(`units.${unit}`, { count: value })}
         min={zeroLabel ? 1 : limits.min}
@@ -84,7 +81,7 @@ export const AccountPolicyFields = ({
 
   const toggle = (key: BooleanKey) =>
     loading ? (
-      <Skeleton className='h-5 w-9 rounded-full' />
+      <Skeleton className='h-6 w-10 rounded-full' />
     ) : (
       <Switch
         checked={policy[key]}
@@ -103,7 +100,7 @@ export const AccountPolicyFields = ({
     onValueChange: (value: number) => void
   ) =>
     loading ? (
-      <Skeleton className={controlSkeletonClassName} />
+      <NumberInputSkeleton />
     ) : (
       <Select
         value={String(value)}
@@ -111,7 +108,7 @@ export const AccountPolicyFields = ({
       >
         <SelectTrigger
           aria-label={label}
-          className={controlWidthClassName}
+          className={numberInputWidthClassName}
         >
           <SelectValue />
         </SelectTrigger>
@@ -203,7 +200,7 @@ export const AccountPolicyFields = ({
       <SettingsSection
         title={p('sessions.title')}
         description={p.rich('sessions.description', {
-          link: chunks => <ResourceLink href='/preferences/security'>{chunks}</ResourceLink>
+          link: chunks => <ResourceLink href={pagePath('/account/security')}>{chunks}</ResourceLink>
         })}
       >
         <SettingsField
@@ -276,12 +273,12 @@ export const AccountPolicyFields = ({
           description={t('accountPolicy.defaultLanguage.description')}
         >
           {loading ? (
-            <Skeleton className={controlSkeletonClassName} />
+            <NumberInputSkeleton />
           ) : (
             <LanguageSelect
               value={policy.defaultLocale}
               onValueChange={defaultLocale => onPolicyChange({ defaultLocale })}
-              className={controlWidthClassName}
+              className={numberInputWidthClassName}
             />
           )}
         </SettingsField>

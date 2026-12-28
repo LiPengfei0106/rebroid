@@ -1,23 +1,20 @@
 {
-  "section": "Administracja",
   "saving": "Zapisywanie…",
-  "save": "Zapisz",
   "runtime": {
-    "title": "Ustawienia domyślne Androida",
-    "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Ustawienia domyślne podglądu</link>.",
+    "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Podgląd</link>.",
     "formLabel": "Domyślne ustawienia środowiska",
     "image": {
       "title": "Obraz środowiska",
       "description": "Obraz ReDroid używany przez nowe i ponownie uruchamiane aplikacje.",
       "defaultImage": "Obraz domyślny",
-      "defaultImageDescription": "Używany, gdy aplikacja nie ma własnego obrazu. Wybierz obraz lokalny lub wpisz odwołanie.",
+      "defaultImageDescription": "Domyślny obraz urządzeń bez własnego obrazu. Wybierz lokalny obraz lub wpisz jego nazwę.",
       "registry": "Rejestr obrazów",
       "registryDescription": "Opcjonalny prefiks dla nazw obrazów bez hosta rejestru, np. <code>registry.local:5000</code>.",
       "registryPlaceholder": "Brak (Docker Hub)"
     },
     "rendering": {
       "title": "Renderowanie",
-      "description": "Sposób, w jaki ReDroid rysuje aplikacje Android. Uruchomione aplikacje zachowują swój tryb do ponownego uruchomienia.",
+      "description": "Wybierz sposób renderowania grafiki w ReDroid. Zmiany zaczną obowiązywać po ponownym uruchomieniu urządzeń.",
       "mode": "Tryb renderowania",
       "modeDescription": "Tryb programowy działa wszędzie. GPU hosta jest szybszy i wymaga <link>konfiguracji hosta</link>.",
       "software": "Programowy",
@@ -31,17 +28,44 @@
       "applyHint": "Zatrzymaj i uruchom aplikację, aby zastosować zapisany tryb. Trwałe profile zostaną zachowane.",
       "renderDeviceError": "Wpisz urządzenie renderowania DRM, na przykład /dev/dri/renderD128."
     },
+    "containerSecurity": {
+      "title": "Zabezpieczenia kontenerów",
+      "description": "Wybierz poziom izolacji kontenerów Androida. Zmiany zaczną obowiązywać po ponownym uruchomieniu urządzeń.",
+      "profile": "Profil kontenera",
+      "profiles": {
+        "privileged": {
+          "label": "Uprzywilejowany",
+          "description": "Uruchamia Androida z --privileged: wszystkie uprawnienia, wszystkie urządzenia hosta i brak ograniczeń AppArmor, SELinux i seccomp."
+        },
+        "restricted": {
+          "label": "Ograniczony",
+          "description": "Uruchamia Androida bez --privileged, z uprawnieniami potrzebnymi ReDroidowi, katalogiem /sys hosta z jego punktami montowania oraz dostępem do każdego urządzenia znakowego tworzonego przez Androida i do urządzeń loop hosta."
+        },
+        "hardened": {
+          "label": "Wzmocniony",
+          "description": "Ograniczony, ale oprócz urządzeń loop tylko z urządzeniami znakowymi bindera, katalogiem /sys hosta bez zamontowanych w nim systemów plików i filtrem seccomp blokującym otwieranie plików przez uchwyt. Nie został jeszcze sprawdzony ze wszystkimi obrazami ReDroid; orkiestrator musi działać na tym samym hoście co silnik kontenerów."
+        }
+      },
+      "cgroupns": {
+        "label": "Przestrzeń nazw cgroup",
+        "private": "Prywatna",
+        "host": "Hosta",
+        "privateDescription": "Każdy kontener Androida ma własną przestrzeń nazw cgroup. Wymagają tego limity CPU i pamięci.",
+        "hostDescription": "Kontenery Androida współdzielą przestrzeń nazw cgroup hosta."
+      },
+      "applyHint": "Zatrzymaj i uruchom urządzenie, aby zastosować zmianę. Profile trwałe zostaną zachowane. Aktualny stan zabezpieczeń znajdziesz w <link>audycie bezpieczeństwa</link>."
+    },
     "lifecycle": {
       "title": "Cykl życia",
-      "description": "Kiedy bezczynne aplikacje są zatrzymywane i co usuwa zatrzymanie.",
+      "description": "Ustaw automatyczne zatrzymywanie i sprzątanie bezczynnych urządzeń.",
       "keepRunning": "Nie zatrzymuj urządzeń",
-      "keepRunningDescription": "Bezczynne aplikacje działają, dopóki ktoś ich nie zatrzyma. Aplikacje mogą to nadpisać.",
+      "keepRunningDescription": "Bezczynne urządzenia pozostają uruchomione do ręcznego zatrzymania. To ustawienie można zmienić dla pojedynczego urządzenia.",
       "stopAfter": "Zatrzymuj nieaktywne aplikacje po",
       "stopAfterKeepRunning": "Wyłącz opcję Nie zatrzymuj urządzeń, aby ustawić limit czasu.",
       "stopAfterDescription": "Aplikacje mogą to nadpisać.",
       "minutes": "min",
       "cleanupOnStop": "Zwalniaj zasoby Dockera po zatrzymaniu aplikacji",
-      "cleanupOnStopDescription": "Usuwa kontener, sieć i tymczasowe wolumeny aplikacji po ręcznym zatrzymaniu lub przekroczeniu limitu bezczynności. Trwałe profile zostaną zachowane."
+      "cleanupOnStopDescription": "Usuwaj kontener urządzenia, sieć i woluminy tymczasowe po jego zatrzymaniu. Profile trwałe pozostają zachowane."
     },
     "uploads": {
       "title": "Przesyłanie",
@@ -52,7 +76,7 @@
     "dockerCleanup": {
       "title": "Czyszczenie Dockera",
       "description": "Porządki na hoście Dockera wykonują się automatycznie.",
-      "itemTitle": "Obrazy, kontenery, sieci i wolumeny",
+      "itemTitle": "Obrazy, kontenery, sieci i woluminy",
       "itemDescription": "Uruchom czyszczenie teraz lub zaplanuj je w Zadaniach konserwacyjnych.",
       "open": "Otwórz zadania konserwacyjne"
     },
@@ -63,7 +87,7 @@
       "removeDataDescription": "Trwała pamięć i zapisane pliki APK zostaną trwale usunięte. Wyłącz, aby je zachować.",
       "restoreTitle": "Przywróć domyślne ustawienia środowiska",
       "restoreDescription": "Odrzuca niezapisane zmiany i od razu przywraca wartości z tej strony oraz opcjonalne połączenia z usługami. Powyższe ustawienie danych aplikacji zostanie zachowane.",
-      "restore": "Przywróć domyślne…"
+      "restore": "Przywróć domyślne"
     },
     "saveFailed": "Nie udało się zapisać ustawień",
     "restored": "Przywrócono domyślne ustawienia środowiska",
@@ -72,10 +96,17 @@
     "refreshFailedDescription": "Wersja robocza zostanie zachowana. Ustawienia i konserwacja będą dostępne, gdy usługa środowiska odpowie.",
     "renderingConfirm": {
       "title": "Zapisać zmiany renderowania Androida?",
-      "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile zostaną zachowane.",
+      "description": "Zatrzymaj i uruchom urządzenia, aby zastosować nowe ustawienie. Dane tymczasowe kontenera mogą zostać utracone, ale profile trwałe pozostaną zachowane.",
       "detailsLabel": "Jak przywrócić ADB",
-      "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Przesyłanie obrazu, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
+      "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Android → Ekran, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
       "confirm": "Zapisz zmianę renderowania"
+    },
+    "securityConfirm": {
+      "title": "Zapisać zmiany zabezpieczeń kontenerów?",
+      "description": "Zatrzymaj i uruchom urządzenia, aby zastosować nowe ustawienie. Dane tymczasowe kontenera mogą zostać utracone, ale profile trwałe pozostaną zachowane.",
+      "detailsLabel": "Jeśli Android się nie uruchomi",
+      "details": "Jeśli aplikacja nie zakończy uruchamiania z nowym profilem, wybierz poprzedni profil, zapisz, a następnie zatrzymaj i uruchom aplikację ponownie. Jej dziennik środowiska pokazuje, dlaczego Android się zatrzymał.",
+      "confirm": "Zapisz zmianę zabezpieczeń"
     },
     "restoreConfirm": {
       "title": "Przywrócić domyślne ustawienia środowiska?",
@@ -107,8 +138,8 @@
       "created": "Utworzono dostawcę AI"
     },
     "bulk": {
-      "enabled": "Włączono dostawców",
-      "disabled": "Wyłączono dostawców",
+      "enabled": "{count, plural, one {Włączono dostawcę} other {Włączono dostawców}}",
+      "disabled": "{count, plural, one {Wyłączono dostawcę} other {Wyłączono dostawców}}",
       "updateFailed": "Nie udało się zaktualizować wszystkich dostawców",
       "deletedOne": "Usunięto dostawcę AI",
       "deletedMany": "Usunięto dostawców AI",
@@ -128,7 +159,6 @@
     },
     "providers": {
       "title": "Dostawcy",
-      "description": "Zarządzaj połączeniami, zarejestrowanymi modelami i ustawieniami domyślnymi każdego dostawcy.",
       "search": "Szukaj dostawców AI",
       "gridLabel": "Dostawcy AI",
       "emptyTitle": "Brak skonfigurowanych dostawców",
@@ -149,6 +179,8 @@
       "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
       "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
       "edit": "Edytuj",
+      "enable": "Włącz",
+      "disable": "Wyłącz",
       "delete": "Usuń"
     },
     "status": {
@@ -171,7 +203,7 @@
       "title": "Połączenie",
       "description": "Połącz się z hostowanym API lub lokalnym serwerem modeli.",
       "enabled": "Dostępny dla automatyzacji",
-      "enabledDescription": "Włączone modele pojawiają się w automatyzacji, gdy pasują ich zastosowania.",
+      "enabledDescription": "Włączone modele są dostępne w przepływach pracy zgodnie z przypisanym przeznaczeniem.",
       "provider": "Dostawca",
       "kinds": {
         "openai": "OpenAI",
@@ -237,13 +269,12 @@
     },
     "defaults": {
       "title": "Domyślne według zastosowania",
-      "description": "Używane w obrębie tego dostawcy, gdy automatyzacja nie wybiera konkretnego modelu. Zapisz, aby zastosować zmiany.",
+      "description": "Domyślne modele dla przepływów pracy, które nie wskazują konkretnego modelu tego dostawcy. Zapisz, aby zastosować zmiany.",
       "loading": "Wczytywanie modeli…",
       "none": "Brak przypisanego włączonego modelu"
     },
     "models": {
       "title": "Modele",
-      "description": "Wybierz model, aby edytować jego nazwę lub zastosowania.",
       "add": "Dodaj model",
       "saveFirst": "Zapisz lub odrzuć zmiany przed dodaniem modelu lub sprawdzeniem kondycji.",
       "checkingDownloads": "Sprawdzanie pobierania modeli…",
@@ -268,6 +299,8 @@
       "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
       "removeSelectedCount": "Usuń zaznaczone ({count, number})",
       "edit": "Edytuj model",
+      "enableAction": "Włącz",
+      "disableAction": "Wyłącz",
       "retryDownload": "Ponów pobieranie",
       "download": "Pobierz lub zaktualizuj model",
       "remove": "Usuń z dostawcy"

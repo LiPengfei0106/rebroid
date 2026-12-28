@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { Page } from '@playwright/test'
 
@@ -158,7 +157,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const appHeader = page.getByRole('group', { name: 'App workspace view' })
   const home = appHeader.getByRole('link', { name: 'Home' })
   const title = page.getByRole('heading', { level: 1, name: appName, exact: true })
-  await expect(home).toHaveAttribute('href', '/devices')
+  await expect(home).toHaveAttribute('href', '/machines')
   await expect(home.locator('.tabler-icon-home')).toBeVisible()
   await expect(appHeader.getByRole('heading', { name: appName, exact: true })).toBeVisible()
   await expect(appHeader.getByText('Error', { exact: true })).toBeVisible()
@@ -174,7 +173,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   expect(homeBounds!.y).toBeLessThan(16)
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(mobileNavigation).toBeVisible()
-  const bottomApps = mobileNavigation.getByRole('link', { name: inventoryLabels.mobileManaged })
+  const bottomApps = mobileNavigation.getByRole('link', { name: 'Machines', exact: true })
   expect((await bottomApps.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await device.click()
@@ -230,7 +229,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   await exit.click()
   await expect(device).toBeFocused()
   await expect(mobileNavigation).toBeVisible()
-  await page.evaluate(() => history.replaceState(null, '', '/devices/inventory-worker'))
+  await page.evaluate(() => history.replaceState(null, '', '/machines/android/inventory-worker'))
   await expect(bottomApps).toHaveAttribute('aria-current', 'location')
   const accent = await page.evaluate(() => {
     const sample = document.createElement('span')

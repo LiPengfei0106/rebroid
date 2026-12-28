@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import {
-  workflowShortcutInput,
-  deviceShortcutInput,
-  type SavedShortcut,
-  type DeviceShortcutInput,
-  type ShortcutIdentity,
-  type ShortcutScope,
-  type WorkflowShortcut,
-  type WorkflowShortcutInput
-} from '@/shared/contracts/workflow-shortcut'
+import { machineShortcutInput, workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { getDatabase } from './database'
+import type {
+  MachineShortcutInput,
+  SavedShortcut,
+  ShortcutIdentity,
+  ShortcutScope,
+  WorkflowShortcut,
+  WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 import type Database from 'better-sqlite3'
 
 interface ShortcutRow {
@@ -37,7 +36,7 @@ function decode(row: ShortcutRow): SavedShortcut {
     targetName: row.target_name
   }
   if (input && typeof input === 'object' && 'kind' in input && input.kind === 'device')
-    return { ...deviceShortcutInput.parse(input), ...metadata }
+    return { ...machineShortcutInput.parse(input), ...metadata }
   return { ...workflowShortcutInput.parse(input), ...metadata, workflowName: row.workflow_name }
 }
 
@@ -92,13 +91,13 @@ export function saveShortcut(
   return saved
 }
 
-export function saveDeviceShortcut(
+export function saveMachineShortcut(
   owner: string,
-  input: DeviceShortcutInput,
+  input: MachineShortcutInput,
   targetName: string,
   existing?: ShortcutIdentity
 ) {
-  // Existing web databases require a non-null workflow_name even for navigation-only bookmarks.
+  // Existing web databases require a non-null workflow_name even for a shortcut that only opens a machine.
   const saved = writeShortcut(owner, input, targetName, '', existing)
   if (saved.kind !== 'device') throw changed()
   return saved
@@ -106,7 +105,7 @@ export function saveDeviceShortcut(
 
 function writeShortcut(
   owner: string,
-  input: WorkflowShortcutInput | DeviceShortcutInput,
+  input: WorkflowShortcutInput | MachineShortcutInput,
   targetName: string,
   workflowName: string,
   existing?: ShortcutIdentity

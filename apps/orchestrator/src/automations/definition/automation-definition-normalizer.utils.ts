@@ -1,14 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-
-const controlTypes = new Set(['condition', 'switch', 'repeat', 'ref']);
-
-export const isControlStepType = (
-  value: unknown,
-): value is 'condition' | 'switch' | 'repeat' | 'ref' =>
-  typeof value === 'string' && controlTypes.has(value);
-
-export const stableStepId = (base: string, index: number) =>
-  `${base.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'step'}-${index + 1}`;
+import { stableStepId } from '@rebroid/core/automation/definition-upgrade';
 
 export const normalizeStepId = (
   rawId: unknown,

@@ -1,3 +1,4 @@
+import { workflowConnection, workflowConnectionText } from '@/shared/model/workflows/external-connection'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { AutomationOption } from '@/shared/contracts/automation'
@@ -19,6 +20,7 @@ export const triggerWorkflowOption = (t: TriggerOptionsTranslator) => (workflow:
 }
 
 export const toTriggerApplication = ({ id, name, apk, runtime, storage }: AndroidApplication) => ({
+  kind: 'managed' as const,
   id,
   name,
   apk: { packageName: apk.packageName },
@@ -29,34 +31,25 @@ export const toTriggerApplication = ({ id, name, apk, runtime, storage }: Androi
     savedProfiles: storage.savedProfiles
   }
 })
-export const toTriggerExternalDevice = ({ id, name, transport, connection, unattendedConnect }: ExternalDevice) => ({
-  id,
-  name,
-  transport,
-  verified: connection.state === 'ready',
-  ...(unattendedConnect && { connectsForWorkflows: true })
+export const toTriggerExternalDevice = (device: ExternalDevice) => ({
+  kind: 'external' as const,
+  id: device.id,
+  name: device.name,
+  transport: device.transport,
+  ...workflowConnection(device)
 })
-
-/** How a workflow reaches an external device: its verified connection, or by connecting it. */
-const externalTargetStatus = (
-  t: TriggerOptionsTranslator,
-  device: { verified: boolean; connectsForWorkflows?: boolean }
-) => {
-  if (device.verified) return t('verifiedConnection')
-  return device.connectsForWorkflows ? t('workflowsConnect') : t('requiresVerification')
-}
 
 export type TriggerApplication = ReturnType<typeof toTriggerApplication> | ReturnType<typeof toTriggerExternalDevice>
 
 /** `targets.map(triggerApplicationOption(t))`: a target device as a combobox option. */
 export const triggerApplicationOption = (t: TriggerOptionsTranslator) => (application: TriggerApplication) => {
   return {
-    Artwork: 'transport' in application ? ExternalDeviceArtwork : undefined,
+    Artwork: application.kind === 'external' ? ExternalDeviceArtwork : undefined,
     value: application.id,
     label: application.name,
     description:
-      'transport' in application
-        ? `${application.transport.toUpperCase()} · ${externalTargetStatus(t, application)}`
+      application.kind === 'external'
+        ? `${application.transport.toUpperCase()} · ${workflowConnectionText(t, application)}`
         : [application.apk.packageName, application.runtime.image, application.id].filter(Boolean).join(' · ')
   }
 }

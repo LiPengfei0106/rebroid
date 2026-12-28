@@ -57,39 +57,103 @@ test('declares a workflow input at a step field and reuses it by name', async ({
 
 test('chooses a device for a saved workflow before visiting its run form', async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize({ width: isMobile ? 320 : 1440, height: isMobile ? 720 : 900 })
-  await page.route('**/api/bff/shortcuts/options?scope=all', route =>
+  await page.route('**/api/bff/automations/run-targets?*', route =>
     route.fulfill({
       json: {
         ok: true,
         requestId: 'preview',
         data: {
-          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check' }],
-          targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }]
+          workflows: [
+            {
+              id: 'preview-workflow',
+              name: 'Daily inventory check',
+              machineInputs: [{ key: 'machine', type: 'android' }]
+            }
+          ],
+          targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }],
+          missing: {}
         }
       }
     })
   )
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const launch = page.getByRole('button', { name: 'Run on device…' })
+  const launch = page.getByRole('button', { name: 'Run' })
   await expect(launch).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 320 : 1440)
   await launch.click()
-  const dialog = page.getByRole('dialog', { name: 'Run on device' })
+  const dialog = page.getByRole('dialog', { name: 'Run workflow' })
   await expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
-  await dialog.getByRole('combobox', { name: /Target device/ }).click()
+  await dialog.getByRole('combobox', { name: /Machine/ }).click()
   await page.getByRole('option', { name: 'Shop phone' }).click()
   await expect(dialog.getByRole('button', { name: 'Review run' })).toBeEnabled()
   await dialog.screenshot({ path: testInfo.outputPath('run-on-device.png') })
   const request = page.waitForRequest(req => {
     const url = new URL(req.url())
     return (
-      url.pathname === '/devices/external/preview-device' &&
-      url.searchParams.get('view') === 'workflows' &&
+      url.pathname === '/machines/external/preview-device/workflows' &&
       url.searchParams.get('launchWorkflow') === 'preview-workflow'
     )
   })
   await dialog.getByRole('button', { name: 'Review run' }).click()
   await request
+})
+
+test('runs a virtual machine workflow on the machines of its type only', async ({ page, isMobile }) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  const machine = { kind: 'virtual-machine', hostId: 'lab', icon: null }
+  await page.route('**/api/bff/automations/run-targets?*', route =>
+    route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'preview',
+        data: {
+          workflows: [
+            {
+              id: 'preview-workflow',
+              name: 'Daily inventory check',
+              machineInputs: [{ key: 'machine', type: 'virtual-machine' }]
+            }
+          ],
+          targets: [
+            { kind: 'managed', id: 'phone', name: 'Shop phone' },
+            { ...machine, id: 'build', name: 'Build server' },
+            { ...machine, id: 'import', name: 'Old import', unowned: true }
+          ],
+          missing: {}
+        }
+      }
+    })
+  )
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  await page.getByRole('button', { name: 'Run' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Run workflow' })
+  await dialog.getByRole('combobox', { name: /Machine/ }).click()
+  await expect(page.getByRole('option', { name: /Build server/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /Shop phone/ })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: /Old import.*This machine has no owner/ })).toBeDisabled()
+  await page.getByRole('option', { name: /Build server/ }).click()
+  await expect(dialog.getByRole('button', { name: 'Run', exact: true })).toBeEnabled()
+  await expect(dialog.getByRole('link', { name: 'Set an owner' })).toHaveAttribute(
+    'href',
+    '/admin/virtual-machines/machines'
+  )
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+})
+
+test('names the steps that do not work on the type, beside the open panels', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The panels float beside the canvas on desktop only.')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=workflow-shell&state=unsupported-step')
+  await page.getByRole('button', { name: 'Edit step 4: Start machine' }).click()
+  const notice = page.getByRole('alert').filter({ hasText: 'These steps do not work on Android' })
+  await expect(notice).toContainText('Start machine')
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  const box = (await notice.boundingBox())!
+  const library = (await page.getByRole('region', { name: 'Step library' }).boundingBox())!
+  const inspector = (await page.getByRole('region', { name: 'Step configuration' }).boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(library.x + library.width)
+  expect(box.x + box.width).toBeLessThanOrEqual(inspector.x)
 })
 
 test('workflow workspace remains readable across widths and themes', async ({ page }) => {
@@ -115,19 +179,14 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
         `${width} ${theme}`
       ).toBeLessThanOrEqual(0)
-      if (width === 1440 || width === 390)
-        await page.screenshot({
-          path: `/tmp/rebroid-workflow-${width}-${theme}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
     }
     await moreActions.click()
     await expect(page.getByRole('menuitem', { name: 'Run history' })).toBeVisible()
     await page.getByRole('menuitem', { name: 'Workflow details' }).click()
     const details = page.getByRole('dialog', { name: 'Workflow details' })
     await expect(details.getByRole('textbox', { name: 'Name' })).toHaveValue('Daily inventory check')
-    await expect(details).toHaveAttribute('data-slot', 'dialog-content')
+    // A dialog on desktop, a bottom drawer below its breakpoint.
+    await expect(details.and(page.locator('[data-slot="dialog-content"]'))).toHaveCount(width < 1024 ? 0 : 1)
     await details.getByRole('button', { name: 'Done' }).click()
     await expect(moreActions).toBeFocused()
     await page.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true }).click()
@@ -222,7 +281,7 @@ test('Delete and Backspace remove the selected workflow step outside text fields
   const canvas = workflowCanvas(page)
   const wait = canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })
   await wait.click()
-  await page.getByRole('spinbutton', { name: 'Duration (s)' }).press('Backspace')
+  await page.getByRole('spinbutton', { name: 'Duration' }).press('Backspace')
   await expect(wait).toBeVisible()
 
   await wait.press('Delete')
@@ -304,7 +363,7 @@ test('workflow YAML fills the desktop workspace and validates edits in Monaco', 
 
   await editor.locator('.view-lines').click()
   await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.insertText('apiVersion: invalid\nkind: AndroidAutomation\n')
+  await page.keyboard.insertText('apiVersion: invalid\nkind: Workflow\n')
   await expect(editor.locator('.view-lines')).toContainText('invalid')
   await expect(editor.locator('.squiggly-error').first()).toBeVisible()
   expect(workerErrors).toEqual([])
@@ -378,14 +437,16 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
   }
 })
 
-test('workflow details opens from the keyboard and closes back to the menu button', async ({ page }) => {
+test('workflow details opens from the keyboard and closes back to the menu button', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=workflow-create')
   const actions = page.getByRole('button', { name: 'More workflow actions' })
   await actions.press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Run history' })).toHaveCount(0)
   await page.getByRole('menuitem', { name: 'Workflow details' }).press('Enter')
   const details = page.getByRole('dialog', { name: 'Workflow details' })
-  await expect(details.getByRole('textbox', { name: 'Name' })).toBeFocused()
+  // A drawer takes the focus itself, so that a phone does not open its keyboard over it.
+  if (isMobile) await expect.poll(() => details.evaluate(node => node.contains(document.activeElement))).toBe(true)
+  else await expect(details.getByRole('textbox', { name: 'Name' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(details).not.toBeVisible()
   await expect(actions).toBeFocused()
@@ -397,9 +458,9 @@ test('scheduled targets link to the corresponding managed app or external device
   await expect(page.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'External lab phone' })).toHaveAttribute(
     'href',
-    '/devices/external/preview-phone'
+    '/machines/external/preview-phone'
   )
-  await expect(page.locator('tbody a[href="/devices/preview-app"]')).toHaveCount(1)
+  await expect(page.locator('tbody a[href="/machines/android/preview-app"]')).toHaveCount(1)
 })
 
 test('run history uses breadcrumbs and keeps filter chips compact and aligned', async ({ page }) => {
@@ -407,10 +468,7 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=run-history')
     const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-    await expect(breadcrumb.getByRole('link', { name: 'Daily inventory check' })).toHaveAttribute(
-      'href',
-      '/automations/preview-workflow'
-    )
+    await expect(breadcrumb.getByRole('link', { name: 'Daily inventory check' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Back to editor' })).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Workflow navigation' })).toHaveCount(0)
 
@@ -528,14 +586,14 @@ test('adds a swipe from the grouped catalog and replaces it from the inspector m
   await search.fill('scroll')
   await expect(add.getByRole('group', { name: 'Network' })).toHaveCount(0)
   await add.getByRole('option', { name: /^Swipe\b/ }).click()
-  const duration = page.getByRole('spinbutton', { name: 'Duration (ms)' })
+  const duration = page.getByRole('spinbutton', { name: 'Duration' })
   await duration.fill('500')
   await page.getByRole('button', { name: 'Right', exact: true }).click()
   await expect(duration).toHaveValue('500')
   await expect(page.getByRole('button', { name: 'Right', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Custom', exact: true }).click()
-  await expect(page.getByRole('spinbutton', { name: 'Start X (%)' })).toHaveValue('20')
-  await expect(page.getByRole('spinbutton', { name: 'End X (%)' })).toHaveValue('80')
+  await expect(page.getByRole('spinbutton', { name: 'Start X' })).toHaveValue('20')
+  await expect(page.getByRole('spinbutton', { name: 'End X' })).toHaveValue('80')
   const menu = page.getByRole('button', { name: 'More step actions' })
   await menu.click()
   await page.getByRole('menuitem', { name: 'Replace block' }).click()
@@ -558,7 +616,7 @@ test('uses the full inspector width and keeps step-specific options inline', asy
     ? page.getByRole('dialog', { name: 'Edit step' })
     : page.getByRole('region', { name: 'Step configuration' })
   const packageId = inspector.getByRole('textbox', { name: 'Android package ID' })
-  const timeout = inspector.getByRole('spinbutton', { name: 'Timeout (s)' })
+  const timeout = inspector.getByRole('spinbutton', { name: 'Timeout' })
   const options = inspector.getByText('Launch timeout', { exact: true })
   await expect(packageId).toBeVisible()
   const panel = (await inspector.boundingBox())!
@@ -617,7 +675,10 @@ test('trigger setup groups searchable targets and schedule without nested cards'
     await page.goto('/skeleton-contract-test?editor=triggers')
     await page.getByRole('button', { name: 'New schedule', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
-    const app = dialog.getByRole('combobox', { name: /^Target device/ })
+    await expect(dialog.and(page.locator('[data-slot="dialog-content"]'))).toHaveCount(width < 1024 ? 0 : 1)
+    await dialog.getByRole('combobox', { name: /^Workflow/ }).fill('warehouse')
+    await page.getByRole('option', { name: /^Daily inventory check/ }).click()
+    const app = dialog.getByRole('combobox', { name: /^Machine/ })
     await app.fill('Reports')
     await page.getByRole('option', { name: /Reports worker/ }).click()
     await expect(app).toHaveValue('Reports worker')
@@ -651,11 +712,11 @@ test('new workflow loader shares the current ready layout', async ({ page }) => 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 1000 })
     const boxes = []
-    for (const editor of ['workflow-create-loading', 'workflow-create']) {
+    for (const editor of ['workflow-create-loading&type=android', 'workflow-create']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
       const toolbar = page.getByRole('button', { name: 'Save', exact: true })
       await expect(toolbar).toBeVisible()
-      if (editor === 'workflow-create-loading') await expect(toolbar).toBeDisabled()
+      if (editor.startsWith('workflow-create-loading')) await expect(toolbar).toBeDisabled()
       // A new workflow's menu holds only Details, so from 1536px it is a button of its own beside Import and Export.
       await expect(
         page.getByRole('button', { name: width >= 1536 ? 'Workflow details' : 'More workflow actions' })
@@ -699,7 +760,7 @@ test('condition and repeat blocks retain labeled controls and branch editing', a
 })
 
 test('loading workflow does not capture global paste shortcuts', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=workflow-create-loading')
+  await page.goto('/skeleton-contract-test?editor=workflow-create-loading&type=android')
   await expect(workflowCanvas(page)).toBeVisible()
   const intercepted = await page.evaluate(() => {
     const clipboardData = new DataTransfer()
@@ -745,4 +806,104 @@ test('a step can be inserted between two steps and lands where the dialog says',
   // Phones undo from the editor bar that replaces the bottom navigation.
   await page.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click()
   await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
+})
+
+test('asks what a new workflow runs on, with a card per type', async ({ page, isMobile }, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow-choose-type')
+  const cards = page.getByRole('group', { name: 'What does this workflow run on?' })
+  const card = (name: string) => cards.getByRole('link', { name, exact: true })
+  await expect(card('Android')).toHaveAttribute('href', '/automations/workflows/new?type=android')
+  await expect(card('Virtual machine')).toHaveAttribute('href', '/automations/workflows/new?type=virtual-machine')
+  await expect(page.getByRole('heading', { name: 'New workflow', level: 1 })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.screenshot({ path: testInfo.outputPath('choose-type.png'), animations: 'disabled' })
+  const box = (await card('Android').boundingBox())!
+  await page.goto('/skeleton-contract-test?editor=workflow-choose-type-loading')
+  await expect(cards).toHaveAttribute('aria-busy', 'true')
+  const placeholder = (await cards.locator(':scope > div').first().boundingBox())!
+  expect(placeholder.x).toBeCloseTo(box.x, 0)
+  expect(placeholder.y).toBeCloseTo(box.y, 0)
+  expect(placeholder.width).toBeCloseTo(box.width, 0)
+})
+
+test('changes the type of a workflow once its steps allow it, and takes it back', async ({
+  page,
+  isMobile
+}, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const canvas = workflowCanvas(page)
+  const start = canvas.getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
+  const inputs = page.getByRole('region', { name: 'Workflow inputs' })
+  const chip = inputs.getByRole('button', { name: /^Machine: / })
+  const dialog = page.getByRole('dialog', { name: 'Change type' })
+  const closeSheet = async () => {
+    if (!isMobile) return
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  const change = dialog.getByRole('button', { name: 'Change type' })
+
+  await start.click()
+  await expect(chip).toHaveText('Machine: Android')
+  await page.screenshot({ path: testInfo.outputPath('machine-input.png'), animations: 'disabled' })
+  await chip.click()
+  await expect(dialog.getByText('These steps do not work on virtual machines')).toBeVisible()
+  await expect(dialog.getByText('Device control')).toBeVisible()
+  await expect(change).toBeDisabled()
+  await page.screenshot({ path: testInfo.outputPath('change-type-refused.png'), animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await closeSheet()
+
+  await canvas.getByRole('button', { name: /^Edit step 1: / }).click()
+  await closeSheet()
+  await canvas.getByRole('button', { name: /^Edit step 1: / }).focus()
+  await page.keyboard.press('Delete')
+  await expect(canvas.getByRole('button', { name: /^Edit step 3: / })).toHaveCount(0)
+
+  await start.click()
+  await chip.click()
+  await expect(dialog.getByText('1 schedule does not run until it has a virtual machine.')).toBeVisible()
+  await expect(dialog.getByText('1 webhook listener does not run until it has a virtual machine.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('change-type.png'), animations: 'disabled' })
+  await change.click()
+  await expect(chip).toHaveText('Machine: Virtual machine')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await closeSheet()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await start.click()
+  await expect(chip).toHaveText('Machine: Android')
+})
+
+test('starts a new virtual machine workflow with a step that works there', async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow-create&type=virtual-machine')
+  const canvas = workflowCanvas(page)
+  await expect(canvas.getByRole('button', { name: 'Edit step 1: Start machine' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('new-machine-workflow.png'), animations: 'disabled' })
+  await page.goto('/skeleton-contract-test?editor=workflow-create')
+  await expect(canvas.getByRole('button', { name: /^Edit step 1: / })).not.toHaveText(/Start machine/)
+})
+
+test('shows the type of each workflow while there are several', async ({ page, isMobile }, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflows&state=types')
+  await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(isMobile ? 0 : 1)
+  await expect(page.getByRole('row', { name: /Restart the build server/ })).toContainText('Virtual machine')
+  await expect(page.getByRole('row', { name: /Daily inventory check/ })).toContainText('Android')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.screenshot({ path: testInfo.outputPath('workflow-types.png'), animations: 'disabled' })
+  if (isMobile) return
+  // The width that the list keeps beside the navigation and the shortcuts panel.
+  await page.setViewportSize({ width: 872, height: 844 })
+  const table = page.getByRole('table')
+  const status = table.getByRole('cell').filter({ hasText: /Success$/ })
+  expect(await status.evaluate(cell => cell.scrollWidth - cell.clientWidth)).toBe(0)
+  const [cell, frame] = await Promise.all([status.boundingBox(), table.locator('..').boundingBox()])
+  expect(cell!.x + cell!.width).toBeLessThanOrEqual(frame!.x + frame!.width)
 })

@@ -1,7 +1,8 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import { isRecord } from '../../common/object-record';
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { z, ZodError, toJSONSchema } from 'zod';
-import { AutomationCommandDto } from '../dto/automation-command.dto';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
@@ -10,22 +11,32 @@ import {
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
 } from '@rebroid/core/automation/command-registry';
-import { AndroidAutomationCommandsService } from './android-automation-commands.service';
+import { createAndroidDeviceControlAutomationCommands } from './android-device-control-automation-commands';
+import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
+import { createAndroidDeviceShellAutomationCommands } from './android-device-shell-automation-commands';
+import { createAndroidFileAutomationCommands } from './android-file-automation-commands';
+import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
+import { createContainerAutomationCommands } from './container-automation-commands';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import { createDesktopInputAutomationCommands } from './desktop-input-automation-commands';
+import { createMachineAutomationCommands } from './machine-automation-commands';
 
 // Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
 const deviceRootPermission: PermissionId = 'automations:run-adb-shell';
+
+/** A command that is no longer known was one of managed Android devices. */
+const unknownCommandNeeds: readonly TargetCapability[] = ['android-system'];
 
 @Injectable()
 export class AutomationCommandRegistryService implements OnModuleInit {
   private readonly commands = new Map<string, AutomationCommandDefinition>();
 
   constructor(
-    private readonly androidCommands: AndroidAutomationCommandsService,
     private readonly networkCommands: ContainerNetworkAutomationCommandsService,
     private readonly genericCommands: GenericAutomationCommandsService,
     private readonly aiCommands: AiAutomationCommandsService,
@@ -34,7 +45,14 @@ export class AutomationCommandRegistryService implements OnModuleInit {
 
   onModuleInit() {
     this.register([
-      ...this.androidCommands.list(),
+      ...createAndroidDeviceControlAutomationCommands(),
+      ...createAndroidDevicePackageTextAutomationCommands(),
+      ...createAndroidDeviceShellAutomationCommands(),
+      ...createAndroidInputAutomationCommands(),
+      ...createAndroidFileAutomationCommands(),
+      ...createDesktopInputAutomationCommands(),
+      ...createMachineAutomationCommands(),
+      ...createContainerAutomationCommands(),
       ...this.networkCommands.list(),
       ...this.genericCommands.list(),
       ...this.aiCommands.list(),
@@ -50,7 +68,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
-  listCommands(): AutomationCommandDto[] {
+  listCommands(): AutomationCommand[] {
     const privileged = this.redroid.privileged;
     return [...this.commands.values()]
       .map(
@@ -59,6 +77,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
           label,
           description,
           requiredPermissions,
+          needs,
           outputs,
           editor,
         }) => {
@@ -71,6 +90,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
             requiredPermissions,
             administratorOnly:
               privileged && requiredPermissions.includes(deviceRootPermission),
+            needs: [...needs],
             inputSchema,
             outputs: normalizeCommandOutputs(outputs),
             editor: buildCommandEditorMetadata(inputSchema, editor),
@@ -116,6 +136,10 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
+  /** What a command uses of its target. */
+  readonly needsOf = (uses: string): readonly TargetCapability[] =>
+    this.commands.get(uses)?.needs ?? unknownCommandNeeds;
+
   outputsFor(uses: string) {
     return normalizeCommandOutputs(this.get(uses).outputs);
   }
@@ -123,7 +147,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
   async execute(
     uses: string,
     input: Record<string, unknown>,
-    context: AutomationCommandContext,
+    context: AutomationCommandContext & TargetAdapters,
   ) {
     const command = this.get(uses);
     return command.execute(command.schema.parse(input), context);

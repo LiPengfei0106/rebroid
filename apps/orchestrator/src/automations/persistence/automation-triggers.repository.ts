@@ -1,7 +1,7 @@
+import type { AutomationTriggersGridQuery } from '@rebroid/core/contracts/automation-triggers';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
-import type { ListAutomationTriggersGridQueryDto } from '../dto/automation-trigger.dto';
 import {
   AutomationTrigger,
   AutomationTriggerType,
@@ -15,6 +15,8 @@ type TriggerConfigurationPatch = Partial<
     | 'description'
     | 'automationId'
     | 'targetDeviceId'
+    | 'targetKind'
+    | 'targetHostId'
     | 'profileMode'
     | 'profileName'
     | 'enabled'
@@ -68,6 +70,8 @@ export class AutomationTriggersRepository {
       enabled: trigger.enabled,
       automationId: trigger.automationId,
       targetDeviceId: trigger.targetDeviceId,
+      targetKind: trigger.targetKind ?? IsNull(),
+      targetHostId: trigger.targetHostId,
       profileMode: trigger.profileMode ?? IsNull(),
       profileName: trigger.profileName ?? IsNull(),
       triggerConfigJson: trigger.triggerConfigJson,
@@ -101,7 +105,7 @@ export class AutomationTriggersRepository {
     });
   }
 
-  listGrid(query: ListAutomationTriggersGridQueryDto) {
+  listGrid(query: AutomationTriggersGridQuery) {
     return this.triggers.manager.transaction((manager) =>
       readAutomationGridPage(
         manager.getRepository(AutomationTrigger),

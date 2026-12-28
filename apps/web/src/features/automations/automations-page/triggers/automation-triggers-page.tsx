@@ -7,21 +7,24 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { hasUnread } from '@/shared/model/workflows/missing-machines'
+import { machinesByTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
-import { TriggerTypeNavigation } from '../shared/trigger-type-navigation'
 import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
 import { AutomationTriggersTable, EmptySchedules } from './automation-triggers-table'
 import { AutomationTriggersToolbar } from './automation-triggers-toolbar'
+import { scheduleMachines } from './schedule-machines'
 import { useScheduleEditor } from './use-schedule-editor'
 import { useScheduleMutations } from './use-schedule-mutations'
 import type { AutomationTriggersPageProps } from '../editor/types'
-import type { AutomationTrigger } from '@/shared/contracts/automation'
+import type { AutomationOption, AutomationTrigger, MissingMachines } from '@/shared/contracts/automation'
 
 type InlineScheduleActions = {
   create: () => void
@@ -30,6 +33,10 @@ type InlineScheduleActions = {
   remove: (schedule: AutomationTrigger) => void
   busy: boolean
 }
+
+const nothingMissing: MissingMachines = {}
+
+const isForContainers = (workflow: AutomationOption) => workflowMachineType(workflow) === 'docker'
 
 const InlineScheduleContext = createContext<InlineScheduleActions | null>(null)
 export function useInlineScheduleActions() {
@@ -40,11 +47,13 @@ export function useInlineScheduleActions() {
 
 export function AutomationTriggersPage({
   inline,
-  initialApplications,
+  machines,
   initialAutomations,
   triggersPage,
   gridQuery: committedQuery,
   targetApps,
+  hostedMachines,
+  missing = nothingMissing,
   canRun = false,
   canCreateApp = false,
   loading = false
@@ -63,7 +72,7 @@ export function AutomationTriggersPage({
     gridQuery: committedQuery,
     pageSize: triggersPage.pageSize,
     parseSort: sort => parseAutomationGridSort(sort, 'triggers'),
-    buildHref: input => buildAutomationGridHref('/automations/triggers', input),
+    buildHref: input => buildAutomationGridHref(pagePath('/automations/schedules'), input),
     history: 'push'
   })
   const { selectedIds, selectedItems: selectedTriggers } = grid
@@ -72,11 +81,12 @@ export function AutomationTriggersPage({
     () => new Map(initialAutomations.map(automation => [automation.id, automation])),
     [initialAutomations]
   )
-  const applicationById = useMemo(
-    () => new Map(initialApplications.map(application => [application.id, application])),
-    [initialApplications]
+  const machineByTarget = useMemo(() => machinesByTarget(machines), [machines])
+  const tOptions = useTranslations('automationTriggers.options')
+  const choices = useMemo(
+    () => scheduleMachines(tOptions, targetApps, hostedMachines),
+    [tOptions, targetApps, hostedMachines]
   )
-  const targetById = useMemo(() => new Map(targetApps.map(app => [app.id, app])), [targetApps])
   const tagSuggestions = useMemo(
     () =>
       buildAutomationTagCatalog(triggersPage.facets.tags, [
@@ -86,7 +96,7 @@ export function AutomationTriggersPage({
     [triggersPage.facets.tags, triggersPage.items, initialAutomations]
   )
   const editor = useScheduleEditor({
-    lookups: { automations: initialAutomations, targetApps, automationById, targetById },
+    lookups: { automations: initialAutomations, machines: choices, missing, automationById },
     createRequested,
     loading,
     mutationPendingRef
@@ -116,7 +126,7 @@ export function AutomationTriggersPage({
         </InlineScheduleContext.Provider>
       ) : (
         <AutomationTriggersToolbar
-          applications={initialApplications}
+          machines={machines}
           tags={triggersPage.facets.tags}
           gridQuery={grid.query}
           search={grid.search}
@@ -130,13 +140,11 @@ export function AutomationTriggersPage({
           onDisable={() => void updateSelectedEnabled(false)}
           onEnable={() => void updateSelectedEnabled(true)}
           onRun={canRun ? () => void mutations.runSelected() : undefined}
-
           triggersPage={triggersPage}
           renderPage={(toolbar, content) => (
             <StandardPage gridToolbar>
               <CompactPageHeader
-                section={{ label: t('section') }}
-                title={t('title')}
+                page='/automations/schedules'
                 description={t('description')}
                 breadcrumbTools={toolbar}
                 actions={
@@ -154,24 +162,22 @@ export function AutomationTriggersPage({
                 }
               />
 
-              <PageContent className='grid gap-4'>
-                <TriggerTypeNavigation page='schedules' />
-                {content}
-              </PageContent>
+              <PageContent className='grid gap-4'>{content}</PageContent>
             </StandardPage>
           )}
         >
           {empty ? (
             <EmptySchedules
-              missingApps={targetApps.length === 0}
+              missingMachines={choices.length === 0 && !hasUnread(missing)}
               missingWorkflows={initialAutomations.length === 0}
+              containersOnly={!missing.docker && initialAutomations.every(isForContainers)}
               canCreateApp={canCreateApp}
             />
           ) : (
             <>
               <AutomationTriggersTable
                 loading={loading}
-                applicationById={applicationById}
+                machineByTarget={machineByTarget}
                 automationById={automationById}
                 busyId={busyId}
                 disabled={busy}
@@ -181,12 +187,8 @@ export function AutomationTriggersPage({
                 loadMore={pages.loadMore}
                 triggerRuns={mutations.triggerRuns}
                 onDelete={setPendingDelete}
-                onDeleteSelected={() => mutations.setBulkDeleteOpen(true)}
-                onDisableSelected={() => updateSelectedEnabled(false)}
                 onEdit={openEdit}
-                onEnableSelected={() => updateSelectedEnabled(true)}
                 onRun={canRun ? mutations.runNow : undefined}
-                onRunSelected={canRun ? mutations.runSelected : undefined}
                 onSelectedIdsChange={grid.setSelectedIds}
                 onSortingChange={grid.onSortingChange}
                 onToggleEnabled={toggleEnabled}
@@ -246,15 +248,16 @@ export function AutomationTriggersPage({
         onOpenChangeComplete={open => {
           if (!open) editor.dispatch({ type: 'closed' })
         }}
-        applications={targetApps}
+        machines={editor.machines}
+        missing={missing}
         automations={initialAutomations}
         form={form}
         saving={editor.saving}
-        selectedApplication={editor.selectedApplication}
+        selectedMachine={editor.selectedMachine}
         onOpenChange={editor.requestOpenChange}
         onSave={() => void editor.save()}
         onUpdateForm={update => editor.dispatch({ type: 'update', update })}
-        onUpdateTargetApplication={editor.updateTargetApplication}
+        onUpdateMachine={editor.updateMachine}
       />
     </>
   )

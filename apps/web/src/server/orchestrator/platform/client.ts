@@ -1,92 +1,147 @@
-import { z } from 'zod'
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, streamRequest } from '../request'
 import {
   gappsBuildPresetsSchema,
-  gappsCacheClearedSchema,
+  gappsCacheClearSchema,
+  imageBuildContextFileRemovalSchema,
   imageBuildContextFileSchema,
   imageBuildJobSchema,
   imageBuildRecipeSchema,
-  latestImageBuildSchema,
-  platformContainerDetailsSchema,
-  platformContainerLogSchema,
-  platformContainerSchema,
-  platformContainerStatsSchema,
-  platformContainerSummarySchema,
-  platformImageDetailsSchema,
-  platformImagePullSchema,
-  platformInventoryImageSchema,
-  platformNetworkDetachResponseSchema,
-  platformNetworkDetailsSchema,
-  platformNetworkSchema,
-  platformRemovalResponseSchema,
-  platformStartResponseSchema,
-  platformStopResponseSchema,
-  platformVolumeDetailsSchema,
-  platformVolumeSchema,
-  platformVolumeSizeCancelSchema,
-  platformVolumeSizeRefreshSchema
-} from './schemas'
+  imagePullSchema,
+  latestImageBuildSchema
+} from '@rebroid/core/contracts/container-images'
+import {
+  dockerContainerDetailsSchema,
+  dockerContainerLogSchema,
+  dockerContainerSchema,
+  dockerContainerStartSchema,
+  dockerContainerStatsSchema,
+  dockerContainerStopSchema,
+  dockerContainerSummarySchema,
+  dockerHostSchema,
+  dockerImageDetailsSchema,
+  dockerInventoryImageSchema,
+  dockerNetworkDetachSchema,
+  dockerNetworkDetailsSchema,
+  dockerNetworkSchema,
+  dockerRemovalSchema,
+  dockerVolumeDetailsSchema,
+  dockerVolumeSchema,
+  dockerVolumeSizeCancelSchema,
+  dockerVolumeSizeRefreshSchema,
+  workflowContainerSchema
+} from '@rebroid/core/contracts/docker'
+import { z } from 'zod'
+import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
+import type { ResponseParser } from '../response-schema'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
   StartContainerImageBuildInput,
   StartGappsBuildInput
 } from '@/shared/contracts/platform'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { PullImage } from '@rebroid/core/contracts/container-images'
+import type { MeasureVolumeSizes } from '@rebroid/core/contracts/docker'
+
+/**
+ * The code of an unavailable engine is about Rebroid's own, and so are the texts for it. Another host that does not
+ * answer is an unavailable host.
+ */
+const hostFailure = (hostId: string, error: unknown) => {
+  if (isLocalDockerHost(hostId) || !(error instanceof OrchestratorRequestError)) return error
+  if (error.details?.code !== 'container_engine_unavailable') return error
+  return new OrchestratorRequestError(error.message, error.status, error.requestId, {
+    ...error.details,
+    code: 'host_unavailable'
+  })
+}
+
+/** Waits for an answer about one Docker host. */
+const fromDockerHost = async <T>(hostId: string, answer: Promise<T>): Promise<T> => {
+  try {
+    return await answer
+  } catch (error) {
+    throw hostFailure(hostId, error)
+  }
+}
+
+const dockerHostRequest = <T>(
+  hostId: string,
+  path: string,
+  parser: ResponseParser<T>,
+  init?: Parameters<typeof emptyRequest>[2]
+) => fromDockerHost(hostId, emptyRequest(`/platform/docker/hosts/${encodePathSegment(hostId)}/${path}`, parser, init))
 
 export const orchestratorPlatformClient = {
-  listPlatformContainers(signal?: AbortSignal) {
-    return emptyRequest('/platform/docker/containers', z.array(platformContainerSchema), { signal })
+  /** The hosts with a container engine, Rebroid's own first, also while one is away. */
+  listDockerHosts(signal?: AbortSignal) {
+    return emptyRequest('/platform/docker/hosts', z.array(dockerHostSchema), { signal })
   },
 
-  getPlatformContainer(id: string) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}`, platformContainerDetailsSchema)
+  listPlatformContainers(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'containers', z.array(dockerContainerSchema), { signal })
   },
 
-  getPlatformContainerSummary(id: string) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/summary`, platformContainerSummarySchema)
+  /** The containers that workflows can run on, without those of Rebroid. */
+  listWorkflowContainers(timeoutMs?: number) {
+    return emptyRequest('/platform/docker/workflow-containers', z.array(workflowContainerSchema), {
+      ...(timeoutMs !== undefined && { timeoutMs })
+    })
   },
 
-  getPlatformContainerLogs(id: string, tail = 500, sinceSeconds: number | null = null, signal?: AbortSignal) {
+  getPlatformContainer(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}`, dockerContainerDetailsSchema)
+  },
+
+  getPlatformContainerSummary(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/summary`, dockerContainerSummarySchema)
+  },
+
+  getPlatformContainerLogs(
+    hostId: string,
+    id: string,
+    tail = 500,
+    sinceSeconds: number | null = null,
+    signal?: AbortSignal
+  ) {
     const query = new URLSearchParams({ tail: String(tail) })
     if (sinceSeconds !== null) query.set('sinceSeconds', String(sinceSeconds))
-    return emptyRequest(
-      `/platform/docker/containers/${encodePathSegment(id)}/logs?${query.toString()}`,
-      platformContainerLogSchema,
+    return dockerHostRequest(
+      hostId,
+      `containers/${encodePathSegment(id)}/logs?${query.toString()}`,
+      dockerContainerLogSchema,
       { signal }
     )
   },
 
-  getPlatformContainerStats(id: string, signal?: AbortSignal) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/stats`, platformContainerStatsSchema, {
+  getPlatformContainerStats(hostId: string, id: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/stats`, dockerContainerStatsSchema, {
       signal
     })
   },
 
-  listPlatformImages() {
-    return emptyRequest('/platform/docker/images', z.array(platformInventoryImageSchema))
+  listPlatformImages(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'images', z.array(dockerInventoryImageSchema), { signal })
   },
 
-  startPlatformImagePull(input: OrchestratorApiSchemas['PullContainerImageDto']) {
-    return jsonRequest('/platform/container-images/pulls', 'POST', input, platformImagePullSchema)
+  startPlatformImagePull(hostId: string, image: string) {
+    const input = { hostId, image } satisfies PullImage
+    return fromDockerHost(hostId, jsonRequest('/platform/container-images/pulls', 'POST', input, imagePullSchema))
   },
 
   getPlatformImagePull(id: string) {
-    return emptyRequest(`/platform/container-images/pulls/${encodePathSegment(id)}`, platformImagePullSchema)
+    return emptyRequest(`/platform/container-images/pulls/${encodePathSegment(id)}`, imagePullSchema)
   },
 
-  getPlatformImage(id: string) {
-    return emptyRequest(`/platform/docker/images/${encodePathSegment(id)}`, platformImageDetailsSchema)
+  getPlatformImage(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `images/${encodePathSegment(id)}`, dockerImageDetailsSchema)
   },
 
-  removePlatformImage(id: string, force = false) {
+  removePlatformImage(hostId: string, id: string, force = false) {
     const query = new URLSearchParams({ force: String(force) })
-    return emptyRequest(
-      `/platform/docker/images/${encodePathSegment(id)}?${query.toString()}`,
-      platformRemovalResponseSchema,
-      { method: 'DELETE' }
-    )
+    return dockerHostRequest(hostId, `images/${encodePathSegment(id)}?${query.toString()}`, dockerRemovalSchema, {
+      method: 'DELETE'
+    })
   },
 
   listImageBuildContextFiles() {
@@ -114,7 +169,7 @@ export const orchestratorPlatformClient = {
   removeImageBuildContextFile(id: string) {
     return emptyRequest(
       `/platform/container-images/build-context/${encodePathSegment(id)}`,
-      platformRemovalResponseSchema,
+      imageBuildContextFileRemovalSchema,
       {
         method: 'DELETE'
       }
@@ -160,81 +215,80 @@ export const orchestratorPlatformClient = {
   clearGappsCache(androidVersion: string) {
     return emptyRequest(
       `/platform/container-images/gapps-cache/${encodePathSegment(androidVersion)}`,
-      gappsCacheClearedSchema,
+      gappsCacheClearSchema,
       { method: 'DELETE' }
     )
   },
 
-  listPlatformNetworks() {
-    return emptyRequest('/platform/docker/networks', z.array(platformNetworkSchema))
+  listPlatformNetworks(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'networks', z.array(dockerNetworkSchema), { signal })
   },
 
-  getPlatformNetwork(id: string) {
-    return emptyRequest(`/platform/docker/networks/${encodePathSegment(id)}`, platformNetworkDetailsSchema)
+  getPlatformNetwork(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `networks/${encodePathSegment(id)}`, dockerNetworkDetailsSchema)
   },
 
-  removePlatformNetwork(id: string) {
-    return emptyRequest(`/platform/docker/networks/${encodePathSegment(id)}`, platformRemovalResponseSchema, {
+  removePlatformNetwork(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `networks/${encodePathSegment(id)}`, dockerRemovalSchema, {
       method: 'DELETE'
     })
   },
 
-  detachPlatformNetworkContainer(networkId: string, containerId: string) {
-    return emptyRequest(
-      `/platform/docker/networks/${encodePathSegment(networkId)}/containers/${encodePathSegment(containerId)}`,
-      platformNetworkDetachResponseSchema,
+  detachPlatformNetworkContainer(hostId: string, networkId: string, containerId: string) {
+    return dockerHostRequest(
+      hostId,
+      `networks/${encodePathSegment(networkId)}/containers/${encodePathSegment(containerId)}`,
+      dockerNetworkDetachSchema,
       { method: 'DELETE' }
     )
   },
 
-  listPlatformVolumes(signal?: AbortSignal) {
-    return emptyRequest('/platform/docker/volumes', z.array(platformVolumeSchema), { signal })
+  listPlatformVolumes(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'volumes', z.array(dockerVolumeSchema), { signal })
   },
 
-  getPlatformVolume(name: string) {
-    return emptyRequest(`/platform/docker/volumes/${encodePathSegment(name)}`, platformVolumeDetailsSchema)
+  getPlatformVolume(hostId: string, name: string) {
+    return dockerHostRequest(hostId, `volumes/${encodePathSegment(name)}`, dockerVolumeDetailsSchema)
   },
 
-  /** Measures the named volumes, or every volume, in the background. */
+  /** Measures the named volumes, or every volume, in the background. Only Rebroid's own host has sizes. */
   measurePlatformVolumeSizes(volumeNames?: string[]) {
     return jsonRequest(
-      '/platform/docker/volumes/sizes/refresh',
+      `/platform/docker/hosts/${localDockerHostId}/volumes/sizes/refresh`,
       'POST',
-      volumeNames ? { volumeNames } : {},
-      platformVolumeSizeRefreshSchema
+      { volumeNames } satisfies MeasureVolumeSizes,
+      dockerVolumeSizeRefreshSchema
     )
   },
 
-  removePlatformVolume(name: string) {
-    return emptyRequest(`/platform/docker/volumes/${encodePathSegment(name)}`, platformRemovalResponseSchema, {
+  removePlatformVolume(hostId: string, name: string) {
+    return dockerHostRequest(hostId, `volumes/${encodePathSegment(name)}`, dockerRemovalSchema, {
       method: 'DELETE'
     })
   },
 
   cancelPlatformVolumeSizeMeasurement() {
-    return emptyRequest('/platform/docker/volumes/sizes/cancel', platformVolumeSizeCancelSchema, { method: 'POST' })
-  },
-
-  startPlatformContainer(id: string) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/start`, platformStartResponseSchema, {
+    return dockerHostRequest(localDockerHostId, 'volumes/sizes/cancel', dockerVolumeSizeCancelSchema, {
       method: 'POST'
     })
   },
 
-  stopPlatformContainer(id: string) {
-    return emptyRequest(`/platform/docker/containers/${encodePathSegment(id)}/stop`, platformStopResponseSchema, {
+  startPlatformContainer(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/start`, dockerContainerStartSchema, {
       method: 'POST'
     })
   },
 
-  removePlatformContainer(id: string, force = false) {
+  stopPlatformContainer(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/stop`, dockerContainerStopSchema, {
+      method: 'POST'
+    })
+  },
+
+  removePlatformContainer(hostId: string, id: string, force = false) {
     const query = new URLSearchParams({ force: String(force) })
-    return emptyRequest(
-      `/platform/docker/containers/${encodePathSegment(id)}?${query.toString()}`,
-      platformRemovalResponseSchema,
-      {
-        method: 'DELETE'
-      }
-    )
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}?${query.toString()}`, dockerRemovalSchema, {
+      method: 'DELETE'
+    })
   }
 }

@@ -83,7 +83,7 @@ describe('Internet route on the Network tab', () => {
     const setRoute = vi.fn<EgressRouteApi['setRoute']>().mockResolvedValue(actionOk(withRoute(sweden, true)))
     const { onUpdated } = renderRoute({ device: withRoute(null, true), setRoute })
     expect(screen.getByRole('radio', { name: /Direct/ })).toBeChecked()
-    expect(routeSection()).toHaveTextContent('local addresses on networks this server is attached to')
+    expect(routeSection()).toHaveTextContent("addresses on the host's local networks always use a direct connection")
 
     await chooseGateway('Netherlands')
     expect(routeSection()).toHaveTextContent('Open connections drop when you switch')
@@ -163,7 +163,7 @@ describe('Internet route on the Network tab', () => {
     expect(await within(routeSection()).findByText('No egress gateways yet')).toBeVisible()
     expect(within(routeSection()).getByRole('link', { name: 'Add gateway' })).toHaveAttribute(
       'href',
-      '/security/egress-gateways'
+      '/admin/networking/egress-gateways'
     )
   })
 

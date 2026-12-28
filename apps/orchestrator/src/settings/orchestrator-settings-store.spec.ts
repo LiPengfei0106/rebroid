@@ -48,7 +48,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('persists an empty external TCP override and rejects concurrent stale edits', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const endpoint = '192.168.1.20:5555';
     await expect(settings.readExternalAdbTcpPolicy()).resolves.toBeUndefined();
     await expect(
@@ -69,7 +69,7 @@ describe('OrchestratorSettingsStore', () => {
 
   it("reads a single saved log level as every service's and saves levels per service", async () => {
     await writeFile(settingsPath, JSON.stringify({ logLevel: 'debug' }));
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const seen: unknown[] = [];
     const unsubscribe = await settings.subscribeLogLevels((levels) =>
       seen.push(levels),
@@ -92,6 +92,38 @@ describe('OrchestratorSettingsStore', () => {
     expect(stored).not.toHaveProperty('logLevel');
     expect(stored.logLevels.web).toBe('warn');
     unsubscribe();
+  });
+
+  it('follows the deployment when it moves or removes a service, and keeps a chosen endpoint', async () => {
+    await store.updateSettings((current) => ({
+      ...current,
+      services: {
+        ...current.services,
+        firewall: { endpoint: '/run/chosen.sock', timeoutMs: 6000 },
+      },
+    }));
+    const endpoints = async (baseUrl: string) => {
+      const { services } = await new OrchestratorSettingsStore(
+        new ConfigService({
+          app: {
+            settingsPath,
+            container: { image: 'rebroid:test' },
+            redroid: {
+              defaultInactivityTimeoutSeconds: 900,
+              maxApkUploadSizeMb: 64,
+            },
+            ocr: { baseUrl },
+            firewallAgent: { socketPath: '' },
+          },
+        }),
+      ).getStoredSettings();
+      return [services.ocr.endpoint, services.firewall.endpoint];
+    };
+    await expect(endpoints('')).resolves.toEqual([null, '/run/chosen.sock']);
+    await expect(endpoints('http://moved.test')).resolves.toEqual([
+      'http://moved.test',
+      '/run/chosen.sock',
+    ]);
   });
 
   it('drops unknown services and levels from saved log levels', async () => {
@@ -185,8 +217,50 @@ describe('OrchestratorSettingsStore', () => {
       revision: 3,
     });
     await expect(
-      section.update((current) => ({ revision: current.revision + 1 })),
-    ).resolves.toEqual({ revision: 4 });
+      section.update((current) => ({
+        ...current,
+        flags: { revision: current.flags.revision + 1 },
+      })),
+    ).resolves.toEqual({
+      flags: { revision: 4 },
+      setup: { status: 'done', completedAt: null, completedBy: null },
+    });
+  });
+
+  it('starts a fresh install with the usage setup pending and keeps it across writes', async () => {
+    const section = store.attachFeatureFlags(featureFlagSettingsCodec());
+    await store.updateSettings((current) => ({
+      ...current,
+      maxApkUploadSizeMb: 80,
+    }));
+    const stored = JSON.parse(await readFile(settingsPath, 'utf8'));
+    expect(stored.setup).toEqual({
+      status: 'pending',
+      completedAt: null,
+      completedBy: null,
+    });
+    await section.update((current) => ({
+      ...current,
+      setup: {
+        status: 'done',
+        completedAt: '2026-12-21T10:00:00.000Z',
+        completedBy: 'admin',
+      },
+    }));
+    expect((await store.getStoredSettings()).setup).toEqual({
+      status: 'done',
+      completedAt: '2026-12-21T10:00:00.000Z',
+      completedBy: 'admin',
+    });
+  });
+
+  it('skips the usage setup for settings stored without it, as after an upgrade or an older backup', async () => {
+    await writeFile(settingsPath, JSON.stringify({ maxApkUploadSizeMb: 80 }));
+    expect((await store.getStoredSettings()).setup).toEqual({
+      status: 'done',
+      completedAt: null,
+      completedBy: null,
+    });
   });
 
   it('acknowledges a saved revision and updates later listeners when an observer throws', async () => {
@@ -194,7 +268,7 @@ describe('OrchestratorSettingsStore', () => {
       throw new Error('Listener failed');
     };
     store.subscribe(fail);
-    const flags = new FeatureFlagsService(store, new ConfigService({}));
+    const flags = new FeatureFlagsService(store);
     await flags.onModuleInit();
     flags.subscribe(fail);
     const observed = jest.fn(() => flags.isEnabled('feature.workflows'));
@@ -230,13 +304,26 @@ describe('OrchestratorSettingsStore', () => {
     ]);
   });
 
+  it('drops a stored key that is no longer a setting', async () => {
+    await writeFile(
+      settingsPath,
+      JSON.stringify({
+        defaultScrcpyTransport: 'websocket',
+        maxApkUploadSizeMb: 80,
+      }),
+    );
+    const loaded = await store.getStoredSettings();
+    expect(loaded.maxApkUploadSizeMb).toBe(80);
+    expect(loaded).not.toHaveProperty('defaultScrcpyTransport');
+  });
+
   it('exposes only the public settings fields', () => {
     const stored = { ...store.defaults(), privateExtension: 'internal' };
     expect(Object.keys(store.toPublicSettings(stored)).sort()).toEqual([
+      'androidContainerSecurity',
       'androidRendering',
       'defaultContainerImage',
       'defaultInactivityTimeoutSeconds',
-      'defaultScrcpyTransport',
       'dockerImageRegistry',
       'maxApkUploadSizeMb',
       'removeRuntimeOnStop',
@@ -245,8 +332,8 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('serializes concurrent read-modify-write updates without losing fields', async () => {
-    store.attachFeatureFlags(featureFlagSettingsCodec(() => undefined));
-    const settings = new SettingsService(store, {} as never);
+    store.attachFeatureFlags(featureFlagSettingsCodec());
+    const settings = new SettingsService(store);
     await expect(settings.readAndroidRendering()).resolves.toEqual({
       mode: 'software',
       renderDevice: null,
@@ -277,7 +364,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('restores runtime defaults and connections while preserving unrelated settings', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const defaults = await store.getStoredSettings();
     const configured = await store.updateSettings((current) => ({
       ...current,
@@ -337,7 +424,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('preserves independent OCR and firewall updates', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const ocr = {
       ...store.defaults().services.ocr,
       endpoint: 'http://custom-ocr.test',

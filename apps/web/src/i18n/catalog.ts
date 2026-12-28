@@ -1,12 +1,23 @@
 import { useCallback } from 'react'
+import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
 import { useTranslations } from 'next-intl'
 import { automationActionGroupKeys, workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 
 /**
- * Labels the orchestrator defines (workflow actions, action groups, condition operators). The UI looks up
- * `catalog.<kind>.<id>` and shows the backend's own label when there is no message, so new items are never blank.
+ * Labels the orchestrator defines (workflow actions, action groups, condition operators, maintenance actions and the
+ * built-in maintenance tasks by their key). The UI looks up `catalog.<kind>.<id>` and shows the backend's own label when
+ * there is no message, so new items are never blank.
  */
-export type CatalogKind = 'action' | 'actionDescription' | 'actionGroup' | 'operator'
+export type CatalogKind =
+  | 'action'
+  | 'actionDescription'
+  | 'containerActionDescription'
+  | 'virtualMachineActionDescription'
+  | 'actionGroup'
+  | 'operator'
+  | 'maintenanceAction'
+  | 'maintenanceActionDescription'
+  | 'maintenanceTask'
 
 type CatalogTranslator = ReturnType<typeof useTranslations<'catalog'>>
 
@@ -38,7 +49,12 @@ export const useWorkflowStepLabel = () => {
   return useCallback(
     (uses: string) => {
       const english = workflowRunStepLabel(uses)
-      return catalogLabel(t, 'action', uses, english === workflowRunStepLabel('') ? t('unknownStep') : english)
+      return catalogLabel(
+        t,
+        'action',
+        currentStepName(uses),
+        english === workflowRunStepLabel('') ? t('unknownStep') : english
+      )
     },
     [t]
   )

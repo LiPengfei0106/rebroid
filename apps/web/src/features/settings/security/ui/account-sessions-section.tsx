@@ -10,10 +10,14 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
-import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
+import {
+  revokeAccountSessionsAction,
+  revokeSelectedAccountSessionsAction
+} from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -65,9 +69,9 @@ const sessionColumns = (t: SessionsTranslator): DataGridColumnDef<AccountSession
     enableHiding: false,
     meta: { compactSlot: 'title', label: t('columns.browser') },
     cell: ({ row }) => (
-      <div className='flex min-w-0 flex-wrap items-center gap-2'>
-        <span className='font-medium'>{sessionLabel(t, row.original)}</span>
-        {row.original.current ? <Badge>{t('current')}</Badge> : null}
+      <div className='flex min-w-0 items-center gap-2'>
+        <span className='truncate font-medium'>{sessionLabel(t, row.original)}</span>
+        {row.original.current ? <Badge className='shrink-0'>{t('current')}</Badge> : null}
       </div>
     )
   },
@@ -102,31 +106,20 @@ export const AccountSessionsSection = ({
   const router = useRouter()
   const columns = useMemo(() => sessionColumns(t), [t])
   const [target, setTarget] = useState<SignOutTarget | null>(null)
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure, clearFailure } = useAction()
   const isAdminView = userId !== undefined
   const bulkLabel = isAdminView ? t('signOutAll') : t('signOutOthers')
   const dialogCopy = signOutCopy(t, target, isAdminView)
   const {
     rows: visibleSessions,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    sessions,
-    search,
-    session => ({
-      key: session.id,
-      title: sessionLabel(t, session),
-      detail: session.current ? t('current') : t('signedInAt', { time: formatters.dateTime(session.signedInAt) }),
-      keywords: sessionLabel(t, session)
-    }),
-    () => {
-      setSearch('')
-      setSearchDraft('')
-    }
-  )
+    focusRow,
+    search
+  } = useLocalGridSearch(sessions, session => ({
+    key: session.id,
+    title: sessionLabel(t, session),
+    detail: session.current ? t('current') : t('signedInAt', { time: formatters.dateTime(session.signedInAt) }),
+    keywords: sessionLabel(t, session)
+  }))
   // Select from the rows on screen: a session hidden by search leaves the selection and is never signed out with it.
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
   const selectedSessions = visibleSessions.filter(session => !session.current && selectedIds.has(session.id))
@@ -138,29 +131,28 @@ export const AccountSessionsSection = ({
     )
 
   const revokeSelected = async (targets: AccountSession[]) => {
-    setPending(true)
-    try {
+    await run(async () => {
       const { succeededIds } = await runBulkAction(
         failureText,
         targets,
-        session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),
+        items =>
+          revokeSelectedAccountSessionsAction(
+            items.map(session => session.id),
+            userId ?? undefined
+          ),
         { successTitle: t('signedOut', { count: targets.length }), failureTitle: t('someFailed') }
       )
       deselect(succeededIds)
       setTarget(null)
       router.refresh()
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   const revoke = async () => {
-    if (!target || pending || loading) return
+    if (!target || loading) return
     if (target.kind === 'selected') return revokeSelected(target.sessions)
     const session = target.kind === 'one' ? target.session : null
-    setPending(true)
-    setError(undefined)
-    try {
+    await run(async () => {
       const count = unwrapActionResult(
         await revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session?.id ?? null })
       )
@@ -168,11 +160,7 @@ export const AccountSessionsSection = ({
       setTarget(null)
       router.refresh()
       if (count) toast({ title: t('signedOut', { count }), variant: 'success' })
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -180,28 +168,24 @@ export const AccountSessionsSection = ({
       <DataGridWorkspace
         sectionTitle={t('title')}
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading}
         selection={{
           count: selectedSessions.length,
-          actions: (
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={pending || selectedSessions.length === 0}
-              onClick={confirmSelected}
-            >
-              {t('signOutSelected', { count: selectedSessions.length })}
-            </Button>
-          )
+          bulkActions: [
+            {
+              id: 'signOut',
+              icon: IconLogout,
+              label: t('signOutSelected', { count: selectedSessions.length }),
+              menuLabel: t('signOutSelected', { count: selectedSessions.length }),
+              disabled: pending || selectedSessions.length === 0,
+              onSelect: confirmSelected
+            }
+          ]
         }}
         actions={
           <Button
@@ -217,7 +201,7 @@ export const AccountSessionsSection = ({
         <DataGrid
           columns={columns}
           data={visibleSessions}
-          virtualized={{ label: t('gridLabel'), resetKey: search }}
+          virtualized={{ label: t('gridLabel'), resetKey: search.applied }}
           focusRow={focusRow}
           getRowId={session => session.id}
           unfilteredCount={sessions.length}
@@ -247,29 +231,17 @@ export const AccountSessionsSection = ({
               </RowActionButton>
             )
           }
-          rowContextMenu={row => {
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
-            return (
-              <>
-                {hasBulkSelection ? (
-                  <ContextMenuItem
-                    disabled={pending}
-                    onSelect={confirmSelected}
-                  >
-                    <IconLogout className='size-4' />
-                    {t('signOutSelected', { count: selectedSessions.length })}
-                  </ContextMenuItem>
-                ) : null}
-                <ContextMenuItem
-                  disabled={pending || row.original.current}
-                  onSelect={() => setTarget({ kind: 'one', session: row.original })}
-                >
-                  <IconLogout className='size-4' />
-                  {t('signOutSession')}
-                </ContextMenuItem>
-              </>
+          rowContextMenu={row =>
+            row.original.current ? null : (
+              <ContextMenuItem
+                disabled={pending}
+                onSelect={() => setTarget({ kind: 'one', session: row.original })}
+              >
+                <IconLogout className='size-4' />
+                {t('signOutSession')}
+              </ContextMenuItem>
             )
-          }}
+          }
         />
       </DataGridWorkspace>
       <ConfirmMutationDialog
@@ -279,12 +251,12 @@ export const AccountSessionsSection = ({
         confirmLabel={dialogCopy.confirmLabel}
         pendingLabel={t('signingOut')}
         pending={pending}
-        error={error}
+        error={failure?.message}
         onConfirm={() => void revoke()}
         onOpenChange={open => {
           if (!open) {
             setTarget(null)
-            setError(undefined)
+            clearFailure()
           }
         }}
       />

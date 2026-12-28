@@ -16,12 +16,17 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ApplicationRuntimeSnapshotDto } from '../dto/application-runtime-snapshot.dto';
+import {
+  runtimeSnapshotSchema,
+  type RuntimeSnapshot,
+} from '@rebroid/core/contracts/android-runtime';
 import { AndroidAppsRuntimeSnapshotService } from '../services/android-apps-runtime-snapshot.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 const ownerHeader = 'x-rebroid-snapshot-owner';
 
 @ApiTags('app-runtime')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsRuntimeSnapshotController {
   constructor(private readonly snapshots: AndroidAppsRuntimeSnapshotService) {}
@@ -41,7 +46,7 @@ export class AndroidAppsRuntimeSnapshotController {
     required: false,
     description: 'The ETag of a thumbnail the caller already holds.',
   })
-  @ApiOkResponse({ type: ApplicationRuntimeSnapshotDto })
+  @ApiOkResponse({ standardSchema: runtimeSnapshotSchema })
   @ApiResponse({
     status: 304,
     description: 'The caller already holds the latest thumbnail.',
@@ -54,7 +59,7 @@ export class AndroidAppsRuntimeSnapshotController {
     @Headers(ownerHeader) owner: unknown,
     @Headers('if-none-match') ifNoneMatch: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ) {
+  ): Promise<RuntimeSnapshot | undefined> {
     if (
       typeof owner !== 'string' ||
       !owner.trim() ||

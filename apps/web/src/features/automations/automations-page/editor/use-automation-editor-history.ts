@@ -1,12 +1,15 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
-import { buildYaml, type AutomationFormState } from './builder-utils'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import { isMachineInput, machineInputs } from '@rebroid/core/automation/workflow-inputs'
+import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
+import type { AutomationDefinition, WorkflowValueInput } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
 const pendingSecrets = Symbol('pending workflow secrets')
 type SecretChanges = Record<string, string | null>
+/** Replaces the text and secret inputs. The machine stays, in front of them. */
 export type WorkflowInputEdit = (
-  inputs: WorkflowInputDeclaration[],
+  values: WorkflowValueInput[],
   change?: {
     key: string
     value: string | null | undefined
@@ -112,19 +115,22 @@ const updateHistory = (history: EditorHistory, action: HistoryAction): EditorHis
   }
 }
 
-const serializeVisualDraft = (form: AutomationFormState) => {
+const defineVisualDraft = (form: AutomationFormState) => {
   try {
-    return buildYaml(form)
+    return buildDefinition(form)
   } catch {
     return null
   }
 }
 
+const serializeVisualDraft = (definition: AutomationDefinition | null) => definition && definitionToYaml(definition)
+
 export const useAutomationEditorHistory = (initialForm: AutomationFormState) => {
   const [history, dispatch] = useReducer(updateHistory, initialForm, initializeHistory)
   const { current, saved } = history
-  const visualYaml = useMemo(() => serializeVisualDraft(current.form), [current.form])
-  const savedVisualYaml = useMemo(() => serializeVisualDraft(saved.form), [saved.form])
+  const visualDefinition = useMemo(() => defineVisualDraft(current.form), [current.form])
+  const visualYaml = useMemo(() => serializeVisualDraft(visualDefinition), [visualDefinition])
+  const savedVisualYaml = useMemo(() => serializeVisualDraft(defineVisualDraft(saved.form)), [saved.form])
   const sameVisualDraft =
     visualYaml !== null && savedVisualYaml !== null
       ? visualYaml === savedVisualYaml
@@ -149,23 +155,32 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     }
     dispatch({ type: 'commit', update: snapshot => updates.reduce((draft, update) => update(draft), snapshot) })
   }
-  const editInputs: WorkflowInputEdit = (inputs, change) => {
+  const editInputs: WorkflowInputEdit = (values, change) => {
     commitEditorChange(snapshot => {
+      const inputs = [...machineInputs(snapshot.form.inputs), ...values]
       const next = { ...snapshot, form: { ...snapshot.form, inputs } }
       const removed = Object.keys(snapshot[pendingSecrets] ?? {}).filter(
-        key => !inputs.some(input => input.key === key && input.type === 'secret')
+        key => !values.some(input => input.key === key && input.type === 'secret')
       )
       if (!change && !removed.length) return next
 
-      const values = { ...snapshot[pendingSecrets] }
-      for (const key of removed) delete values[key]
+      const secrets = { ...snapshot[pendingSecrets] }
+      for (const key of removed) delete secrets[key]
       if (change) {
-        if (change.value === undefined) delete values[change.key]
-        else values[change.key] = change.value
+        if (change.value === undefined) delete secrets[change.key]
+        else secrets[change.key] = change.value
       }
-      return { ...next, [pendingSecrets]: Object.keys(values).length ? values : undefined }
+      return { ...next, [pendingSecrets]: Object.keys(secrets).length ? secrets : undefined }
     })
   }
+  const changeMachineType = (type: WorkflowMachineType) =>
+    commitEditorChange(snapshot => ({
+      ...snapshot,
+      form: {
+        ...snapshot.form,
+        inputs: snapshot.form.inputs.map(input => (isMachineInput(input) ? { ...input, type } : input))
+      }
+    }))
   const changeEditorView = useCallback((update: EditorUpdate) => dispatch({ type: 'view', update }), [])
   const markEditorSaved = useCallback((snapshot: EditorSnapshot) => dispatch({ type: 'saved', snapshot }), [])
   const discardChanges = useCallback(() => dispatch({ type: 'discard' }), [])
@@ -174,6 +189,7 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
 
   return {
     ...current,
+    visualDefinition,
     visualYaml,
     savedForm: saved.form,
     canRedo: history.redo.length > 0,
@@ -181,6 +197,7 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     hasUnsavedChanges: hasFormChanges || Boolean(current[pendingSecrets]),
     secretChanges: current[pendingSecrets] ?? {},
     editInputs,
+    changeMachineType,
     groupEditorChanges,
     commitEditorChange,
     changeEditorView,

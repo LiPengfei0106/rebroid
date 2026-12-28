@@ -1,6 +1,17 @@
 import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/core/automation/command-registry'
-import { AUTOMATION_STEP_TIMEOUT_MAX_MS, AUTOMATION_STEP_TIMEOUT_MIN_MS } from '@rebroid/core/automation/definition'
-import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
+import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
+  AUTOMATION_STEP_TIMEOUT_MAX_MS,
+  AUTOMATION_STEP_TIMEOUT_MIN_MS
+} from '@rebroid/core/automation/definition'
+import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
+import {
+  conditionOperators,
+  retiredRunContextKeys,
+  runContextOutputs,
+  unaryOperators
+} from '@rebroid/core/automation/metadata'
 import {
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
@@ -27,7 +38,10 @@ const valueRefSchema: JsonSchema = {
       properties: {
         source: { enum: ['runContext'] },
         key: {
-          enum: runContextOutputs.map(output => output.key)
+          anyOf: [
+            { enum: runContextOutputs.map(output => output.key) },
+            { enum: retiredRunContextKeys, doNotSuggest: true }
+          ]
         }
       },
       additionalProperties: false
@@ -195,8 +209,8 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
     type: 'object',
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
     properties: {
-      apiVersion: { enum: ['rebroid.io/automation/v2'] },
-      kind: { enum: ['AndroidAutomation'] },
+      apiVersion: { enum: [AUTOMATION_API_VERSION] },
+      kind: { enum: [AUTOMATION_KIND] },
       metadata: {
         type: 'object',
         required: ['name'],
@@ -221,22 +235,34 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
       },
       spec: {
         type: 'object',
-        required: ['steps'],
+        required: ['inputs', 'steps'],
         properties: {
           inputs: {
             type: 'array',
-            maxItems: maxWorkflowInputs,
+            minItems: 1,
+            // The machine does not count as one of the values.
+            maxItems: maxWorkflowInputs + 1,
             items: {
               type: 'object',
               required: ['key', 'type'],
               properties: {
                 key: { type: 'string', pattern: workflowInputKeyPattern.source },
-                type: { enum: ['text', 'secret'] },
+                type: {
+                  enum: ['text', 'secret', ...workflowMachineTypes]
+                },
                 required: { type: 'boolean' },
                 default: { type: 'string', maxLength: maxWorkflowInputValueLength }
               },
-              if: { properties: { type: { const: 'secret' } } },
-              then: { not: { required: ['default'] } },
+              allOf: [
+                {
+                  if: { properties: { type: { enum: ['secret', ...workflowMachineTypes] } } },
+                  then: { not: { required: ['default'] } }
+                },
+                {
+                  if: { properties: { type: { enum: workflowMachineTypes } } },
+                  then: { properties: { required: { enum: [true] } } }
+                }
+              ],
               additionalProperties: false
             }
           },

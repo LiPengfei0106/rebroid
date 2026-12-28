@@ -1,3 +1,16 @@
+import {
+  aiPromptSuggestionsSchema,
+  clearedAdHocAiRunsSchema,
+  runAdHocAiSchema,
+  suggestAdHocAiPromptsSchema,
+  type RunAdHocAi,
+  type SuggestAdHocAiPrompts,
+} from '@rebroid/core/contracts/automation-ai';
+import {
+  adHocAiRunHistorySchema,
+  automationRunSchema,
+} from '@rebroid/core/contracts/automation-runs';
+import { z } from 'zod';
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -7,15 +20,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import {
-  AiPromptSuggestionsDto,
-  RunAdHocAiAutomationDto,
-  SuggestAdHocAiPromptsDto,
-} from '../dto/automation-ai-run.dto';
-import {
-  AutomationAiRunHistoryDto,
-  AutomationRunDto,
-} from '../dto/automation-run.dto';
 import { AdHocAiAutomationsService } from '../services/ad-hoc-ai-automations.service';
 import { automationsOperation } from './automations-operation';
 
@@ -28,33 +32,19 @@ export class AdHocAiAutomationsController {
   @RequiresFeature('feature.ai')
   @Post('runs')
   @ApiOperation(automationsOperation('runAdHocAi'))
-  @ApiCreatedResponse({ type: AutomationRunDto })
-  runAdHocAi(@Body() dto: RunAdHocAiAutomationDto) {
+  @ApiCreatedResponse({ standardSchema: automationRunSchema })
+  runAdHocAi(@Body({ schema: runAdHocAiSchema }) dto: RunAdHocAi) {
     return this.adHocAi.runAdHocAi(dto);
   }
 
   @RequiresFeature('feature.ai')
   @Post('suggestions')
   @ApiOperation(automationsOperation('suggestAdHocAiPrompts'))
-  @ApiOkResponse({ type: AiPromptSuggestionsDto })
-  suggestAdHocAiPrompts(@Body() dto: SuggestAdHocAiPromptsDto) {
-    return this.adHocAi.suggestAdHocAiPrompts(dto);
-  }
-
-  @RequiresFeature('feature.ai')
-  @Get('runs')
-  @ApiOperation(automationsOperation('listAdHocAiRuns'))
-  @ApiOkResponse({ type: AutomationRunDto, isArray: true })
-  listAdHocAiRuns(
-    @Query('ownerUserId') ownerUserId: string,
-    @Query('targetDeviceId') targetDeviceId: string,
-    @Query('limit') limit?: string,
+  @ApiOkResponse({ standardSchema: aiPromptSuggestionsSchema })
+  suggestAdHocAiPrompts(
+    @Body({ schema: suggestAdHocAiPromptsSchema }) dto: SuggestAdHocAiPrompts,
   ) {
-    return this.adHocAi.listAdHocAiRuns(
-      ownerUserId,
-      targetDeviceId,
-      limit ? Number(limit) : undefined,
-    );
+    return this.adHocAi.suggestAdHocAiPrompts(dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -62,7 +52,7 @@ export class AdHocAiAutomationsController {
   @ApiOperation(automationsOperation('listAdHocAiRunHistory'))
   @ApiQuery({ name: 'limit', required: false, type: String })
   @ApiQuery({ name: 'attachmentId', required: false, type: String })
-  @ApiOkResponse({ type: AutomationAiRunHistoryDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(adHocAiRunHistorySchema) })
   listAdHocAiRunHistory(
     @Query('ownerUserId') ownerUserId: string,
     @Query('targetDeviceId') targetDeviceId: string,
@@ -81,6 +71,7 @@ export class AdHocAiAutomationsController {
   @Delete('runs')
   @ApiOperation(automationsOperation('clearAdHocAiRuns'))
   @ApiQuery({ name: 'attachmentId', required: false, type: String })
+  @ApiOkResponse({ standardSchema: clearedAdHocAiRunsSchema })
   clearAdHocAiRuns(
     @Query('ownerUserId') ownerUserId: string,
     @Query('targetDeviceId') targetDeviceId: string,

@@ -7,6 +7,9 @@ export const sidecarSecretHeader = "x-rebroid-sidecar-secret";
 /** Shared secret the orchestrator sends to the host firewall agent. */
 export const firewallAgentSecretHeader = "x-firewall-agent-secret";
 
+/** Shared secret the orchestrator sends to the stream relay. */
+export const streamRelaySecretHeader = "x-rebroid-stream-relay-secret";
+
 /** Whether the requesting account may allow broad internet egress (`true` or `false`). */
 export const allowBroadEgressHeader = "x-rebroid-allow-broad-egress";
 
@@ -19,9 +22,57 @@ export const viewerAuthorizationHeaders = {
   kind: "x-rebroid-viewer-kind",
 } as const;
 
+/** Session the orchestrator asks the web to authorize a virtual machine console for. */
+export const vmConsoleAuthorizationHeaders = {
+  user: "x-rebroid-vm-console-user",
+  host: "x-rebroid-vm-console-host",
+  machine: "x-rebroid-vm-console-machine",
+} as const;
+
+/** What the web records when it refuses a container terminal. Sent only when one opens. */
+export const dockerTerminalAuthorizationHeaders = {
+  container: "x-rebroid-docker-terminal-container",
+} as const;
+
+/** Session the orchestrator asks the web to authorize a container workspace for. */
+export const workspaceAuthorizationHeaders = {
+  user: "x-rebroid-workspace-user",
+  accountSession: "x-rebroid-workspace-account-session",
+  workspace: "x-rebroid-workspace-id",
+} as const;
+
+/** Session the orchestrator asks the web to authorize a remote desktop for. */
+export const remoteDesktopAuthorizationHeaders = {
+  user: "x-rebroid-remote-desktop-user",
+  accountSession: "x-rebroid-remote-desktop-account-session",
+  desktop: "x-rebroid-remote-desktop-id",
+} as const;
+
+/**
+ * The account the web sends a request to the orchestrator for, after it
+ * authorized it, and whether that account sees `all` machines or only its own.
+ */
+export const vmCallerHeaders = {
+  user: "x-rebroid-vm-user",
+  scope: "x-rebroid-vm-scope",
+} as const;
+
+export const workspaceCallerHeaders = {
+  user: "x-rebroid-workspace-caller",
+  scope: "x-rebroid-workspace-scope",
+  /** The ids of its account groups, separated by commas. */
+  groups: "x-rebroid-workspace-groups",
+} as const;
+
+export const remoteDesktopCallerHeaders = {
+  user: "x-rebroid-remote-desktop-caller",
+  scope: "x-rebroid-remote-desktop-scope",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,
   sidecarSecretHeader,
   firewallAgentSecretHeader,
+  streamRelaySecretHeader,
 ] as const;

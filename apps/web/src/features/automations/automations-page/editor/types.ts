@@ -1,7 +1,7 @@
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type { ApplicationName } from '@/shared/contracts/application'
 import type {
+  MissingMachines,
   Automation,
   AutomationCommand,
   AutomationTrigger,
@@ -12,16 +12,21 @@ import type {
   AutomationsGridQuery,
   AutomationTriggersGridPage,
   AutomationTriggersGridQuery,
-  WorkflowDeviceName
+  WorkflowMachine,
+  WorkflowRunMachine
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export interface AutomationsListPageProps {
   loading?: boolean
-  initialApplications: WorkflowDeviceName[]
+  /** What the schedules of the listed workflows can name. */
+  machines: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
+  /** The types the account can give a workflow. */
+  machineTypes: readonly WorkflowMachineType[]
   workflowHistoryRetention?: ActionResult<WorkflowHistoryRetention> | null
   canRun?: boolean
   canManageHistoryRetention?: boolean
@@ -38,7 +43,14 @@ export interface WorkflowStarts {
   schedules: AutomationTrigger[]
   endpoints: WebhookEndpoint[]
   deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
+  /** The devices to choose from, for a schedule or a webhook. */
   targets: TriggerApplication[]
+  /** The other machines to choose from, for a schedule or a webhook. */
+  hostedMachines: WorkflowRunMachine[]
+  /** The types whose machines could not be read. */
+  missing: MissingMachines
+  /** What the schedules and webhook listeners can name. */
+  machines: WorkflowMachine[]
   latest: WorkflowLastRun | null
   failedStep?: string
   schedulerTimeZone: string | null
@@ -51,6 +63,10 @@ export interface AutomationEditorPageProps {
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
+  /** The types a workflow can have here. */
+  machineTypes: WorkflowMachineType[]
+  /** The type of a workflow that is being created. */
+  newType?: WorkflowMachineType
   canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean
@@ -58,10 +74,15 @@ export interface AutomationEditorPageProps {
 
 export interface AutomationTriggersPageProps {
   loading?: boolean
+  /** The devices to choose from. */
   targetApps: TriggerApplication[]
+  /** The other machines to choose from. */
+  hostedMachines: WorkflowRunMachine[]
+  missing?: MissingMachines
   canRun?: boolean
   canCreateApp?: boolean
-  initialApplications: Array<ApplicationName & { external?: boolean }>
+  /** What the listed schedules can name. */
+  machines: WorkflowMachine[]
   initialAutomations: AutomationOption[]
   triggersPage: AutomationTriggersGridPage
   gridQuery: AutomationTriggersGridQuery

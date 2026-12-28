@@ -1,23 +1,20 @@
 {
-  "section": "Administration",
   "saving": "Saving…",
-  "save": "Save",
   "runtime": {
-    "title": "Android defaults",
-    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer defaults</link>.",
+    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer</link>.",
     "formLabel": "Runtime defaults",
     "image": {
       "title": "Runtime image",
       "description": "The ReDroid image new and restarted apps use.",
       "defaultImage": "Default image",
-      "defaultImageDescription": "Used when an app has no image override. Pick a local image or enter a reference.",
+      "defaultImageDescription": "Default image for devices without a custom image. Choose a local image or enter an image reference.",
       "registry": "Image registry",
       "registryDescription": "Optional prefix for image names without a registry host, such as <code>registry.local:5000</code>.",
       "registryPlaceholder": "None (Docker Hub)"
     },
     "rendering": {
       "title": "Rendering",
-      "description": "How ReDroid draws Android apps. Running apps keep their mode until they restart.",
+      "description": "Choose how ReDroid renders graphics. Changes apply when devices restart.",
       "mode": "Rendering mode",
       "modeDescription": "Software works everywhere. Host GPU is faster and needs <link>host setup</link>.",
       "software": "Software",
@@ -31,17 +28,44 @@
       "applyHint": "Stop and start an app to apply the saved mode. Persistent profiles are kept.",
       "renderDeviceError": "Enter a DRM render device such as /dev/dri/renderD128."
     },
+    "containerSecurity": {
+      "title": "Container security",
+      "description": "Choose how Android containers are isolated. Changes apply when devices restart.",
+      "profile": "Container profile",
+      "profiles": {
+        "privileged": {
+          "label": "Privileged",
+          "description": "Starts Android with --privileged: every capability, every host device and no AppArmor, SELinux or seccomp confinement."
+        },
+        "restricted": {
+          "label": "Restricted",
+          "description": "Starts Android without --privileged, with the capabilities ReDroid needs, the host's /sys and its mounts, and access to every character device Android creates and the host's loop devices."
+        },
+        "hardened": {
+          "label": "Hardened",
+          "description": "Restricted, with only binder's character devices besides the loop devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. Not yet verified with every ReDroid image; the orchestrator must run on the same host as the container engine."
+        }
+      },
+      "cgroupns": {
+        "label": "Cgroup namespace",
+        "private": "Private",
+        "host": "Host",
+        "privateDescription": "Each Android container has its own cgroup namespace. CPU and memory limits need this.",
+        "hostDescription": "Android containers share the host's cgroup namespace."
+      },
+      "applyHint": "Stop and start a device to apply the change. Persistent profiles are kept. See the <link>security audit</link> for its current security status."
+    },
     "lifecycle": {
       "title": "Lifecycle",
-      "description": "When idle apps stop and what stopping removes.",
+      "description": "Configure automatic stopping and cleanup of idle devices.",
       "keepRunning": "Keep devices running",
-      "keepRunningDescription": "Idle apps keep running until someone stops them. Apps can override this.",
+      "keepRunningDescription": "Idle devices stay on until manually stopped. You can override this per device.",
       "stopAfter": "Stop inactive apps after",
       "stopAfterKeepRunning": "Turn off Keep devices running to set a timeout.",
       "stopAfterDescription": "Apps can override this.",
       "minutes": "minutes",
       "cleanupOnStop": "Free Docker resources when an app stops",
-      "cleanupOnStopDescription": "Removes the app’s container, network, and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept."
+      "cleanupOnStopDescription": "Remove the device's container, network and temporary volumes when it stops. Persistent profiles are retained."
     },
     "uploads": {
       "title": "Uploads",
@@ -63,7 +87,7 @@
       "removeDataDescription": "Persistent storage and stored APKs are deleted permanently. Turn off to keep them.",
       "restoreTitle": "Restore runtime defaults",
       "restoreDescription": "Discards unsaved edits and immediately restores the values on this page and optional service connections. The app data setting above is kept.",
-      "restore": "Restore defaults…"
+      "restore": "Restore defaults"
     },
     "saveFailed": "Could not save settings",
     "restored": "Runtime defaults restored",
@@ -72,10 +96,17 @@
     "refreshFailedDescription": "Your draft is kept. Settings and maintenance will be available when the runtime service responds.",
     "renderingConfirm": {
       "title": "Save Android rendering changes?",
-      "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
+      "description": "Stop and start affected devices to apply this setting. Temporary container data may be lost, but persistent profiles are kept.",
       "detailsLabel": "ADB recovery steps",
-      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.",
+      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Android → Display, then retry the app. Restarting the sidecar interrupts active display sessions.",
       "confirm": "Save rendering change"
+    },
+    "securityConfirm": {
+      "title": "Save container security changes?",
+      "description": "Stop and start affected devices to apply this setting. Temporary container data may be lost, but persistent profiles are kept.",
+      "detailsLabel": "If Android does not start",
+      "details": "If an app does not finish booting with the new profile, choose the previous profile, save, and stop and start the app again. Its runtime log shows why Android stopped.",
+      "confirm": "Save security change"
     },
     "restoreConfirm": {
       "title": "Restore runtime defaults?",
@@ -107,8 +138,8 @@
       "created": "AI provider created"
     },
     "bulk": {
-      "enabled": "Providers enabled",
-      "disabled": "Providers disabled",
+      "enabled": "{count, plural, one {Provider enabled} other {Providers enabled}}",
+      "disabled": "{count, plural, one {Provider disabled} other {Providers disabled}}",
       "updateFailed": "Could not update all providers",
       "deletedOne": "AI provider deleted",
       "deletedMany": "AI providers deleted",
@@ -128,7 +159,6 @@
     },
     "providers": {
       "title": "Providers",
-      "description": "Manage connections, registered models, and defaults for each provider.",
       "search": "Search AI providers",
       "gridLabel": "AI providers",
       "emptyTitle": "No providers configured",
@@ -149,6 +179,8 @@
       "disableSelectedCount": "Disable selected ({count, number})",
       "deleteSelectedCount": "Delete selected ({count, number})",
       "edit": "Edit",
+      "enable": "Enable",
+      "disable": "Disable",
       "delete": "Delete"
     },
     "status": {
@@ -171,7 +203,7 @@
       "title": "Connection",
       "description": "Connect to a hosted API or a local model server.",
       "enabled": "Available for automation",
-      "enabledDescription": "Enabled models appear in automation when their purposes match.",
+      "enabledDescription": "Enabled models are available to workflows for their assigned purposes.",
       "provider": "Provider",
       "kinds": {
         "openai": "OpenAI",
@@ -237,13 +269,12 @@
     },
     "defaults": {
       "title": "Defaults by purpose",
-      "description": "Used within this provider when an automation does not select a specific model. Save to apply changes.",
+      "description": "Default models for workflows that don't specify a model from this provider. Save to apply changes.",
       "loading": "Loading models…",
       "none": "No enabled model assigned"
     },
     "models": {
       "title": "Models",
-      "description": "Choose a model to edit its name or purposes.",
       "add": "Add model",
       "saveFirst": "Save or discard changes before adding a model or checking health.",
       "checkingDownloads": "Checking model downloads…",
@@ -268,6 +299,8 @@
       "disableSelectedCount": "Disable selected ({count, number})",
       "removeSelectedCount": "Remove selected ({count, number})",
       "edit": "Edit model",
+      "enableAction": "Enable",
+      "disableAction": "Disable",
       "retryDownload": "Retry download",
       "download": "Download or update model",
       "remove": "Remove from provider"

@@ -1,47 +1,75 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
+  Logger,
+  OnApplicationBootstrap,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { setupOptions } from '@rebroid/core/capabilities/index';
+import type {
+  ApplyUsageSetup,
+  FeatureDisableImpact,
+  FeatureFlagChange,
+  FeatureFlagManifest,
+  FeatureFlagState,
+  UpdateFeatureFlags,
+  UsageSetup,
+} from '@rebroid/core/contracts/feature-flags';
 import { errorBody } from '../common/errors/error-body';
 import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from '../settings/settings-subscribers';
 import {
   FEATURE_FLAG_SETTINGS,
   type FeatureFlagSettingsStorage,
+  type FeatureSettingsSection,
   type PersistedSettingsSection,
 } from '../settings/contracts/settings-ports';
 import {
   featureFlagSettingsCodec,
   type PersistedFeatureFlags,
+  type PersistedFeatureShutdown,
 } from './feature-flag-settings';
 import type { FeatureDisableBlocker } from './contracts/feature-disable-blocker';
-import type {
-  FeatureFlagManifestDto,
-  FeatureFlagStateDto,
-  UpdateFeatureFlagsDto,
-} from './dto/feature-flags.dto';
+import type { FeatureShutdownHandler } from './contracts/feature-shutdown-handler';
 import {
-  defaultRuntimeFeatureFlagValues,
+  isSupportedStatus,
+  type FeatureSupport,
+  type FeatureSupportProbe,
+} from './contracts/feature-support-probe';
+import {
   featureFlagDefinitions,
   featureFlagRegistry,
   isFeatureFlagKey,
-  type FeatureFlagDefinition,
   type FeatureFlagKey,
 } from './feature-flag.registry';
 
 type FeatureSnapshot = Readonly<{
   revision: number;
-  states: Readonly<Record<FeatureFlagKey, FeatureFlagStateDto>>;
+  states: Readonly<Record<FeatureFlagKey, FeatureFlagState>>;
 }>;
 
+type Section = FeatureSettingsSection<PersistedFeatureFlags>;
+
+/** How long startup waits for all probes together before it reports the rest as unreachable. */
+export const STARTUP_PROBE_DEADLINE_MS = 5_000;
+/** How long a periodic or requested probe may take. */
+const PROBE_DEADLINE_MS = 10_000;
+/** How often support is checked again after startup. */
+const PROBE_INTERVAL_MS = 60_000;
+
+const notCheckedYet: FeatureSupport = {
+  status: 'unreachable',
+  message: 'Not checked yet.',
+};
+const noProbe: FeatureSupport = { status: 'available', message: '' };
+
 export class FeatureDisabledException extends ConflictException {
-  constructor(key: FeatureFlagKey) {
+  constructor(key: FeatureFlagKey, message = `${key} is disabled.`) {
     super(
-      errorBody('feature_disabled', `${key} is disabled.`, {
+      errorBody('feature_disabled', message, {
         statusCode: 409,
         feature: key,
       }),
@@ -49,45 +77,126 @@ export class FeatureDisabledException extends ConflictException {
   }
 }
 
+const unsupported = (key: FeatureFlagKey) =>
+  new ConflictException(
+    errorBody(
+      'feature_unsupported',
+      `${key} is not supported by this deployment.`,
+      { statusCode: 409, feature: key },
+    ),
+  );
+
+/** The error code a failed teardown step carries, without its message. */
+const errorCodeOf = (error: unknown) => {
+  const response =
+    error && typeof error === 'object' && 'getResponse' in error
+      ? (error as { getResponse(): unknown }).getResponse()
+      : undefined;
+  const code =
+    response && typeof response === 'object' && 'code' in response
+      ? (response as { code: unknown }).code
+      : undefined;
+  return typeof code === 'string' ? code : 'internal';
+};
+
+/** Settles with the probe's answer, or `unreachable` once the deadline passes. Never rejects. */
+const runProbe = async (
+  probe: FeatureSupportProbe,
+  deadline: AbortSignal,
+): Promise<FeatureSupport> => {
+  const timedOut: FeatureSupport = {
+    status: 'unreachable',
+    message: 'Did not answer in time.',
+  };
+  if (deadline.aborted) return timedOut;
+  let onAbort: (() => void) | undefined;
+  const expired = new Promise<FeatureSupport>((resolve) => {
+    onAbort = () => resolve(timedOut);
+    deadline.addEventListener('abort', onAbort, { once: true });
+  });
+  const answered = Promise.resolve()
+    .then(() => probe.probe(deadline))
+    .catch((): FeatureSupport => ({
+      status: 'unreachable',
+      message: 'The check failed.',
+    }));
+  try {
+    return await Promise.race([answered, expired]);
+  } finally {
+    if (onAbort) deadline.removeEventListener('abort', onAbort);
+  }
+};
+
 @Injectable()
-export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
+export class FeatureFlagsService
+  implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy
+{
+  private readonly logger = new Logger(FeatureFlagsService.name);
   private snapshot: FeatureSnapshot;
+  private section: Section;
   private unsubscribe?: () => void;
   private readonly subscribers = new SettingsSubscribers(
     FeatureFlagsService.name,
   );
-  private readonly settings: PersistedSettingsSection<PersistedFeatureFlags>;
+  private readonly settings: PersistedSettingsSection<Section>;
   private readonly disableBlockers = new Set<FeatureDisableBlocker>();
+  private readonly supportProbes = new Set<FeatureSupportProbe>();
+  /** The latest answer of each probed feature's own probe. */
+  private readonly probedSupport = new Map<FeatureFlagKey, FeatureSupport>();
+  private readonly shutdownHandlers = new Map<
+    FeatureFlagKey,
+    FeatureShutdownHandler
+  >();
+  private readonly teardowns = new Map<
+    FeatureFlagKey,
+    { revision: number; controller: AbortController; done: Promise<void> }
+  >();
+  /** Synchronization the owning service reported, by feature, for one revision. */
+  private readonly reportedSync = new Map<
+    FeatureFlagKey,
+    { revision: number; status: 'applied' | 'failed' }
+  >();
+  private refreshing?: Promise<void>;
+  private probeTimer?: NodeJS.Timeout;
   /** Flag writes, with their disable blockers, and the work that must not slip between them. */
   private readonly stableFlags = new SerialQueue();
 
   constructor(
     @Inject(FEATURE_FLAG_SETTINGS) storage: FeatureFlagSettingsStorage,
-    private readonly config: ConfigService,
   ) {
-    this.settings = storage.attachFeatureFlags(
-      featureFlagSettingsCodec((key) => this.config.get(key)),
-    );
-    this.snapshot = this.buildSnapshot(this.settings.defaults());
+    this.settings = storage.attachFeatureFlags(featureFlagSettingsCodec());
+    this.section = this.settings.defaults();
+    this.snapshot = this.buildSnapshot();
   }
 
   async onModuleInit() {
     this.unsubscribe = await this.settings.subscribeWithCurrent(
-      (featureFlags, initial) => {
-        if (!initial && featureFlags.revision === this.snapshot.revision)
-          return;
-        this.snapshot = this.buildSnapshot(featureFlags);
-        if (!initial) this.subscribers.notify();
+      (section, initial) => {
+        if (!initial && !this.sectionChanged(section)) return;
+        this.section = section;
+        this.rebuild(!initial);
       },
     );
+  }
+
+  /** Probes run once all modules have registered theirs, then teardown left over from before a restart resumes. */
+  async onApplicationBootstrap() {
+    await this.refreshProbes(STARTUP_PROBE_DEADLINE_MS, true);
+    this.probeTimer = setInterval(() => {
+      void this.refreshProbes(PROBE_DEADLINE_MS, false);
+    }, PROBE_INTERVAL_MS);
+    this.probeTimer.unref?.();
+    this.resumeTeardowns();
   }
 
   onModuleDestroy() {
     this.unsubscribe?.();
     this.subscribers.clear();
+    if (this.probeTimer) clearInterval(this.probeTimer);
+    for (const teardown of this.teardowns.values()) teardown.controller.abort();
   }
 
-  getManifest(): FeatureFlagManifestDto {
+  getManifest(): FeatureFlagManifest {
     const snapshot = this.snapshot;
     return {
       revision: snapshot.revision,
@@ -99,22 +208,21 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     return this.snapshot.states[key].effective;
   }
 
-  /** False when the deployment does not include the feature's service. */
+  /** False when the deployment does not provide what the feature needs. */
   isInstalled(key: FeatureFlagKey) {
     return this.snapshot.states[key].supported;
   }
 
   assertEnabled(key: FeatureFlagKey) {
     const state = this.snapshot.states[key];
-    if (state.enabled && state.supported) return;
-    if (state.supported) throw new FeatureDisabledException(key);
-    throw new ConflictException(
-      errorBody(
-        'feature_unsupported',
-        `${key} is not supported by this deployment.`,
-        { statusCode: 409, feature: key },
-      ),
-    );
+    if (!state.supported) throw unsupported(key);
+    if (
+      !state.enabled ||
+      state.dependencies.some(
+        (dependency) => !this.snapshot.states[dependency].enabled,
+      )
+    )
+      throw new FeatureDisabledException(key);
   }
 
   subscribe(subscriber: () => void) {
@@ -139,36 +247,175 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  /** Adds a check of what the deployment provides for its features. Returns a function that removes it. */
+  registerSupportProbe(probe: FeatureSupportProbe) {
+    this.supportProbes.add(probe);
+    for (const key of probe.features)
+      if (!this.probedSupport.has(key))
+        this.probedSupport.set(key, notCheckedYet);
+    this.rebuild(false);
+    return () => {
+      this.supportProbes.delete(probe);
+      for (const key of probe.features) this.probedSupport.delete(key);
+      this.rebuild(false);
+    };
+  }
+
+  /** Adds the teardown of a `stop_active` feature. Returns a function that removes it. */
+  registerShutdownHandler(handler: FeatureShutdownHandler) {
+    if (this.shutdownHandlers.has(handler.feature))
+      throw new Error(`${handler.feature} already has a shutdown handler.`);
+    this.shutdownHandlers.set(handler.feature, handler);
+    return () => {
+      if (this.shutdownHandlers.get(handler.feature) === handler)
+        this.shutdownHandlers.delete(handler.feature);
+    };
+  }
+
+  /** Records what the owning service reported. Repeating a report tells subscribers nothing. */
   markSynchronization(
-    key: FeatureFlagKey,
+    keys: readonly FeatureFlagKey[],
     revision: number,
     syncStatus: 'applied' | 'failed',
   ) {
-    const current = this.snapshot;
-    if (current.revision !== revision) return;
-    const state = current.states[key];
-    if (state.syncStatus === syncStatus) return;
-    this.snapshot = Object.freeze({
-      revision: current.revision,
-      states: Object.freeze({
-        ...current.states,
-        [key]: Object.freeze({
-          ...state,
-          effective:
-            syncStatus === 'applied' && state.enabled && state.supported,
-          syncStatus,
-        }),
+    const before = this.snapshot;
+    if (before.revision !== revision) return;
+    const changed = keys.filter(
+      (key) => before.states[key].syncStatus !== syncStatus,
+    );
+    if (!changed.length) return;
+    for (const key of changed)
+      this.reportedSync.set(key, { revision, status: syncStatus });
+    this.rebuild(true);
+  }
+
+  /** Checks what the deployment provides again and returns the manifest. */
+  async refreshSupport() {
+    await this.refreshProbes(PROBE_DEADLINE_MS, false);
+    return this.getManifest();
+  }
+
+  /** Runs a failed teardown again. */
+  async retrySynchronization(key: string) {
+    this.assertKnownChanges([{ key }]);
+    if (!isFeatureFlagKey(key)) return this.getManifest();
+    const shutdown = this.section.flags.shutdowns?.[key];
+    if (
+      shutdown &&
+      shutdown.status !== 'applied' &&
+      this.section.flags.values[key] === false &&
+      this.shutdownHandlers.has(key)
+    ) {
+      await this.recordShutdown(key, shutdown.revision, 'pending');
+      this.startTeardown(key, shutdown.revision);
+    }
+    return this.getManifest();
+  }
+
+  /** What turning these features off would also turn off, stop and detach. */
+  async previewDisableImpact(
+    changes: readonly FeatureFlagChange[],
+  ): Promise<FeatureDisableImpact> {
+    this.assertKnownChanges(changes);
+    const revision = this.snapshot.revision;
+    const turningOff = this.withDisabledDependents(changes)
+      .filter(
+        (change) => !change.enabled && this.snapshot.states[change.key].enabled,
+      )
+      .map((change) => change.key);
+    const impacts = await Promise.all(
+      turningOff.flatMap((feature) => {
+        const handler = this.shutdownHandlers.get(feature);
+        return handler
+          ? [handler.impact().then((items) => ({ feature, items }))]
+          : [];
       }),
+    );
+    return { revision, features: turningOff, impacts };
+  }
+
+  update(dto: UpdateFeatureFlags) {
+    return this.stableFlags.run(async () => {
+      this.assertKnownChanges(dto.changes);
+      await this.commit(dto.revision, this.withDisabledDependents(dto.changes));
+      return this.getManifest();
     });
   }
 
-  update(dto: UpdateFeatureFlagsDto) {
-    return this.stableFlags.run(() => this.applyUpdate(dto));
+  getUsageSetup(): UsageSetup {
+    const { setup } = this.section;
+    return {
+      status: setup.status,
+      revision: this.snapshot.revision,
+      completedAt: setup.completedAt,
+      completedBy: setup.completedBy,
+      options: setupOptions.map((option) => {
+        const states = option.features.map((key) => this.snapshot.states[key]);
+        const unavailable = states.find(
+          ({ support }) => support.status !== 'available',
+        );
+        return {
+          id: option.id,
+          flags: [...option.features],
+          support: { ...(unavailable ?? states[0]).support },
+          selectable: states.every(({ supported }) => supported),
+          selected: states.every(
+            ({ enabled, supported }) => enabled && supported,
+          ),
+          requires: [...option.requires],
+        };
+      }),
+    };
   }
 
-  private async applyUpdate(dto: UpdateFeatureFlagsDto) {
+  /** Sets the flags of the usage setup options and marks the setup done, once. */
+  applyUsageSetup(dto: ApplyUsageSetup) {
+    return this.stableFlags.run(async () => {
+      if (this.section.setup.status === 'done') throw setupCompleted();
+      const selection = new Set(dto.selection);
+      if (!selection.size)
+        throw new BadRequestException(
+          errorBody(
+            'usage_selection_empty',
+            'Select at least one way to use Rebroid.',
+            { statusCode: 400 },
+          ),
+        );
+      for (const option of setupOptions) {
+        if (!selection.has(option.id)) continue;
+        const missing = setupOptions.find(
+          ({ id }) => option.requires.includes(id) && !selection.has(id),
+        );
+        if (missing) {
+          const [feature] = option.features;
+          const [relatedFeature] = missing.features;
+          throw new ConflictException(
+            errorBody(
+              'feature_dependency_conflict',
+              `${feature} requires ${relatedFeature}.`,
+              { statusCode: 409, feature, relatedFeature },
+            ),
+          );
+        }
+        for (const key of option.features)
+          if (!this.snapshot.states[key].supported) throw unsupported(key);
+      }
+      await this.commit(
+        dto.revision,
+        this.withDisabledDependents(
+          setupOptions.flatMap(({ id, features }) =>
+            features.map((key) => ({ key, enabled: selection.has(id) })),
+          ),
+        ),
+        { completedBy: dto.completedBy?.trim() || null, setupOnly: true },
+      );
+      return this.getManifest();
+    });
+  }
+
+  private assertKnownChanges(changes: readonly { key: string }[]) {
     const seen = new Set<FeatureFlagKey>();
-    for (const change of dto.changes) {
+    for (const change of changes) {
       if (!isFeatureFlagKey(change.key)) {
         throw new ConflictException(
           errorBody('unknown_feature', `Unknown feature ${change.key}.`, {
@@ -188,7 +435,18 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       }
       seen.add(change.key);
     }
-    const changes = this.withDisabledDependents(dto.changes);
+  }
+
+  /**
+   * Saves the changes in one settings write and marks the usage setup done when a flag changes. A usage setup
+   * marks it done even without a change, and refuses once it is done. Teardown of the features turned off starts
+   * after the write.
+   */
+  private async commit(
+    revision: number,
+    changes: readonly FeatureFlagChange[],
+    options: { completedBy?: string | null; setupOnly?: boolean } = {},
+  ) {
     await this.assertCanDisable(
       changes
         .filter(
@@ -199,70 +457,58 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     );
 
     await this.settings.update((persisted) => {
-      if (persisted.revision !== dto.revision) {
+      if (options.setupOnly && persisted.setup.status === 'done')
+        throw setupCompleted();
+      if (persisted.flags.revision !== revision) {
         throw new ConflictException(
           errorBody(
             'feature_revision_conflict',
             'Feature flags changed since they were loaded.',
             {
               statusCode: 409,
-              expectedRevision: dto.revision,
-              actualRevision: persisted.revision,
+              expectedRevision: revision,
+              actualRevision: persisted.flags.revision,
             },
           ),
         );
       }
 
-      const values = { ...persisted.values };
+      const values = { ...persisted.flags.values };
+      const shutdowns = { ...persisted.flags.shutdowns };
+      const nextRevision = persisted.flags.revision + 1;
       let changed = false;
       for (const change of changes) {
         const definition = featureFlagRegistry[change.key];
-        if (definition.control === 'deployment') {
-          throw new ConflictException(
-            errorBody(
-              'feature_read_only',
-              `${change.key} is controlled by the deployment.`,
-              { statusCode: 409, feature: change.key },
-            ),
-          );
-        }
-        if (change.enabled && !this.isSupported(definition)) {
-          throw new ConflictException(
-            errorBody(
-              'feature_unsupported',
-              `${change.key} is not supported by this deployment.`,
-              { statusCode: 409, feature: change.key },
-            ),
-          );
-        }
-        if (values[change.key] !== change.enabled) {
-          values[change.key] = change.enabled;
-          changed = true;
-        }
+        if (change.enabled && !this.snapshot.states[change.key].supported)
+          throw unsupported(change.key);
+        const current = values[change.key] ?? definition.defaultEnabled;
+        if (current === change.enabled) continue;
+        values[change.key] = change.enabled;
+        changed = true;
+        if (change.enabled) delete shutdowns[change.key];
+        else if (this.shutdownHandlers.has(change.key))
+          shutdowns[change.key] = { revision: nextRevision, status: 'pending' };
       }
 
-      this.validateRelationships(values);
-      if (!changed) return persisted;
+      this.validateDependencies(values);
+      const finishesSetup =
+        persisted.setup.status === 'pending' && (changed || options.setupOnly);
+      if (!changed && !finishesSetup) return persisted;
 
-      return { revision: persisted.revision + 1, values };
+      return {
+        flags: changed
+          ? { revision: nextRevision, values, shutdowns }
+          : persisted.flags,
+        setup: finishesSetup
+          ? {
+              status: 'done',
+              completedAt: new Date().toISOString(),
+              completedBy: options.completedBy ?? null,
+            }
+          : persisted.setup,
+      };
     });
-
-    return this.getManifest();
-  }
-
-  reset(revision: number) {
-    const defaults = defaultRuntimeFeatureFlagValues((key) =>
-      this.config.get(key),
-    );
-    return this.update({
-      revision,
-      changes: featureFlagDefinitions
-        .filter((definition) => definition.control === 'runtime')
-        .map((definition) => ({
-          key: definition.key,
-          enabled: defaults[definition.key] ?? false,
-        })),
-    });
+    this.resumeTeardowns(false);
   }
 
   /**
@@ -271,10 +517,10 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
    * conflicts. The disable blockers of the dependents run too.
    */
   private withDisabledDependents(
-    changes: UpdateFeatureFlagsDto['changes'],
-  ): { key: FeatureFlagKey; enabled: boolean }[] {
+    changes: readonly { key: string; enabled: boolean }[],
+  ): FeatureFlagChange[] {
     const expanded = changes.map((change) => ({
-      key: change.key,
+      key: change.key as FeatureFlagKey,
       enabled: change.enabled,
     }));
     const explicit = new Set(expanded.map((change) => change.key));
@@ -287,7 +533,6 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
         if (
           off.has(definition.key) ||
           explicit.has(definition.key) ||
-          definition.control !== 'runtime' ||
           !this.snapshot.states[definition.key].enabled ||
           !definition.dependencies.some((key) => off.has(key))
         )
@@ -308,74 +553,301 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private buildSnapshot(featureFlags: PersistedFeatureFlags): FeatureSnapshot {
-    const states = {} as Record<FeatureFlagKey, FeatureFlagStateDto>;
-    for (const definition of featureFlagDefinitions) {
-      const supported = this.isSupported(definition);
-      const enabled =
-        definition.control === 'deployment'
-          ? definition.defaultEnabled
-          : (featureFlags.values[definition.key] ?? definition.defaultEnabled);
-      const needsSynchronization = definition.owner === 'display';
-      states[definition.key] = Object.freeze({
-        key: definition.key,
+  /**
+   * Starts the teardown of every feature that is stored off with a teardown still to run, and stops the
+   * teardowns of features that are back on. On startup a failed teardown runs again too.
+   */
+  private resumeTeardowns(includeFailed = true) {
+    const { values, shutdowns = {} } = this.section.flags;
+    for (const [key, teardown] of this.teardowns) {
+      if (
+        values[key] !== false ||
+        shutdowns[key]?.revision !== teardown.revision
+      )
+        teardown.controller.abort();
+    }
+    for (const [key, shutdown] of Object.entries(shutdowns) as [
+      FeatureFlagKey,
+      PersistedFeatureShutdown,
+    ][]) {
+      if (values[key] !== false || shutdown.status === 'applied') continue;
+      if (shutdown.status === 'failed' && !includeFailed) continue;
+      if (!this.shutdownHandlers.has(key)) {
+        // Nothing in this build tears the feature down.
+        void this.recordShutdown(key, shutdown.revision, 'applied');
+        continue;
+      }
+      this.startTeardown(key, shutdown.revision);
+    }
+  }
+
+  private startTeardown(key: FeatureFlagKey, revision: number) {
+    const running = this.teardowns.get(key);
+    if (running?.revision === revision && !running.controller.signal.aborted)
+      return;
+    running?.controller.abort();
+    const handler = this.shutdownHandlers.get(key)!;
+    const controller = new AbortController();
+    const done = (async () => {
+      let status: 'applied' | 'failed' = 'applied';
+      let errorCode: string | undefined;
+      try {
+        await handler.teardown(revision, controller.signal);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        status = 'failed';
+        errorCode = errorCodeOf(error);
+        this.logger.warn(`Turning off ${key} failed with ${errorCode}.`);
+      }
+      if (controller.signal.aborted) return;
+      await this.recordShutdown(key, revision, status, errorCode);
+    })().finally(() => {
+      if (this.teardowns.get(key)?.controller === controller)
+        this.teardowns.delete(key);
+    });
+    this.teardowns.set(key, { revision, controller, done });
+  }
+
+  /** Waits for the running teardowns. For tests and shutdown. */
+  async settleTeardowns() {
+    while (this.teardowns.size)
+      await Promise.all([...this.teardowns.values()].map(({ done }) => done));
+  }
+
+  /** Saves a teardown's status while the feature is still off at that revision. */
+  private async recordShutdown(
+    key: FeatureFlagKey,
+    revision: number,
+    status: PersistedFeatureShutdown['status'],
+    errorCode?: string,
+  ) {
+    try {
+      await this.settings.update((persisted) => {
+        const shutdown = persisted.flags.shutdowns?.[key];
+        if (
+          persisted.flags.values[key] !== false ||
+          shutdown?.revision !== revision ||
+          (shutdown.status === status && shutdown.errorCode === errorCode)
+        )
+          return persisted;
+        return {
+          ...persisted,
+          flags: {
+            ...persisted.flags,
+            shutdowns: {
+              ...persisted.flags.shutdowns,
+              [key]: { revision, status, ...(errorCode && { errorCode }) },
+            },
+          },
+        };
+      });
+    } catch {
+      this.logger.warn(`Could not save the teardown status of ${key}.`);
+    }
+  }
+
+  private async refreshProbes(deadlineMs: number, startup: boolean) {
+    if (this.refreshing) return this.refreshing;
+    const refreshing = (async () => {
+      const deadline = new AbortController();
+      const timer = setTimeout(() => deadline.abort(), deadlineMs);
+      const results = await Promise.all(
+        [...this.supportProbes].map(
+          async (probe) =>
+            [probe, await runProbe(probe, deadline.signal)] as const,
+        ),
+      ).finally(() => clearTimeout(timer));
+      for (const [probe, support] of results) {
+        if (!this.supportProbes.has(probe)) continue;
+        for (const key of probe.features) this.probedSupport.set(key, support);
+      }
+      this.rebuild(true);
+      if (startup) {
+        for (const key of this.probedFeatures()) {
+          const { support } = this.snapshot.states[key];
+          this.logger.log(
+            `${key}: ${support.status}${support.message ? ` (${support.message})` : ''}`,
+          );
+        }
+      }
+    })().finally(() => {
+      if (this.refreshing === refreshing) this.refreshing = undefined;
+    });
+    this.refreshing = refreshing;
+    return refreshing;
+  }
+
+  /** Features with a probe of their own or a dependency that has one, in registry order. */
+  private probedFeatures() {
+    const probed = (key: FeatureFlagKey): boolean =>
+      this.probedSupport.has(key) ||
+      featureFlagRegistry[key].dependencies.some(probed);
+    return featureFlagDefinitions
+      .map(({ key }) => key)
+      .filter((key) => probed(key));
+  }
+
+  private sectionChanged(section: Section) {
+    const flags = (value: Section) =>
+      JSON.stringify([
+        value.flags.revision,
+        value.flags.shutdowns ?? {},
+        value.setup,
+      ]);
+    return flags(section) !== flags(this.section);
+  }
+
+  /** Rebuilds the snapshot. When `notify` is set, subscribers hear about a change to any state. */
+  private rebuild(notify: boolean) {
+    const previous = this.snapshot;
+    this.snapshot = this.buildSnapshot();
+    if (!notify) return;
+    const changed =
+      previous.revision !== this.snapshot.revision ||
+      featureFlagDefinitions.some(({ key }) => {
+        const before = previous.states[key];
+        const after = this.snapshot.states[key];
+        return (
+          before.effective !== after.effective ||
+          before.supported !== after.supported ||
+          before.syncStatus !== after.syncStatus ||
+          before.support.status !== after.support.status ||
+          before.support.message !== after.support.message
+        );
+      });
+    if (changed) this.subscribers.notify();
+  }
+
+  private buildSnapshot(): FeatureSnapshot {
+    const { flags } = this.section;
+    const states = {} as Record<FeatureFlagKey, FeatureFlagState>;
+    const build = (key: FeatureFlagKey): FeatureFlagState => {
+      const existing = states[key];
+      if (existing) return existing;
+      const definition = featureFlagRegistry[key];
+      const dependencies = definition.dependencies.map(build);
+      const support = this.supportOf(key, dependencies);
+      const supported = isSupportedStatus(support.status);
+      const enabled = flags.values[key] ?? definition.defaultEnabled;
+      const { appliesWhile } = definition;
+      const sync = this.syncOf(
+        key,
+        enabled,
+        flags,
+        appliesWhile && build(appliesWhile),
+      );
+      const state: FeatureFlagState = {
+        key,
         owner: definition.owner,
-        revision: featureFlags.revision,
+        revision: flags.revision,
         description: definition.description,
-        control: definition.control,
-        mutable: definition.control === 'runtime',
         enabled,
         supported,
-        effective: enabled && supported && !needsSynchronization,
-        syncStatus: needsSynchronization ? 'pending' : 'applied',
+        support: Object.freeze(support),
+        effective:
+          enabled &&
+          supported &&
+          sync.status === 'applied' &&
+          dependencies.every((dependency) => dependency.effective),
+        syncStatus: sync.status,
+        syncErrorCode: sync.errorCode,
         disablePolicy: definition.disablePolicy,
-        lifecycle: definition.lifecycle,
-        removalCondition: definition.removalCondition,
-        dependencies: Object.freeze([...definition.dependencies]),
-        conflicts: Object.freeze([...definition.conflicts]),
-      });
-    }
+        dependencies: [...definition.dependencies],
+      };
+      Object.freeze(state.dependencies);
+      states[key] = Object.freeze(state);
+      return state;
+    };
+    for (const { key } of featureFlagDefinitions) build(key);
     return Object.freeze({
-      revision: featureFlags.revision,
+      revision: flags.revision,
       states: Object.freeze(states),
     });
   }
 
-  private isSupported(definition: FeatureFlagDefinition) {
-    return definition.supportConfigKey
-      ? Boolean(this.config.get<string>(definition.supportConfigKey))
-      : true;
+  /**
+   * The feature's own support, or the first unsupported dependency's: Android is unsupported without Docker. A
+   * dependency that does not answer is passed on too, and stays supported.
+   */
+  private supportOf(
+    key: FeatureFlagKey,
+    dependencies: readonly FeatureFlagState[],
+  ): FeatureSupport {
+    const own = this.probedSupport.get(key) ?? noProbe;
+    if (!isSupportedStatus(own.status)) return { ...own };
+    const missing =
+      dependencies.find((dependency) => !dependency.supported) ??
+      (own.status === 'available'
+        ? dependencies.find(
+            (dependency) => dependency.support.status === 'unreachable',
+          )
+        : undefined);
+    if (!missing) return { ...own };
+    const label = featureFlagRegistry[missing.key].label;
+    return {
+      status: missing.support.status,
+      message: missing.support.message
+        ? `Needs ${label}. ${missing.support.message}`
+        : `Needs ${label}.`,
+    };
   }
 
-  private validateRelationships(
-    runtimeValues: Partial<Record<FeatureFlagKey, boolean>>,
+  private syncOf(
+    key: FeatureFlagKey,
+    enabled: boolean,
+    flags: PersistedFeatureFlags,
+    appliesWhile: FeatureFlagState | undefined,
+  ): {
+    status: FeatureFlagState['syncStatus'];
+    errorCode: string | null;
+  } {
+    if (appliesWhile) {
+      // The service that reports it does not run, so nothing uses the flag and no report would come.
+      if (!appliesWhile.enabled || !appliesWhile.supported)
+        return { status: 'applied', errorCode: null };
+      const reported = this.reportedSync.get(key);
+      return {
+        status:
+          reported?.revision === flags.revision ? reported.status : 'pending',
+        errorCode: null,
+      };
+    }
+    const shutdown = flags.shutdowns?.[key];
+    if (enabled || !shutdown) return { status: 'applied', errorCode: null };
+    return {
+      status: shutdown.status,
+      errorCode:
+        shutdown.status === 'failed' ? (shutdown.errorCode ?? null) : null,
+    };
+  }
+
+  private validateDependencies(
+    values: Partial<Record<FeatureFlagKey, boolean>>,
   ) {
-    const values = Object.fromEntries(
-      featureFlagDefinitions.map((definition) => [
-        definition.key,
-        definition.control === 'deployment'
-          ? definition.defaultEnabled
-          : (runtimeValues[definition.key] ?? definition.defaultEnabled),
-      ]),
-    ) as Record<FeatureFlagKey, boolean>;
+    const isOn = (key: FeatureFlagKey) =>
+      values[key] ?? featureFlagRegistry[key].defaultEnabled;
     for (const definition of featureFlagDefinitions) {
-      if (!values[definition.key]) continue;
-      const missing = definition.dependencies.find((key) => !values[key]);
-      const conflict = definition.conflicts.find((key) => values[key]);
-      if (!missing && !conflict) continue;
+      if (!isOn(definition.key)) continue;
+      const missing = definition.dependencies.find((key) => !isOn(key));
+      if (!missing) continue;
       throw new ConflictException(
         errorBody(
           'feature_dependency_conflict',
-          missing
-            ? `${definition.key} requires ${missing}.`
-            : `${definition.key} conflicts with ${conflict}.`,
+          `${definition.key} requires ${missing}.`,
           {
             statusCode: 409,
             feature: definition.key,
-            relatedFeature: missing ?? conflict,
+            relatedFeature: missing,
           },
         ),
       );
     }
   }
 }
+
+const setupCompleted = () =>
+  new ConflictException(
+    errorBody('usage_setup_completed', 'The usage setup is already done.', {
+      statusCode: 409,
+    }),
+  );

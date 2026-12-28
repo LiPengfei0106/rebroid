@@ -1,9 +1,7 @@
 'use client'
 
-import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -16,41 +14,25 @@ import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields, QuotaFields } from './components/quota-fields'
 import { GroupsSettings } from './groups-settings'
 import { UsersSettings } from './users-settings'
+import type { AppPath } from '@/shared/navigation/pages'
 
 const UsersHeaderSkeleton = ({
-  title,
+  page,
   description,
-  trail = [],
   withAvatar = false
 }: {
-  title: string
+  page: AppPath
   description: string
-  trail?: Array<{ label: string; href?: string }>
   withAvatar?: boolean
-}) => {
-  const t = useTranslations('settingsUsers')
-  return (
-    <CompactPageHeader
-      inlineActions
-      section={{ label: t('page.section') }}
-      trail={trail}
-      title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
-      breadcrumbLabel={title}
-      actions={
-        <MutationButton
-          pendingLabel={withAvatar ? t('userEditor.saving') : t('groupEditor.saving')}
-          success={false}
-          disabled
-        >
-          <IconDeviceFloppy className='size-4' />
-          {withAvatar ? t('userEditor.save') : t('groupEditor.save')}
-        </MutationButton>
-      }
-      description={description}
-      leading={withAvatar ? <Skeleton className='size-12 rounded-full max-sm:size-10' /> : undefined}
-    />
-  )
-}
+}) => (
+  <CompactPageHeader
+    inlineActions
+    page={page}
+    title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
+    description={description}
+    leading={withAvatar ? <Skeleton className='size-12 rounded-full max-sm:size-10' /> : undefined}
+  />
+)
 
 export const UsersPageSkeleton = () => (
   <UsersSettings
@@ -78,8 +60,7 @@ export const UserEditPageSkeleton = () => {
   return (
     <EditorPage className='gap-2'>
       <UsersHeaderSkeleton
-        trail={[{ label: t('page.users'), href: '/security/users' }]}
-        title={t('page.user')}
+        page='/admin/security/users/[id]'
         description={t('userEditor.description')}
         withAvatar
       />
@@ -93,8 +74,7 @@ export const GroupEditPageSkeleton = () => {
   return (
     <EditorPage className='gap-2'>
       <UsersHeaderSkeleton
-        trail={[{ label: t('page.groups'), href: '/security/groups' }]}
-        title={t('page.group')}
+        page='/admin/security/groups/[id]'
         description={t('groupEditor.description')}
       />
       <EditBodySkeleton variant='group' />

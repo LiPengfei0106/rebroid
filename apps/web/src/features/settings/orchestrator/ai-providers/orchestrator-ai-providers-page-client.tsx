@@ -15,12 +15,13 @@ import { useValueChange } from '@/hooks/use-value-change'
 import {
   checkAutomationAiProviderCandidateHealthAction,
   createAutomationAiProviderAction,
-  deleteAutomationAiProviderAction,
-  updateAutomationAiProviderAction
+  deleteAutomationAiProvidersAction,
+  setAutomationAiProvidersEnabledAction
 } from '@/server/orchestrator/settings/actions'
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
@@ -71,7 +72,7 @@ export const OrchestratorAiProvidersPageClient = ({
   }
 
   const openEditDialog = (provider: AutomationAiProvider) => {
-    router.push(`/platform/ai/${encodeURIComponent(provider.id)}`)
+    router.push(pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: provider.id }))
   }
 
   const saveProvider = async () => {
@@ -98,7 +99,7 @@ export const OrchestratorAiProvidersPageClient = ({
       })
       setEditingProvider(null)
       toast({ title: t('create.created'), variant: 'success' })
-      router.push(`/platform/ai/${encodeURIComponent(saved.id)}`)
+      router.push(pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: saved.id }))
     } catch (error) {
       setCreationError(failureText.message(error))
     } finally {
@@ -106,26 +107,29 @@ export const OrchestratorAiProvidersPageClient = ({
     }
   }
 
-  const updateSelectedProviders = async (enabled: boolean) => {
-    const selected = providers.filter(provider => selectedProviderIds.has(provider.id))
-    if (selected.length === 0) return
+  const selectedProviders = providers.filter(provider => selectedProviderIds.has(provider.id))
+
+  const setProvidersEnabled = async (targets: AutomationAiProvider[], enabled: boolean) => {
+    if (targets.length === 0) return
 
     setBusyId('bulk')
     try {
-      const { results, succeededIds } = await runBulkAction(
+      const { results, values, succeededIds } = await runBulkAction(
         failureText,
-        selected,
-        provider => updateAutomationAiProviderAction(provider.id, { enabled }),
+        targets,
+        items =>
+          setAutomationAiProvidersEnabledAction(
+            items.map(provider => provider.id),
+            enabled
+          ),
         {
-          successTitle: enabled ? t('bulk.enabled') : t('bulk.disabled'),
+          successTitle: t(enabled ? 'bulk.enabled' : 'bulk.disabled', { count: targets.length }),
           failureTitle: t('bulk.updateFailed')
         }
       )
-      const updated = new Map(
-        results.flatMap(result => (result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []))
-      )
-      setProviders(current => current.map(provider => updated.get(provider.id) ?? provider))
+      setProviders(current => current.map(provider => values.get(provider.id) ?? provider))
       deselectProviders(succeededIds)
+      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
@@ -136,10 +140,10 @@ export const OrchestratorAiProvidersPageClient = ({
     setBusyId(pendingDeleteProviders.length === 1 ? pendingDeleteProviders[0].id : 'bulk')
     try {
       const single = pendingDeleteProviders.length === 1
-      const { succeededIds: deletedIds } = await runBulkAction(
+      const { results, succeededIds: deletedIds } = await runBulkAction(
         failureText,
         pendingDeleteProviders,
-        provider => deleteAutomationAiProviderAction(provider.id),
+        items => deleteAutomationAiProvidersAction(items.map(provider => provider.id)),
         {
           successTitle: single ? t('bulk.deletedOne') : t('bulk.deletedMany'),
           failureTitle: single ? t('bulk.deleteFailedOne') : t('bulk.deleteFailedMany')
@@ -147,7 +151,8 @@ export const OrchestratorAiProvidersPageClient = ({
       )
       setProviders(current => current.filter(provider => !deletedIds.has(provider.id)))
       deselectProviders(deletedIds)
-      if (pendingDeleteProviders.length > 1 || deletedIds.size) setPendingDeleteProviders([])
+      if (!single || deletedIds.size) setPendingDeleteProviders([])
+      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
@@ -196,12 +201,11 @@ export const OrchestratorAiProvidersPageClient = ({
             busyId={busyId}
             selectedIds={selectedProviderIds}
             onSelectedIdsChange={setSelectedProviderIds}
-            onEnableSelected={() => void updateSelectedProviders(true)}
-            onDisableSelected={() => void updateSelectedProviders(false)}
-            onDeleteSelected={() =>
-              setPendingDeleteProviders(providers.filter(provider => selectedProviderIds.has(provider.id)))
-            }
+            onEnableSelected={() => void setProvidersEnabled(selectedProviders, true)}
+            onDisableSelected={() => void setProvidersEnabled(selectedProviders, false)}
+            onDeleteSelected={() => setPendingDeleteProviders(selectedProviders)}
             onEdit={openEditDialog}
+            onSetEnabled={(provider, enabled) => void setProvidersEnabled([provider], enabled)}
             onDelete={provider => setPendingDeleteProviders([provider])}
           />
         }

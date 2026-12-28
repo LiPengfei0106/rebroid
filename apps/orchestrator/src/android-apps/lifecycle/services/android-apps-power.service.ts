@@ -15,6 +15,10 @@ import {
   DEVICE_RUNTIME_LOOKUP,
   type DeviceRuntimeLookupPort,
 } from '../../../device-runtime/contracts/device-runtime-lookup.port';
+import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../../host-disk/contracts/host-disk.port';
 import { SettingsService } from '../../../settings/settings.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
@@ -31,7 +35,7 @@ import {
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
 import { AndroidAppsProvisioningApkService } from '../../provisioning/services/android-apps-provisioning-apk.service';
-import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
+import type { StartAndroidDevice } from '@rebroid/core/contracts/android-devices';
 import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
@@ -44,7 +48,12 @@ import {
   failureStatusMessage,
 } from '../../common/utils/application-failure';
 
-type StopOptions = { reason?: string; details?: Record<string, unknown> };
+type StopOptions = {
+  reason?: string;
+  details?: Record<string, unknown>;
+  /** Removes the container and per-device network after the stop, whatever the setting says. */
+  removeRuntime?: boolean;
+};
 
 @Injectable()
 export class AndroidAppsPowerService {
@@ -68,14 +77,16 @@ export class AndroidAppsPowerService {
     private readonly settings: SettingsService,
     @Inject(DEVICE_RUNTIME_LOOKUP)
     private readonly runtimeLookup: DeviceRuntimeLookupPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   async start(
     id: string,
-    dto: StartAndroidApplicationDto & {
-      expectedProfile?: Required<StartAndroidApplicationDto>;
+    dto: StartAndroidDevice & {
+      expectedProfile?: Required<StartAndroidDevice>;
     } = {},
     maxOpenApps?: number,
+    { ranBefore = false }: { ranBefore?: boolean } = {},
   ) {
     const { application: app, outcome } =
       await this.reconciler.reconcileResultById(id);
@@ -134,6 +145,7 @@ export class AndroidAppsPowerService {
       return this.queries.decorate(app);
     }
 
+    if (!ranBefore) await this.disk.assertRoom();
     await this.runtimePreparation.prepareRuntimeProfile(app, dto);
     await this.runtimePreparation.prepareRuntimeDefaults(app);
     await this.runtimePreparation.prepareFailedContainerForRestart(app);
@@ -234,6 +246,25 @@ export class AndroidAppsPowerService {
     return this.queries.decorate(app);
   }
 
+  /**
+   * Stops the device and waits for the background stop to finish. Rejects when the stop or its cleanup failed,
+   * so a caller such as turning Android off can report it and try again.
+   */
+  async stopAndSettle(id: string, options: StopOptions = {}) {
+    await this.stop(id, options);
+    await this.backgroundJobs.settled(id);
+    const app = await this.queries.getStored(id);
+    if (app.lifecycleStage !== AndroidApplicationLifecycleStage.Stopped)
+      throw new ConflictException(
+        errorBody(
+          'application_state_changed',
+          `${app.name} did not stop. Check its logs, then try again.`,
+          { retryable: true },
+        ),
+      );
+    return app;
+  }
+
   async stopIfInactive(candidate: InactivityCandidate) {
     if (this.backgroundJobs.hasWork(candidate.id)) return;
     const app = await this.queries.getStored(candidate.id);
@@ -328,7 +359,10 @@ export class AndroidAppsPowerService {
     }
     await this.cleanup.releaseDisplaySessions(id, 'stopping');
     try {
-      if ((await this.settings.getSettings()).removeRuntimeOnStop) {
+      if (
+        options.removeRuntime ||
+        (await this.settings.getSettings()).removeRuntimeOnStop
+      ) {
         await this.cleanup.removeStoppedRuntime(app);
         app.recreateContainerOnNextStart = false;
       } else if (app.recreateContainerOnNextStart && app.containerId) {

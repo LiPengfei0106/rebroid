@@ -32,11 +32,6 @@ for (const width of [390, 768, 1440, 2048]) {
           window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: value }))
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        await page.screenshot({
-          path: `/tmp/rebroid-builder-${mode}-${width}-${theme}-${test.info().project.name}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
       }
       if (mode === 'custom') {
         await expect(page.getByRole('region', { name: 'Build checks' }).getByRole('alert')).toHaveCount(0)
@@ -89,13 +84,8 @@ test('build states keep logs stable and expose result navigation', async ({ page
         await expect(page.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', /image=/)
         await expect(
           page.getByRole('region', { name: 'Build status' }).getByRole('link', { name: /local\/redroid-/ })
-        ).toHaveAttribute('href', '/runtime/images/sha256%3Apreview-image')
+        ).toHaveAttribute('href', '/admin/docker/images/local/sha256%3Apreview-image')
       }
-      await page.screenshot({
-        path: `/tmp/rebroid-builder-${mode}-${state}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
   }
   await openBuilder(page, 'gapps', 1440, 'blocked')

@@ -1,3 +1,4 @@
+import type { DisplaySession as PublicDisplaySession } from "@rebroid/core/contracts/android-runtime";
 import {
   BadRequestException,
   ConflictException,
@@ -24,14 +25,15 @@ import {
   validDisplayId,
 } from "./display-session-shape";
 import { DisplaySessionStore } from "./display-session-store";
-import {
-  CreateDisplaySessionBody,
-  CreateDisplaySurfaceBody,
-  DisplaySession,
-  PublicDisplaySession,
-} from "./display.types";
+import type { DisplaySession } from "./display.types";
+import type {
+  CreateDisplaySession,
+  CreateDisplaySurface,
+} from "./display.schemas";
 
 const VIRTUAL_SURFACE_LIMIT = 1;
+/** How long a session may outlive the last time its access was confirmed. */
+const CONFIRMED_ACCESS_SECONDS = 3600;
 
 @Injectable()
 export class DisplaySessionService {
@@ -43,7 +45,7 @@ export class DisplaySessionService {
     @Optional() private readonly attachments?: ExternalAdbAttachments,
   ) {}
 
-  create(body: CreateDisplaySessionBody): PublicDisplaySession {
+  create(body: CreateDisplaySession): PublicDisplaySession {
     if (!body.udid?.trim()) {
       throw new BadRequestException("udid is required.");
     }
@@ -72,7 +74,7 @@ export class DisplaySessionService {
     return this.toPublic(session);
   }
 
-  private assertExternalTarget(body: CreateDisplaySessionBody) {
+  private assertExternalTarget(body: CreateDisplaySession) {
     if (!isValidExternalCreate(body)) {
       throw new BadRequestException(
         "A verified external main display target is required.",
@@ -87,7 +89,7 @@ export class DisplaySessionService {
     }
   }
 
-  private newSession(body: CreateDisplaySessionBody): DisplaySession {
+  private newSession(body: CreateDisplaySession): DisplaySession {
     const now = Date.now();
     const ttlSeconds = body.ttlSeconds ?? this.config.sessionTtlSeconds;
     return {
@@ -107,14 +109,17 @@ export class DisplaySessionService {
       createdAt: new Date(now).toISOString(),
       lastActivityAt: now,
       expiresAt: deadlineMs(now, ttlSeconds),
-      maxExpiresAt: deadlineMs(now, this.config.sessionMaxLifetimeSeconds),
+      maxExpiresAt: deadlineMs(
+        now,
+        this.config.sessionMaxLifetimeSeconds ?? CONFIRMED_ACCESS_SECONDS,
+      ),
       capabilities: normalizeCapabilities(body.capabilities),
     };
   }
 
   createVirtualSurface(
     parentSessionId: string,
-    body: CreateDisplaySurfaceBody = {},
+    body: CreateDisplaySurface = {},
   ): PublicDisplaySession {
     if (this.config.externalAdbEnabled) {
       throw new ConflictException("External devices support the main display.");
@@ -158,11 +163,6 @@ export class DisplaySessionService {
       displayName: body.name?.trim() || "Virtual display",
       newDisplay: normalizeNewDisplay(body),
     });
-  }
-
-  list(): PublicDisplaySession[] {
-    this.sessions.purge();
-    return this.sessions.values().map((session) => this.toPublic(session));
   }
 
   listInventory() {
@@ -229,6 +229,15 @@ export class DisplaySessionService {
     if (session) this.extend(session);
   }
 
+  /**
+   * Call only after the account's access was confirmed for this session. Moves
+   * the lifetime cap; the idle expiry still needs activity.
+   */
+  renewLifetime(session: DisplaySession) {
+    if (this.config.sessionMaxLifetimeSeconds !== undefined) return;
+    session.maxExpiresAt = deadlineMs(Date.now(), CONFIRMED_ACCESS_SECONDS);
+  }
+
   onClosed(listener: (sessionId: string) => void): () => void {
     return this.sessions.onClosed(listener);
   }
@@ -257,20 +266,6 @@ export class DisplaySessionService {
       this.sessions.notifyClosed(session.id);
     }
     return released;
-  }
-
-  releaseSurface(
-    parentSessionId: string,
-    surfaceId: string,
-  ): PublicDisplaySession {
-    const parent = this.get(parentSessionId);
-    const surface = this.findActiveSurfaces(parent).find(
-      (session) => session.surfaceId === surfaceId,
-    );
-    if (!surface) {
-      throw new NotFoundException("Display surface not found.");
-    }
-    return this.closeVirtualSurface(surface);
   }
 
   releaseRuntimeSurface(
@@ -363,7 +358,7 @@ export class DisplaySessionService {
     };
   }
 
-  private findReusable(body: CreateDisplaySessionBody) {
+  private findReusable(body: CreateDisplaySession) {
     const now = Date.now();
     const capabilities = normalizeCapabilities(body.capabilities);
     return this.sessions

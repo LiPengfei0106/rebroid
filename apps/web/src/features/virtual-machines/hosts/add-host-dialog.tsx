@@ -1,0 +1,412 @@
+'use client'
+
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
+import { DialogHeader } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
+import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
+import { FormField } from '@/components/ui/form-field'
+import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
+import { useAction } from '@/hooks/use-action'
+import { toast } from '@/hooks/use-toast'
+import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
+import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { pagePath } from '@/shared/navigation/path'
+import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
+import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
+import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
+import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
+import { useHostEnrolment } from './host-enrolment'
+import { virtualMachineHostsQueryKey } from './host-model'
+import type {
+  CreateVirtualMachineHostInput,
+  VirtualMachineAgentCommand,
+  VirtualMachineCreatedHost,
+  VirtualMachineHost
+} from '@/shared/contracts/virtual-machines'
+
+type Draft = {
+  kind: AddedHostKind
+  name: string
+  /** Null until the admin edits it, so the field starts with this page's own host name. */
+  agentAddress: string | null
+  docker: boolean
+  address: string
+  port: string
+  username: string
+  fingerprint: string
+}
+
+const emptyDraft: Draft = {
+  kind: 'agent',
+  name: '',
+  agentAddress: null,
+  docker: false,
+  address: '',
+  port: '22',
+  username: '',
+  fingerprint: ''
+}
+
+const toInput = (draft: Draft, docker: boolean): CreateVirtualMachineHostInput =>
+  draft.kind === 'agent'
+    ? {
+        kind: 'agent',
+        name: draft.name.trim(),
+        address: (draft.agentAddress ?? defaultAgentAddress()).trim(),
+        docker
+      }
+    : {
+        kind: 'ssh',
+        name: draft.name.trim(),
+        address: draft.address.trim(),
+        // The request has a default for a port that is left out.
+        ...(draft.port.trim() ? { port: Number(draft.port) } : {}),
+        username: draft.username.trim(),
+        ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
+      }
+
+/** The clipboard can refuse, as on a page without HTTPS. The next step shows the command either way. */
+const copyCommand = async (command: string) => {
+  try {
+    await navigator.clipboard.writeText(command)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const SshFields = ({
+  draft,
+  fieldError,
+  onChange
+}: {
+  draft: Draft
+  fieldError: (field: string) => string | undefined
+  onChange: (patch: Partial<Draft>) => void
+}) => {
+  const t = useTranslations('virtualMachines.hosts.addDialog')
+  return (
+    <>
+      <div className='grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]'>
+        <FormField
+          layout='vertical'
+          label={t('sshAddress')}
+          required
+          error={fieldError('address')}
+        >
+          <Input
+            name='address'
+            required
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            value={draft.address}
+            onChange={event => onChange({ address: event.target.value })}
+          />
+        </FormField>
+        <FormField
+          layout='vertical'
+          label={t('port')}
+          error={fieldError('port') && t('portInvalid')}
+        >
+          <Input
+            name='port'
+            type='number'
+            inputMode='numeric'
+            min={1}
+            max={65_535}
+            placeholder={emptyDraft.port}
+            value={draft.port}
+            onChange={event => onChange({ port: event.target.value })}
+          />
+        </FormField>
+      </div>
+      <FormField
+        layout='vertical'
+        label={t('username')}
+        required
+        error={fieldError('username')}
+      >
+        <Input
+          name='username'
+          required
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          value={draft.username}
+          onChange={event => onChange({ username: event.target.value })}
+        />
+      </FormField>
+      <Disclosure className='grid gap-4'>
+        <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>
+          <DisclosureChevron direction='right' />
+          {t('advanced')}
+        </DisclosureSummary>
+        <div className='grid min-w-0 gap-4 pt-4'>
+          <FormField
+            layout='vertical'
+            label={t('fingerprint')}
+            description={t('fingerprintDescription')}
+            error={fieldError('hostKeyFingerprint')}
+          >
+            <Input
+              name='hostKeyFingerprint'
+              autoComplete='off'
+              autoCapitalize='none'
+              spellCheck={false}
+              className='font-mono'
+              value={draft.fingerprint}
+              onChange={event => onChange({ fingerprint: event.target.value })}
+            />
+          </FormField>
+        </div>
+      </Disclosure>
+    </>
+  )
+}
+
+/**
+ * The connection and its details first, which saves the host. Then what the admin does on the host: run the agent's
+ * command, or authorize the SSH key. Each follows the host's state until it is connected. Closing drops the command.
+ */
+export const AddHostDialog = ({
+  open,
+  hosts,
+  agentCommand,
+  dockerAgentCommand,
+  onOpenChange,
+  initial
+}: {
+  open: boolean
+  hosts: VirtualMachineHost[]
+  /** How to start an agent, without a token. */
+  agentCommand: VirtualMachineAgentCommand
+  /** The same for one that serves Docker too. Null while Docker is off. */
+  dockerAgentCommand: VirtualMachineAgentCommand | null
+  onOpenChange: (open: boolean) => void
+  /** Opens with a connection chosen or with a host already added, for previews. */
+  initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
+}) => {
+  const t = useTranslations('virtualMachines.hosts.addDialog')
+  const agent = useTranslations('virtualMachines.hosts.agent')
+  const kinds = useTranslations('virtualMachines.hosts.kind')
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
+  const [format, setFormat] = useState<AgentCommandFormat>('command')
+  const { run, pending, failure, clearFailure } = useAction()
+  const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
+  const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
+  const docker = draft.docker && dockerAgentCommand !== null
+  const input = toInput(draft, docker)
+  const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
+
+  const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
+  const submit = async () => {
+    if (!ready) return
+    await run(async () => {
+      const added = unwrapActionResult(await createHostAction(input))
+      const { host, enrolment } = added
+      if (enrolment) enrol.open(enrolment)
+      const copied = enrolment ? await copyCommand(enrolment[format]) : false
+      setCreated(added)
+      await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
+      toast({
+        title: t('toastCreated', { name: host.name }),
+        description: copied ? t('toastCopied') : undefined,
+        variant: 'success'
+      })
+    })
+  }
+
+  const fieldError = (field: string) => failure?.details?.fieldErrors?.[field]?.[0]
+  const general = failure && !failure.details?.fieldErrors ? failure : null
+  const host = created ? (hosts.find(candidate => candidate.id === created.host.id) ?? created.host) : null
+  const close = () => onOpenChange(false)
+  const openHost = () => {
+    onOpenChange(false)
+    if (host) router.push(pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id }))
+  }
+
+  let content = (
+    <>
+      <AddHostStepper
+        kind={draft.kind}
+        current='details'
+      />
+      <DialogHeader>
+        <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+      </DialogHeader>
+      <form
+        className='grid min-w-0 gap-4'
+        onSubmit={event => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <fieldset
+          disabled={pending}
+          className='grid min-w-0 gap-4'
+        >
+          <div className='grid min-w-0 gap-1.5'>
+            <p
+              aria-hidden='true'
+              className='text-sm font-medium'
+            >
+              {t('connection')}
+            </p>
+            <ChoiceTiles<AddedHostKind>
+              label={t('connection')}
+              disabled={pending}
+              value={draft.kind}
+              onValueChange={kind => {
+                clearFailure()
+                change({ kind })
+              }}
+              className='sm:grid-cols-2'
+              options={[
+                { value: 'agent', title: kinds('agent'), detail: t('agentDescription') },
+                {
+                  value: 'ssh',
+                  title: kinds('ssh'),
+                  detail: t('sshDescription'),
+                  badge: <Badge variant='warning'>{t('notRecommended')}</Badge>
+                }
+              ]}
+            />
+          </div>
+          <FormField
+            layout='vertical'
+            label={t('name')}
+            required
+            error={fieldError('name')}
+          >
+            <Input
+              name='name'
+              required
+              maxLength={80}
+              autoComplete='off'
+              value={draft.name}
+              onChange={event => change({ name: event.target.value })}
+            />
+          </FormField>
+          {draft.kind === 'agent' ? (
+            <>
+              <AgentAddressField
+                value={draft.agentAddress ?? defaultAgentAddress()}
+                error={fieldError('address')}
+                onChange={agentAddress => change({ agentAddress })}
+              />
+              {dockerAgentCommand ? (
+                <AgentDockerField
+                  checked={docker}
+                  onChange={next => change({ docker: next })}
+                />
+              ) : null}
+              <AgentCommandBlock
+                commands={docker ? dockerAgentCommand : agentCommand}
+                format={format}
+                onFormatChange={setFormat}
+                note={t('commandPreview')}
+              />
+            </>
+          ) : (
+            <SshFields
+              draft={draft}
+              fieldError={fieldError}
+              onChange={change}
+            />
+          )}
+        </fieldset>
+        {general ? (
+          <Notice
+            tone='danger'
+            title={general.details?.message ?? general.message}
+            requestId={general.requestId}
+          />
+        ) : null}
+        <DialogActions
+          onCancel={close}
+          cancelDisabled={pending}
+          disabled={!ready}
+          pending={pending}
+          pendingLabel={t('pending')}
+          submitLabel={draft.kind === 'agent' ? t('submitAndCopy') : t('submit')}
+        />
+      </form>
+    </>
+  )
+  if (host && created?.publicKey)
+    content = (
+      <AddSshHostSteps
+        host={host}
+        publicKey={created.publicKey}
+        initialStep={initial?.step}
+        onClose={close}
+        onDone={openHost}
+      />
+    )
+  else if (host)
+    content = (
+      <>
+        <AddHostStepper
+          kind='agent'
+          current='agent'
+        />
+        <DialogHeader>
+          <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
+            {t('agentTitle', { name: host.name })}
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{agent('description')}</ResponsiveDialogDescription>
+        </DialogHeader>
+        <HostEnrolmentStep
+          host={host}
+          enrol={enrol}
+          address={input.address}
+          docker={docker}
+          format={format}
+          onClose={close}
+          onDone={openHost}
+        />
+      </>
+    )
+
+  return (
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={next => {
+        if (!pending) onOpenChange(next)
+      }}
+      onOpenChangeComplete={next => {
+        if (next) return
+        setDraft(emptyDraft)
+        setFormat('command')
+        clearFailure()
+        setCreated(null)
+        enrol.clear()
+      }}
+    >
+      <ResponsiveDialogContent
+        dialogClassName='sm:max-w-2xl'
+        drawerClassName='max-h-[92dvh]'
+      >
+        <ResponsiveDialogBody>{content}</ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  )
+}

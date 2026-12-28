@@ -11,7 +11,7 @@ import {
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import {
   DropdownMenu,
@@ -23,11 +23,13 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { focusRingClassName } from '@/components/ui/surface'
+import { useSavedLanguage } from '@/hooks/use-saved-language'
 import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
-import { AccountAvatar, accountDestinations } from './account-details'
-import { useAccountLanguage } from './account-language'
+import { areaNavigation } from '@/shared/navigation/navigation'
+import { AccountAvatar } from './account-details'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { NavigationPopupPosition } from './popup-position'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -62,10 +64,12 @@ export const NavigationAccount = ({
   showName?: boolean
 }) => {
   const t = useTranslations('shell.account')
+  const pageName = useTranslations('shell.navigation.pages')
+  const { isFeatureEnabled } = useFeatureFlags()
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
-  const language = useAccountLanguage(initialUser.localeSource)
+  const language = useSavedLanguage(useLocale(), initialUser.localeSource)
   const selectedTheme = accountThemeOptions.find(option => option.value === (theme ?? 'dark'))
   const [submenu, setSubmenu] = useState<Submenu | null>(null)
   const accountTrigger = useRef<HTMLButtonElement>(null)
@@ -210,13 +214,13 @@ export const NavigationAccount = ({
         ) : null}
         {submenu === null ? (
           <>
-            {accountDestinations.map(({ href, labelKey, Icon }) => (
+            {areaNavigation('/account/preferences', initialUser, isFeatureEnabled).map(({ href, title, Icon }) => (
               <DropdownMenuItem
                 asChild
                 key={href}
               >
                 <Link href={href}>
-                  <Icon className='size-3.5 text-foreground-muted' /> {t(labelKey)}
+                  <Icon className='size-3.5 text-foreground-muted' /> {pageName(title)}
                 </Link>
               </DropdownMenuItem>
             ))}

@@ -1,6 +1,8 @@
 {
   "actor": {
-    "system": "System"
+    "system": "System",
+    "outside": "Poza Rebroid",
+    "scheduledTask": "Zaplanowane zadanie: {name}"
   },
   "action": {
     "api": {
@@ -56,7 +58,8 @@
         "capture": "Wykonanie zrzutu ekranu"
       },
       "viewer": {
-        "control": "Sterowanie aplikacją w podglądzie"
+        "control": "Sterowanie aplikacją w podglądzie",
+        "end_session": "Zakończenie sesji wyświetlania"
       }
     },
     "audit": {
@@ -124,11 +127,50 @@
       "restore_result_unavailable": "Odczyt wyniku przywracania",
       "snapshot_cancel_failed": "Anulowanie migawki kopii zapasowej"
     },
+    "container_workspace": {
+      "create": "Utworzenie kontenera",
+      "start": "Uruchomienie kontenera",
+      "stop": "Zatrzymanie kontenera",
+      "delete": "Usunięcie kontenera",
+      "open": "Otwarcie ekranu kontenera",
+      "reset_home": "Usunięcie zapisanych plików kontenera",
+      "set_idle_limit": "Zmiana limitu bezczynności kontenera",
+      "set_color": "Zmiana koloru kontenera",
+      "download": "Pobranie pliku z kontenera",
+      "upload": "Wysłanie pliku do kontenera"
+    },
+    "container_workspace_template": {
+      "create": "Utworzenie środowiska",
+      "update": "Zmiana środowiska",
+      "delete": "Usunięcie środowiska"
+    },
+    "container_workspace_registry": {
+      "create": "Dodanie rejestru obrazów",
+      "update": "Aktualizacja rejestru obrazów",
+      "delete": "Usunięcie rejestru obrazów"
+    },
+    "remote_desktop": {
+      "create": "Dodanie pulpitu zdalnego",
+      "update": "Zmiana pulpitu zdalnego",
+      "delete": "Usunięcie pulpitu zdalnego",
+      "open": "Otwarcie pulpitu zdalnego",
+      "trust": "Zaufanie innemu certyfikatowi lub kluczowi hosta",
+      "download": "Pobranie pliku z pulpitu zdalnego",
+      "upload": "Wysłanie pliku na pulpit zdalny"
+    },
+    "saved_sign_in": {
+      "create": "Zapisanie logowania",
+      "update": "Zmiana zapisanego logowania",
+      "delete": "Usunięcie zapisanego logowania"
+    },
     "docker": {
       "container": {
         "start": "Uruchomienie kontenera",
         "stop": "Zatrzymanie kontenera",
         "remove": "Usunięcie kontenera",
+        "restart": "Ponowne uruchomienie kontenera",
+        "kill": "Wymuszone wyłączenie kontenera",
+        "exec": "Uruchomienie polecenia w kontenerze",
         "terminal": {
           "open": "Otwarcie terminala kontenera",
           "close": "Zamknięcie terminala kontenera"
@@ -200,6 +242,9 @@
       "android_rendering": {
         "update": "Aktualizacja renderowania Androida"
       },
+      "android_container_security": {
+        "update": "Aktualizacja zabezpieczeń kontenerów Androida"
+      },
       "docker_limits": {
         "update": "Aktualizacja limitów Dockera"
       },
@@ -234,6 +279,92 @@
       "delete": "Usunięcie użytkownika",
       "disable": "Wyłączenie użytkownika",
       "enable": "Włączenie użytkownika"
+    },
+    "virtual_machine": {
+      "start": "Uruchomienie maszyny wirtualnej",
+      "shutdown": "Zamknięcie maszyny wirtualnej",
+      "force_off": "Wymuszone wyłączenie maszyny wirtualnej",
+      "reboot": "Restart maszyny wirtualnej",
+      "reset": "Reset maszyny wirtualnej",
+      "pause": "Wstrzymanie maszyny wirtualnej",
+      "resume": "Wznowienie maszyny wirtualnej",
+      "autostart": "Zmiana autostartu maszyny wirtualnej",
+      "console_setup": "Skonfigurowanie konsoli maszyny wirtualnej",
+      "edit_definition": "Zmiana sprzętu maszyny wirtualnej",
+      "snapshot_create": "Utworzenie migawki maszyny wirtualnej",
+      "snapshot_revert": "Przywrócenie maszyny wirtualnej do migawki",
+      "snapshot_delete": "Usunięcie migawki maszyny wirtualnej",
+      "tune": "Strojenie maszyny wirtualnej",
+      "disk_resize": "Zmiana rozmiaru dysku maszyny wirtualnej",
+      "block_job": "Zmiana zadania dysku maszyny wirtualnej",
+      "checkpoint_create": "Utworzenie punktu kontrolnego maszyny wirtualnej",
+      "checkpoint_delete": "Usunięcie punktu kontrolnego maszyny wirtualnej",
+      "backup": "Kopia zapasowa maszyny wirtualnej",
+      "job_abort": "Anulowanie zadania maszyny wirtualnej",
+      "fs_freeze": "Zamrożenie systemów plików maszyny wirtualnej",
+      "fs_thaw": "Odmrożenie systemów plików maszyny wirtualnej",
+      "stop": "Zatrzymanie maszyny wirtualnej",
+      "define": "Zdefiniowanie maszyny wirtualnej",
+      "undefine": "Usunięcie definicji maszyny wirtualnej",
+      "console_opened": "Otwarcie konsoli maszyny wirtualnej",
+      "rdp_address": "Zmiana adresu RDP",
+      "rdp_certificate_trust": "Zaufanie certyfikatowi RDP",
+      "connection": {
+        "create": "Dodanie połączenia do maszyny wirtualnej",
+        "update": "Zmiana połączenia maszyny wirtualnej",
+        "delete": "Usunięcie połączenia maszyny wirtualnej",
+        "trust": "Zaufanie certyfikatowi lub kluczowi hosta połączenia maszyny wirtualnej",
+        "download": "Pobranie pliku przez połączenie maszyny wirtualnej",
+        "upload": "Wysłanie pliku przez połączenie maszyny wirtualnej"
+      },
+      "workflow_stop": "Zatrzymanie przepływu pracy na maszynie wirtualnej",
+      "create": "Utworzenie maszyny wirtualnej",
+      "delete": "Usunięcie maszyny wirtualnej",
+      "network": {
+        "create": "Utworzenie sieci maszyn wirtualnych",
+        "start": "Uruchomienie sieci maszyn wirtualnych",
+        "stop": "Zatrzymanie sieci maszyn wirtualnych",
+        "restart": "Restart sieci maszyn wirtualnych",
+        "update": "Aktualizacja sieci maszyn wirtualnych",
+        "autostart": "Zmiana autostartu sieci maszyn wirtualnych",
+        "delete": "Usunięcie sieci maszyn wirtualnych"
+      },
+      "pool": {
+        "create": "Dodanie magazynu",
+        "activate": "Uruchomienie magazynu",
+        "deactivate": "Zatrzymanie magazynu",
+        "autostart": "Zmiana autostartu magazynu",
+        "delete": "Usunięcie magazynu"
+      },
+      "volume": {
+        "create": "Utworzenie woluminu pamięci",
+        "uploaded": "Przesłanie woluminu pamięci",
+        "delete": "Usunięcie woluminu pamięci"
+      }
+    },
+    "virtual_machine_host": {
+      "create": "Dodanie hosta maszyn wirtualnych",
+      "enrol": "Utworzenie polecenia rejestracji hosta maszyn wirtualnych",
+      "update": "Aktualizacja hosta maszyn wirtualnych",
+      "delete": "Usunięcie hosta maszyn wirtualnych",
+      "accept_host_key": "Zaakceptowanie nowego klucza hosta maszyn wirtualnych",
+      "rekey": "Wygenerowanie nowego klucza hosta maszyn wirtualnych",
+      "reconnect": "Ponowne połączenie z hostem maszyn wirtualnych"
+    },
+    "webhook": {
+      "create": "Utworzenie webhooka",
+      "rename": "Zmiana nazwy webhooka",
+      "settings": "Aktualizacja ustawień webhooka",
+      "copy-url": "Skopiowanie linku webhooka",
+      "rotate": "Wygenerowanie nowego adresu URL webhooka",
+      "enable": "Włączenie webhooka",
+      "disable": "Wyłączenie webhooka",
+      "delete": "Usunięcie webhooka",
+      "listener": {
+        "add": "Dodanie odbiornika webhooka",
+        "update": "Aktualizacja odbiornika webhooka",
+        "remove": "Usunięcie odbiornika webhooka"
+      }
     }
   },
   "value": {
@@ -246,15 +377,27 @@
     "auth": "Uwierzytelnianie",
     "automation": "Automatyzacja",
     "backup": "Kopia zapasowa",
+    "container_workspace": "Kontener",
+    "container_workspace_template": "Środowisko",
+    "container_workspace_registry": "Rejestr obrazów",
     "device": "Urządzenie",
     "docker": "Docker",
     "group": "Grupa",
     "network": "Sieć",
+    "remote_desktop": "Pulpit zdalny",
+    "saved_sign_in": "Zapisane logowanie",
     "settings": "Ustawienia",
     "user": "Użytkownik",
+    "virtual_machine": "Maszyna wirtualna",
+    "virtual_machine_host": "Host maszyn wirtualnych",
+    "virtual_machine_network": "Sieć maszyn wirtualnych",
+    "storage_pool": "Magazyn",
+    "storage_volume": "Wolumin pamięci",
+    "casting_session": "Sesja wyświetlania",
     "account_policy": "Zasady kont",
     "ai_provider": "Dostawca AI",
     "android_rendering": "Renderowanie Androida",
+    "android_container_security": "Zabezpieczenia kontenerów Androida",
     "api_access": "Dostęp do API",
     "audit_log": "Dziennik audytu",
     "backup_file": "Plik kopii zapasowej",

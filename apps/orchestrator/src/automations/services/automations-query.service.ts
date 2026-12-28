@@ -1,19 +1,23 @@
+import type {
+  AutomationOption,
+  AutomationsGridPage,
+  AutomationsGridQuery,
+  RunnableAutomationOption,
+} from '@rebroid/core/contracts/automations';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   visitAutomationSteps,
-  type AutomationDefinition,
   type AutomationDefinitionStep,
 } from '@rebroid/core/automation/definition';
-import {
-  AutomationOptionDto,
-  AutomationsGridPageDto,
-  ListAutomationsGridQueryDto,
-  RunnableAutomationOptionDto,
-} from '../dto/automation.dto';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import { gridTargets } from '../persistence/automation-grid-query';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
-import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+import {
+  AutomationsDtoMapper,
+  machineRequests,
+} from './automations-dto-mapper.service';
 
 @Injectable()
 export class AutomationsQueryService {
@@ -23,17 +27,7 @@ export class AutomationsQueryService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async list(ownerUserId: string) {
-    const [automations, latestRuns] = await Promise.all([
-      this.automations.listByOwner(ownerUserId),
-      this.runs.latestForAutomations(ownerUserId),
-    ]);
-    return automations.map((automation) =>
-      this.mapper.automation(automation, latestRuns.get(automation.id)),
-    );
-  }
-
-  async listOptions(ownerUserId: string): Promise<AutomationOptionDto[]> {
+  async listOptions(ownerUserId: string): Promise<AutomationOption[]> {
     const automations = await this.automations.listByOwner(ownerUserId);
     return automations.map(
       ({
@@ -45,13 +39,15 @@ export class AutomationsQueryService {
         inputRevision,
       }) => {
         const definition = readStoredAutomationDefinition(definitionJson);
+        const inputs = valueInputs(definition.spec.inputs);
         return {
           id,
           name,
           description,
+          machineInputs: machineRequests(definition.spec.inputs),
           inputRevision,
-          ...(definition.spec.inputs?.length && {
-            inputs: definition.spec.inputs,
+          ...(inputs.length > 0 && {
+            inputs,
             configuredSecrets: Object.keys(
               JSON.parse(inputSecretsJson ?? '{}') as object,
             ),
@@ -65,27 +61,28 @@ export class AutomationsQueryService {
 
   async listRunnableOptions(
     ownerUserId: string,
-  ): Promise<RunnableAutomationOptionDto[]> {
+  ): Promise<RunnableAutomationOption[]> {
     const automations = await this.automations.listRunnableByOwner(ownerUserId);
     return automations.map(
-      ({ id, name, inputsJson, configuredKeysJson, inputRevision }) => ({
-        id,
-        name,
-        inputRevision,
-        ...(inputsJson && {
-          inputs: JSON.parse(
-            inputsJson,
-          ) as AutomationDefinition['spec']['inputs'],
-          configuredSecrets: JSON.parse(configuredKeysJson) as string[],
-        }),
-      }),
+      ({ id, name, definitionJson, configuredKeysJson, inputRevision }) => {
+        const definition = readStoredAutomationDefinition(definitionJson);
+        const inputs = valueInputs(definition.spec.inputs);
+        return {
+          id,
+          name,
+          machineInputs: machineRequests(definition.spec.inputs),
+          inputRevision,
+          ...(inputs.length > 0 && {
+            inputs,
+            configuredSecrets: JSON.parse(configuredKeysJson) as string[],
+          }),
+        };
+      },
     );
   }
 
-  async listGrid(
-    query: ListAutomationsGridQueryDto,
-  ): Promise<AutomationsGridPageDto> {
-    const { items, targetDeviceIdsByAutomation, ...page } =
+  async listGrid(query: AutomationsGridQuery): Promise<AutomationsGridPage> {
+    const { items, targetsByAutomation, ...page } =
       await this.automations.listGrid(query);
     return {
       ...page,
@@ -96,13 +93,11 @@ export class AutomationsQueryService {
         return {
           ...this.mapper.automationSummary(
             automation,
-            definition.metadata.tags ?? [],
+            definition,
             automation.latestRun,
           ),
           stepCount: countAutomationSteps(definition.spec.steps),
-          targetDeviceIds: Array.from(
-            targetDeviceIdsByAutomation.get(automation.id) ?? [],
-          ),
+          ...gridTargets(targetsByAutomation.get(automation.id) ?? []),
         };
       }),
     };

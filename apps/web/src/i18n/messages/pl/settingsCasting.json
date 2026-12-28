@@ -1,7 +1,6 @@
 {
   "failureWithReference": "{message} Identyfikator: {requestId}.",
   "displayService": {
-    "title": "Usługa wyświetlania",
     "unavailableDescription": "Sprawdzaj usługę wyświetlania i zarządzaj sesjami podglądu.",
     "previousSessionsTitle": "Wyświetlane są wcześniej zgłoszone sesje",
     "sessionsUnavailableTitle": "Sesje podglądu są niedostępne",
@@ -76,6 +75,8 @@
     "emptyDescription": "Otwórz aplikację w podglądzie, aby rozpocząć sesję.",
     "endSelectedMenu": "Zakończ wybrane ({count, number})",
     "endSession": "Zakończ sesję",
+    "openDevice": "Otwórz urządzenie",
+    "serviceUnavailable": "Usługa obrazu jest niedostępna.",
     "confirmTitle": "{count, plural, one {Zakończyć sesję wyświetlania?} few {Zakończyć # sesje wyświetlania?} many {Zakończyć # sesji wyświetlania?} other {Zakończyć # sesji wyświetlania?}}",
     "confirmDescription": "Wybrani widzowie zostaną rozłączeni. Ich urządzenia będą nadal działać.",
     "confirmLabel": "{count, plural, one {Zakończ sesję} other {Zakończ sesje}}",
@@ -92,13 +93,12 @@
     "statusValue": "{status, select, created {Utworzona} active {Aktywna} released {Zwolniona} expired {Wygasła} other {{status}}}"
   },
   "externalAdb": {
-    "title": "Urządzenia zewnętrzne (ADB)",
     "unavailableDescription": "Zarządzaj brokerem urządzeń zewnętrznych i dozwolonymi punktami końcowymi TCP.",
     "brokerStatus": {
       "available": "Dostępny",
       "availableDetail": "Broker jest gotowy do weryfikowania urządzeń zewnętrznych i obsługi ich sesji podglądu.",
       "feature_disabled": "Urządzenia zewnętrzne są wyłączone",
-      "feature_disabledDetail": "Włącz urządzenia zewnętrzne w zarządzaniu funkcjami, aby zezwolić na rejestrację i podłączanie.",
+      "feature_disabledDetail": "Włącz Urządzenia zewnętrzne w sekcji System → Funkcje, aby zezwolić na rejestrację i podłączanie.",
       "not_configured": "Broker nie jest skonfigurowany",
       "not_configuredDetail": "Skonfiguruj zewnętrzny broker ADB we wdrożeniu, aby zezwolić na połączenia urządzeń.",
       "broker_unavailable": "Broker jest niedostępny",
@@ -112,7 +112,6 @@
     },
     "broker": {
       "sectionTitle": "Usługa",
-      "title": "Broker urządzeń zewnętrznych",
       "description": "Obsługuje weryfikację urządzeń i sesje podglądu dla telefonów i maszyn wirtualnych z Androidem.",
       "status": "Stan brokera",
       "usbEnrollment": "Rejestracja przez USB",
@@ -127,7 +126,6 @@
       "description": "Strony urządzeń i podglądów obsługiwanych przez brokera.",
       "devices": "Urządzenia",
       "devicesDescription": "Telefony i maszyny wirtualne Androida, w tym połączone przez brokera.",
-      "viewerDefaults": "Domyślne ustawienia podglądu",
       "viewerDefaultsDescription": "Jakość strumienia i sterowanie dla nowych sesji podglądu."
     }
   },
@@ -164,7 +162,7 @@
   },
   "rememberedPolicy": {
     "title": "Zasady zapamiętywania urządzeń",
-    "description": "Osoby weryfikujące urządzenie mogą pominąć weryfikację przy kolejnych połączeniach.",
+    "description": "Pozwól użytkownikom zapamiętywać zweryfikowane urządzenia i łączyć się ponownie bez wpisywania kodu.",
     "allowLabel": "Zezwalaj na zapamiętywanie urządzeń",
     "allowDescription": "Rebroid zapisuje sekret na urządzeniu i sprawdza go przy każdym połączeniu. Każdy, kto ma dostęp do powłoki urządzenia, może go odczytać.",
     "durationLabel": "Zapamiętuj przez",
@@ -189,7 +187,7 @@
     "stop": "Zapomnij",
     "stopDevice": "Zapomnij {name}",
     "emptyTitle": "Brak zapamiętanych urządzeń",
-    "emptyDescription": "Urządzenia pojawią się tutaj, gdy ktoś je zweryfikuje i zdecyduje się je zapamiętać.",
+    "emptyDescription": "Żadne urządzenia nie zostały zapamiętane po weryfikacji.",
     "columns": {
       "device": "Urządzenie",
       "owner": "Właściciel",

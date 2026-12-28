@@ -8,9 +8,11 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
-import { StartContainerImageBuildDto } from '../dto/container-image-build.dto';
+import type {
+  ImageBuildKind,
+  StartImageBuild,
+} from '@rebroid/core/contracts/container-images';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
-import type { ContainerImageBuildKind } from '../entities/container-image-gapps-build';
 import { ContainerImageBuildArchiveService } from './container-image-build-archive.service';
 import { ContainerImageBuildContextService } from './container-image-build-context.service';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
@@ -24,6 +26,10 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 import { buildRuntimeMetadata } from '../utils/container-image-build-metadata';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
@@ -45,13 +51,10 @@ export class ContainerImageBuilderService {
     private readonly lifecycle: ContainerImageBuildLifecycleService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
-  listJobs() {
-    return this.jobs.listJobs();
-  }
-
-  findLatestJob(buildKind: ContainerImageBuildKind) {
+  findLatestJob(buildKind: ImageBuildKind) {
     return this.jobs.findLatestJob(buildKind);
   }
 
@@ -59,11 +62,11 @@ export class ContainerImageBuilderService {
     return this.jobs.getJob(id);
   }
 
-  startBuild(dto: StartContainerImageBuildDto) {
+  startBuild(dto: StartImageBuild) {
     return this.admission.admit('upload', () => this.queueBuild(dto));
   }
 
-  private async queueBuild(dto: StartContainerImageBuildDto) {
+  private async queueBuild(dto: StartImageBuild) {
     this.features.assertEnabled('feature.image-builder');
     const targetImage = validateContainerImageBuildReference(
       dto.targetImage,
@@ -79,6 +82,7 @@ export class ContainerImageBuilderService {
       requiredRuntimeImageLabels(metadata),
     );
     const contextFileIds = dto.contextFileIds ?? [];
+    await this.disk.assertRoom();
     const job = await this.jobs.createQueuedJob({
       recipeId: dto.recipeId?.trim() || null,
       targetImage,

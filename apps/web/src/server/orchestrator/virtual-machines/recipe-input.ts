@@ -1,0 +1,60 @@
+import {
+  cpuModes,
+  diskBuses,
+  diskFormats,
+  firmwares,
+  machineClocks,
+  nicModels,
+  osPresetIds,
+  videoModels
+} from '@rebroid/core/virtual-machines/provisioning'
+import 'server-only'
+import { z } from 'zod'
+
+const existingName = z.string().min(1).max(255)
+const volumeRef = z.strictObject({ poolUuid: z.guid(), volume: existingName })
+
+/** A recipe as the browser sends it. The orchestrator checks its values and says what is wrong with them. */
+export const recipeInput = z.strictObject({
+  osPreset: z.enum(osPresetIds),
+  vcpus: z.int(),
+  memoryMib: z.int(),
+  firmware: z.enum(firmwares),
+  tpm: z.boolean(),
+  cpuMode: z.enum(cpuModes),
+  diskBus: z.enum(diskBuses),
+  nicModel: z.enum(nicModels),
+  video: z.enum(videoModels),
+  sound: z.boolean(),
+  guestAgent: z.boolean(),
+  clock: z.enum(machineClocks),
+  hyperv: z.boolean(),
+  disk: z
+    .discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('new'),
+        poolUuid: z.guid(),
+        sizeBytes: z.int(),
+        format: z.enum(diskFormats)
+      }),
+      z.strictObject({
+        kind: z.literal('clone'),
+        poolUuid: z.guid(),
+        from: volumeRef,
+        mode: z.enum(['copy', 'linked']),
+        sizeBytes: z.int().nullable()
+      }),
+      z.strictObject({ kind: z.literal('existing'), poolUuid: z.guid(), volume: existingName })
+    ])
+    .nullable(),
+  cdrom: volumeRef.nullable(),
+  network: z
+    .strictObject({
+      kind: z.enum(['network', 'bridge']),
+      name: existingName,
+      mac: z.string().max(17).nullish(),
+      fixedIp: z.string().max(15).nullish()
+    })
+    .nullable(),
+  autostart: z.boolean()
+})

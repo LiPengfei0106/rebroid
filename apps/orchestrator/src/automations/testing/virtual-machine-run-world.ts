@@ -1,0 +1,269 @@
+import { NotFoundException } from '@nestjs/common';
+import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
+import { SerialQueue } from '../../common/serial-queue';
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
+import { MetricsService } from '../../metrics/metrics.service';
+import {
+  type MachinePowerPort,
+  type MachineSnapshotPort,
+  type MachineStatePort,
+} from '../../workflow-targets/contracts/machine-ports';
+import type {
+  AdmitTarget,
+  VirtualMachineTarget,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { AutomationConditionService } from '../condition/automation-condition.service';
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import { Automation } from '../entities/automation.entity';
+import { AutomationTrigger } from '../entities/automation-trigger.entity';
+import { AutomationRunEvent } from '../entities/automation-run-event.entity';
+import {
+  AutomationRun,
+  AutomationRunTrigger,
+} from '../entities/automation-run.entity';
+import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
+import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
+import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
+import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
+import { commandRegistry } from './command-registry';
+import { storedDefinitionJson } from './stored-definition-json';
+import { AutomationRunExecutionService } from '../runner/automation-run-execution.service';
+import { AutomationRunnerRecorderService } from '../runner/automation-runner-recorder.service';
+import { AutomationRunnerService } from '../runner/automation-runner.service';
+import type { AutomationStepResult } from '../runner/automation-runner.types';
+import { AutomationStepExecutorService } from '../runner/automation-step-executor.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
+
+/** The machine that the scripted target has, on two hosts. */
+export const machine = {
+  kind: 'virtual-machine',
+  hostId: 'host-a',
+  uuid: 'a0000000-0000-4000-8000-000000000001',
+} as const satisfies VirtualMachineTarget;
+
+export const step = (
+  uses: string,
+  fields: Partial<AutomationDefinitionStep> = {},
+): AutomationDefinitionStep =>
+  ({ id: uses.replace('.', '-'), uses, with: {}, ...fields }) as never;
+
+/** The engine over a real database, with a scripted virtual machine as its target. */
+export const openVirtualMachineRunWorld = async () => {
+  const db = await openTestDatabase([
+    Automation,
+    AutomationRun,
+    AutomationRunEvent,
+    AutomationTrigger,
+  ]);
+  const queue = new SerialQueue();
+  const runs = new AutomationRunsRepository(
+    db.getRepository(AutomationRun),
+    queue,
+  );
+  const metrics = new MetricsService();
+  const events = new AutomationRunEventBus(
+    new AutomationRunEventsRepository(
+      db.getRepository(AutomationRunEvent),
+      db,
+      metrics,
+      androidWorkflowTargets(),
+      queue,
+    ),
+    { publish: () => undefined },
+  );
+  const off = new Set<FeatureFlagKey>();
+  const features = {
+    isEnabled: (key: FeatureFlagKey) => !off.has(key),
+    assertEnabled: (key: FeatureFlagKey) => {
+      if (off.has(key))
+        throw new FeatureDisabledException(key, `${key} is turned off.`);
+    },
+  };
+  const power = {
+    start: jest.fn(async () => ({ alreadyRunning: false })),
+    shutdown: jest.fn(async () => undefined),
+    forceOff: jest.fn(async () => undefined),
+    restart: jest.fn(async () => undefined),
+  } satisfies MachinePowerPort;
+  const state = {
+    waitFor: jest.fn<Promise<void>, Parameters<MachineStatePort['waitFor']>>(
+      async () => undefined,
+    ),
+  };
+  const snapshots = {
+    create: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['create']>>(
+      async () => undefined,
+    ),
+    revert: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['revert']>>(
+      async () => undefined,
+    ),
+  };
+  const reauthorize = jest.fn<Promise<void>, [AbortSignal?, string?]>(
+    async () => undefined,
+  );
+  /** The account of the run no longer has the machine. */
+  const machineLost = { value: false };
+  const assertHeld = () => {
+    if (machineLost.value)
+      throw new NotFoundException('Virtual machine was not found.');
+  };
+  /** Sees every request for the machine, and refuses it when a test makes it throw. */
+  const admit = jest.fn<void, [AdmitTarget]>();
+  const targets = androidWorkflowTargets({}, features);
+  targets.register({
+    kind: 'virtual-machine',
+    noun: 'a virtual machine',
+    feature: 'feature.virtual-machines',
+    featureOffMessage: 'Virtual machines are off.',
+    busyMessage: machineUnavailable.virtualMachineBusy,
+    admit: async (request) => {
+      admit(request);
+      const { target } = request;
+      if (target.kind !== 'virtual-machine' || target.uuid !== machine.uuid)
+        throw new NotFoundException('Virtual machine was not found.');
+      return { targetKind: target.kind, targetHostId: target.hostId };
+    },
+    prepare: async ({ target }) => {
+      expect(target.kind).toBe('virtual-machine');
+      return {
+        grant: { canUseInternet: false },
+        binding: { targetProfileMode: null, targetProfileName: null },
+        conditionValues: () => {
+          assertHeld();
+          return { target: { name: 'web' } };
+        },
+        adapters: () => ({ power, state, snapshots }),
+        reauthorize,
+        holdsDuring: () => true,
+        confirm: async () => assertHeld(),
+        use: async (_grant, _signal, operation) => {
+          features.assertEnabled('feature.virtual-machines');
+          assertHeld();
+          return operation({ power, state, snapshots });
+        },
+      };
+    },
+  });
+  const commands = commandRegistry();
+  /** The web service, which knows the account of a run. */
+  const authorization = {
+    assertAllowed: jest.fn(async () => ({ canUseInternet: false })),
+  };
+  /** The workflow as it is stored now, which a queued run reads again. */
+  const saved = { workflow: new Automation() };
+  const egress = {
+    restoreRun: async () => true,
+    restorePending: async () => true,
+    assertRunRoutesAvailable: async () => undefined,
+  };
+  const ephemeral = { delete: () => undefined };
+  const execution = new AutomationRunExecutionService(
+    runs,
+    events,
+    {
+      resolve: async () => ({
+        entity: saved.workflow,
+        definition: readStoredAutomationDefinition(
+          saved.workflow.definitionJson,
+        ),
+        ephemeral: false,
+      }),
+    } as never,
+    new AutomationStepExecutorService(
+      commands,
+      {} as never,
+      new AutomationRunnerRecorderService(events),
+      new AutomationConditionService(),
+    ),
+    targets,
+    ephemeral as never,
+    metrics,
+    features as never,
+    egress as never,
+    authorization as never,
+    commands,
+  );
+  const runner = new AutomationRunnerService(
+    runs,
+    events,
+    ephemeral as never,
+    execution,
+    metrics,
+    features as never,
+    commands,
+    {} as never,
+    new InstanceAdmissionService(),
+    egress as never,
+    targets,
+    authorization as never,
+  );
+  const workflowOf = (
+    steps: AutomationDefinitionStep[],
+    type: WorkflowMachineType = 'virtual-machine',
+  ) =>
+    (saved.workflow = Object.assign(new Automation(), {
+      id: 'workflow',
+      ownerUserId: 'owner',
+      name: 'Nightly',
+      definitionJson: storedDefinitionJson({
+        spec: { inputs: [{ key: 'machine', type, required: true }], steps },
+      }),
+    }));
+  const finished = async (id: string) => {
+    for (;;) {
+      const run = await runs.findById(id);
+      if (run?.completedAt) return run;
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+  return {
+    db,
+    runs,
+    runner,
+    targets,
+    admit,
+    features,
+    off,
+    machineLost,
+    power,
+    state,
+    snapshots,
+    reauthorize,
+    authorization,
+    finished,
+    edit: workflowOf,
+    start: (steps: AutomationDefinitionStep[], target = machine) =>
+      runner.enqueue(workflowOf(steps), AutomationRunTrigger.Manual, {
+        targetKind: target.kind,
+        targetHostId: target.hostId,
+        targetDeviceId: target.uuid,
+      }),
+    /** Requests a run as the controller does. */
+    request: new AutomationRunRequestsService(
+      runs,
+      runner,
+      new AutomationsDtoMapper({} as never),
+      {
+        getEntity: async () =>
+          saved.workflow.id
+            ? saved.workflow
+            : workflowOf([step('machine.shutdown')]),
+      } as never,
+      { assertOwnerAccess: async () => ({}) } as never,
+      {} as never,
+    ),
+    results: async (runId: string) =>
+      (
+        await db.query<{ resultJson: string }[]>(
+          'SELECT resultJson FROM automation_run_step_results WHERE runId = ? ORDER BY sequence',
+          [runId],
+        )
+      ).map(({ resultJson }) => JSON.parse(resultJson) as AutomationStepResult),
+  };
+};

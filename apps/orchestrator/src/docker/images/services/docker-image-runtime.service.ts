@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { managedImageTag } from '@rebroid/engine-adapter';
 import type { Readable } from 'node:stream';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { managedImageTag } from '../../docker.utils';
 import type {
   DockerImageBuildRequest,
   DockerImageRuntimePort,
@@ -41,6 +41,14 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
       () => this.engine.docker.getImage(image).inspect(),
       `Inspect image ${image}`,
     );
+  }
+
+  async imageHistory(image: string) {
+    const steps = (await this.engine.read(
+      () => this.engine.docker.getImage(image).history(),
+      `Read the history of image ${image}`,
+    )) as { CreatedBy?: string }[];
+    return steps.map(({ CreatedBy }) => CreatedBy ?? '');
   }
 
   /**
@@ -209,14 +217,6 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
       () => this.engine.docker.getImage(inspect.Id).tag({ repo, tag }),
       `Mark pulled image ${inspect.Id} as managed`,
       { resources: [dockerResource.image(inspect.Id)] },
-    );
-  }
-
-  async removeImage(image: string, force = false) {
-    return this.engine.mutate(
-      () => this.engine.docker.getImage(image).remove({ force }),
-      `Remove image ${image}`,
-      { resources: [dockerResource.image(image)] },
     );
   }
 }

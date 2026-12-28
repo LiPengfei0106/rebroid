@@ -226,9 +226,9 @@ test('prioritizes current devices and shares the selected query with grid filter
           partial: false,
           items: [
             {
-              title: 'Scanner Client',
+              title: 'Client Scanner',
               detail: 'com.example.scanner',
-              href: '/apks?apk=example',
+              href: '/registry/apks/example',
               area: 'APK library',
               artwork: { kind: 'apk', src: apkIcon }
             }
@@ -257,10 +257,10 @@ test('prioritizes current devices and shares the selected query with grid filter
     await expect(saved).toBeVisible()
   } else await expect(query).toBeFocused()
   await query.fill('scanner')
-  const local = dialog.getByRole('group', { name: 'In Devices' })
+  const local = dialog.getByRole('group', { name: 'In Machines' })
   await expect(local.getByRole('option').first()).toContainText('Warehouse scanner')
   const elsewhere = dialog.getByRole('group', { name: 'Elsewhere in Rebroid' })
-  await expect(elsewhere.getByRole('option')).toContainText('Scanner Client')
+  await expect(elsewhere.getByRole('option')).toContainText('Client Scanner')
   await expect(elsewhere).toHaveCSS('border-top-width', '1px')
   const thumbnail = elsewhere.locator('img[alt=""]')
   await expect(thumbnail).toBeVisible()
@@ -270,7 +270,7 @@ test('prioritizes current devices and shares the selected query with grid filter
   await query.press('ArrowDown')
   await expect(local.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true')
   await page.screenshot({ path: testInfo.outputPath('workspace-search.png'), animations: 'disabled' })
-  await dialog.getByRole('button', { name: 'Filter Devices by “scanner”' }).click()
+  await dialog.getByRole('button', { name: 'Filter Machines by “scanner”' }).click()
   await expect(dialog).toBeHidden()
   const summary = page.getByRole('group', { name: 'Active filters' })
   await expect(summary).toContainText('scanner')

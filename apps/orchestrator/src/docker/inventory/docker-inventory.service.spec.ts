@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream';
 import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
 import { DockerPlatformContainersService } from '../containers/services/docker-platform-containers.service';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
+import { createLocalEnginePorts } from '../hosts/local-engine-ports';
 import { DockerPlatformImagesService } from '../images/services/docker-platform-images.service';
 import { DockerPlatformNetworksService } from '../networks/services/docker-platform-networks.service';
 import { DockerInventoryService } from './docker-inventory.service';
@@ -77,6 +78,7 @@ function fixture() {
       },
     }),
   );
+  jest.spyOn(engine.docker, 'ping').mockResolvedValue('OK');
   const listContainers = jest
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([container]);
@@ -106,24 +108,21 @@ function fixture() {
       }),
     ),
   };
+  const ports = createLocalEnginePorts(engine, inventory, {} as ConfigService);
   const containers = new DockerPlatformContainersService(
     engine,
+    ports,
     lifecycle,
     {} as never,
-    inventory,
     metadata as never,
+    [],
   );
   const images = new DockerPlatformImagesService(
     engine,
-    {} as never,
+    ports,
     metadata as never,
-    inventory,
   );
-  const networks = new DockerPlatformNetworksService(
-    engine,
-    inventory,
-    {} as ConfigService,
-  );
+  const networks = new DockerPlatformNetworksService(engine, ports);
   return {
     engine,
     inventory,
@@ -170,8 +169,10 @@ describe('Docker display inventory', () => {
         state: 'running',
         managed: true,
         orphaned: false,
+        kind: null,
         applicationId: null,
         component: null,
+        labels: container.Labels,
       },
       startedAt,
     });
@@ -224,9 +225,11 @@ describe('Docker display inventory', () => {
         status: container.Status,
       },
     ]);
-    await expect(
-      networks.getPlatformNetworkDetails(network.Id),
-    ).resolves.toMatchObject({ relatedContainers: [{ id: container.Id }] });
+    const { relatedContainers } = await networks.getPlatformNetworkDetails(
+      network.Id,
+    );
+    expect(relatedContainers).toMatchObject([{ id: container.Id }]);
+    expect(relatedContainers[0]).not.toHaveProperty('kind');
     inspectContainer.mockResolvedValueOnce({
       ...containerInspect,
       State: { Status: 'exited' },
@@ -299,7 +302,7 @@ describe('Docker display inventory', () => {
       .spyOn(engine.streamDocker, 'getEvents')
       .mockResolvedValueOnce(events as never)
       .mockRejectedValue(new Error('connect ENOENT'));
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
     expect(getEvents).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -350,7 +353,7 @@ describe('Docker display inventory', () => {
     await jest.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(3);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('treats a read that overlaps an event as already changed', async () => {
@@ -360,7 +363,7 @@ describe('Docker display inventory', () => {
     jest
       .spyOn(engine.streamDocker, 'getEvents')
       .mockResolvedValue(events as never);
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
 
     let release!: (value: Dockerode.ContainerInfo[]) => void;
@@ -378,7 +381,7 @@ describe('Docker display inventory', () => {
     release([container]);
     await Promise.all([read, fresh]);
     expect(listContainers).toHaveBeenCalledTimes(2);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('lists volumes with the containers that mount them and rereads them on volume events', async () => {
@@ -442,7 +445,7 @@ describe('Docker display inventory', () => {
         ],
       },
     ]);
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
 
     await expect(inventory.listVolumes()).resolves.toEqual([
@@ -458,6 +461,7 @@ describe('Docker display inventory', () => {
           'com.rebroid.profile': 'work',
         },
         managed: true,
+        kind: 'android',
         applicationId: 'app-1',
         profile: 'work',
         containers: [{ id: container.Id, name: 'app' }],
@@ -469,6 +473,7 @@ describe('Docker display inventory', () => {
         createdAt: null,
         labels: {},
         managed: false,
+        kind: null,
         applicationId: null,
         profile: null,
         containers: [],
@@ -481,7 +486,7 @@ describe('Docker display inventory', () => {
     await jest.advanceTimersByTimeAsync(1_000);
     await inventory.listVolumes();
     expect(listVolumes).toHaveBeenCalledTimes(2);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('returns an oversized inventory without retaining it', async () => {

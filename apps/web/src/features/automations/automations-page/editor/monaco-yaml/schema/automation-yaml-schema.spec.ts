@@ -9,6 +9,7 @@ const commands: AutomationCommand[] = [
     description: 'Sends a supported viewer control command.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -40,14 +41,51 @@ describe('automation YAML schema', () => {
     ])
   })
 
+  it('accepts a retired run context key of a saved workflow without suggesting it', () => {
+    type KeySchema = { anyOf: { enum: string[]; doNotSuggest?: boolean }[] }
+    type ValueRef = { oneOf: { properties: { source: { enum: string[] }; key: KeySchema } }[] }
+    const steps = stepVariants(buildAutomationYamlSchema(commands)) as { properties: { value?: ValueRef } }[]
+    const variants = steps.find(step => step.properties.value)?.properties.value?.oneOf ?? []
+    const runContext = variants.find(variant => variant.properties.source.enum.includes('runContext'))
+    const [offered, retired] = runContext?.properties.key.anyOf ?? []
+    expect(offered.enum).toContain('targetDeviceId')
+    expect(offered.enum).not.toContain('device.packageName')
+    expect(retired).toEqual({ enum: ['device.packageName'], doNotSuggest: true })
+  })
+
   it('offers typed workflow input references on string data fields', () => {
     const schema = buildAutomationYamlSchema([
-      { ...commands[0], uses: 'assert.textExists', inputSchema: { properties: { text: { type: 'string' } } } }
+      { ...commands[0], uses: 'android.assertTextExists', inputSchema: { properties: { text: { type: 'string' } } } }
     ])
     const action = stepVariants(schema)[0] as { properties: { with: { properties: { text: { anyOf: unknown[] } } } } }
     expect(action.properties.with.properties.text.anyOf).toContainEqual(
       expect.objectContaining({ required: ['$input'] })
     )
+  })
+
+  it('declares format v3 with its machine types', () => {
+    type InputSchema = { properties: { type: unknown }; allOf: unknown[] }
+    const { properties } = buildAutomationYamlSchema(commands) as unknown as {
+      properties: {
+        apiVersion: unknown
+        kind: unknown
+        spec: { required: string[]; properties: { inputs: { maxItems: number; items: InputSchema } } }
+      }
+    }
+    expect([properties.apiVersion, properties.kind]).toEqual([
+      { enum: ['rebroid.io/automation/v3'] },
+      { enum: ['Workflow'] }
+    ])
+    const { inputs } = properties.spec.properties
+    expect(properties.spec.required).toContain('inputs')
+    expect(inputs.maxItems).toBe(33)
+    expect(inputs.items.properties.type).toEqual({
+      enum: ['text', 'secret', 'android', 'docker', 'virtual-machine']
+    })
+    expect(inputs.items.allOf).toContainEqual({
+      if: { properties: { type: { enum: ['android', 'docker', 'virtual-machine'] } } },
+      then: { properties: { required: { enum: [true] } } }
+    })
   })
 
   it('keeps command defaults on the command input schema', () => {

@@ -1,6 +1,5 @@
-import { orchestratorMigrations } from '../../database/migrations';
-import type { ExternalAttachmentReservationPort } from '../../android-apps/contracts/external-attachment-reservation.port';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
+import type { ExternalAndroidDevicesService } from '../../android-apps/external/devices/external-android-devices.service';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   AutomationRun,
@@ -16,15 +15,10 @@ import {
   AutomationRunEventsRepository,
   AutomationRunTargetConflictError,
 } from './automation-run-events.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 it('returns each owned run’s latest 80 events and newest summary of each type in sequence order', async () => {
-  const database = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const database = await openTestDatabase([AutomationRunEvent]);
   try {
     for (const [id, owner] of [
       ['run', 'owner'],
@@ -74,7 +68,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
       events,
       database,
       {} as never,
-      { readOwnedAttachmentId: async () => null },
+      androidWorkflowTargets(),
       new SerialQueue(),
     );
     const history = await repository.listConversationEvents('owner', [
@@ -106,14 +100,10 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
   }
 });
 
-const createRunPersistence = async (status = AutomationRunStatus.Running) => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+const createRunPersistence = async (
+  status: AutomationRunStatus = AutomationRunStatus.Running,
+) => {
+  const db = await openTestDatabase([AutomationRun, AutomationRunEvent]);
   const queue = new SerialQueue();
   const runs = new AutomationRunsRepository(
     db.getRepository(AutomationRun),
@@ -122,8 +112,8 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
   const attachments = {
     readOwnedAttachmentId: jest
       .fn<
-        ReturnType<ExternalAttachmentReservationPort['readOwnedAttachmentId']>,
-        Parameters<ExternalAttachmentReservationPort['readOwnedAttachmentId']>
+        ReturnType<ExternalAndroidDevicesService['readOwnedAttachmentId']>,
+        Parameters<ExternalAndroidDevicesService['readOwnedAttachmentId']>
       >()
       .mockResolvedValue(null),
   };
@@ -131,7 +121,7 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
     db.getRepository(AutomationRunEvent),
     db,
     new MetricsService(),
-    attachments,
+    androidWorkflowTargets({}, undefined, attachments),
     queue,
   );
   const run = await db.getRepository(AutomationRun).save({
@@ -181,6 +171,93 @@ it('commits exactly one event per legal transition and preserves terminal runs u
         });
       }
     }
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('gives a virtual machine one active run, also when another host has its UUID', async () => {
+  const { db, events, run } = await createRunPersistence();
+  const machine = (targetHostId: string) => ({
+    ownerUserId: run.ownerUserId,
+    automationId: run.automationId,
+    automationTriggerId: null,
+    targetKind: 'virtual-machine' as const,
+    targetHostId,
+    targetDeviceId: 'same-uuid',
+    targetProfileName: null,
+    targetProfileMode: null,
+    trigger: run.trigger,
+  });
+  try {
+    const first = await events.enqueueRun(machine('a'));
+    await expect(events.enqueueRun(machine('a'))).rejects.toBeInstanceOf(
+      AutomationRunTargetConflictError,
+    );
+    await expect(events.enqueueRun(machine('b'))).resolves.toMatchObject({
+      run: { targetHostId: 'b' },
+    });
+    // A device has no host, so its id conflicts with no machine.
+    await expect(
+      events.enqueueRun({
+        ...machine(''),
+        targetKind: undefined,
+        targetHostId: undefined,
+      }),
+    ).resolves.toMatchObject({ run: { targetDeviceId: 'same-uuid' } });
+
+    await events.transitionRun(first.run.id, {
+      status: AutomationRunStatus.Failed,
+      completedAt: new Date(),
+      error: 'Failed.',
+    });
+    await expect(events.enqueueRun(machine('a'))).resolves.toBeDefined();
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('names the kind and the host of a virtual machine in the events of its run', async () => {
+  const { db, events, run } = await createRunPersistence();
+  const queued = {
+    ownerUserId: run.ownerUserId,
+    automationId: run.automationId,
+    automationTriggerId: null,
+    targetProfileName: null,
+    targetProfileMode: null,
+    trigger: run.trigger,
+  };
+  const start = async (target: object) => {
+    const { run: created } = await events.enqueueRun({
+      ...queued,
+      targetDeviceId: 'free',
+      ...target,
+    });
+    await events.transitionRun(created.id, {
+      status: AutomationRunStatus.Running,
+      startedAt: new Date(),
+      targetProfileName: null,
+      targetProfileMode: null,
+      error: null,
+    });
+    const log = await events.listReplayPage(run.ownerUserId, created.id, 0, 10);
+    return log.map(({ type, data }) => [type, data]);
+  };
+  const machine = {
+    targetKind: 'virtual-machine',
+    targetHostId: 'a',
+    targetDeviceId: 'uuid',
+  };
+  try {
+    expect(await start(machine)).toEqual([
+      ['run.queued', expect.objectContaining(machine)],
+      ['run.started', expect.objectContaining(machine)],
+    ]);
+    // The events of a device's run stay as they were.
+    expect(await start({})).toEqual([
+      ['run.queued', { automationId: 'workflow', trigger: run.trigger }],
+      ['run.started', { automationId: 'workflow' }],
+    ]);
   } finally {
     await db.destroy();
   }
@@ -339,7 +416,7 @@ it('translates a duplicate target reservation and preserves event constraint fai
 it('rolls back admission when its prompt cannot be written and commits the initial history together', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const input = {
       automationId: run.automationId,
       automationTriggerId: null,
@@ -398,14 +475,13 @@ it('rolls back admission when its prompt cannot be written and commits the initi
 it('publishes step admission only while the owning run is active', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const event = {
       runId: run.id,
       ownerUserId: run.ownerUserId,
       type: 'step.started' as const,
     };
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const received = jest.spyOn(bus, 'publish');
     await expect(
       bus.emitWhileRunning({ ...event, ownerUserId: 'another-user' }),
     ).resolves.toBe(false);
@@ -430,9 +506,8 @@ it('publishes preparation only while the owning run remains queued', async () =>
     AutomationRunStatus.Queued,
   );
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const progress = {
       runId: run.id,
       ownerUserId: run.ownerUserId,
@@ -479,9 +554,8 @@ it('publishes workflow history after an unrelated SQLite rollback and preserves 
     const rolledBack = expect(transaction).rejects.toThrow('lifecycle failed');
     await started;
 
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const event = bus.emitWhileRunning({
       runId: run.id,
       ownerUserId: run.ownerUserId,
@@ -520,9 +594,8 @@ it('commits the start event with the runtime profile and rolls both back on fail
     AutomationRunStatus.Queued,
   );
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const startedAt = new Date();
     const start = () =>
       bus.transitionRun(run.id, {
@@ -575,15 +648,9 @@ it('commits the start event with the runtime profile and rolls both back on fail
 it('rolls back a terminal status and sequence when event insertion fails, then publishes only the committed winner', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, () => {
-      throw new Error('subscriber failed');
-    });
-    bus.subscribe(run.id, received);
-    const finish = (
-      status: AutomationRunStatus.Success | AutomationRunStatus.Canceled,
-    ) =>
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
+    const finish = (status: 'success' | 'canceled') =>
       bus.transitionRun(run.id, {
         status,
         completedAt: new Date(),
@@ -653,7 +720,7 @@ it('reads the failure code and request ID from the owner’s terminal event', as
   }
 });
 
-it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
+it('bounds a page of run history by payload bytes', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
     const append = (text: string) =>
@@ -678,7 +745,7 @@ it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
       events.listReplayPage('other-owner', run.id, 0, 3),
     ).resolves.toEqual([]);
 
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const history = (after: number) =>
       bus.listPage(run.ownerUserId, run.id, after);
     await expect(history(0)).resolves.toMatchObject({
@@ -710,12 +777,11 @@ it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
 it('projects ordered step results through the run and fences writes after cancellation', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const result = (stepId: string): AutomationStepResult => ({
       stepId,
-      uses: 'android.wait',
+      uses: 'flow.wait',
       status: 'success',
       startedAt: '2026-11-11T00:00:00.000Z',
       completedAt: '2026-11-11T00:00:01.000Z',

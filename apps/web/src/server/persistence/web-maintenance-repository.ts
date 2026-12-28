@@ -9,13 +9,27 @@ interface JobIdentity {
 export interface ViewerRevocationJob extends JobIdentity {
   kind: 'viewer-revocation'
   userIds: readonly string[]
+  /**
+   * Accounts among `userIds` that were deleted: their virtual machines and container workspaces lose their owner too, and
+   * their remote desktops are deleted.
+   */
+  deletedUserIds?: readonly string[]
 }
 
-export type ViewerRevocationKind = 'managed' | 'external'
+export type ViewerRevocationKind =
+  'managed' | 'external' | 'vm-console' | 'container-workspace' | 'remote-desktop' | 'events'
+
+/**
+ * A step of the job, each finished once: closing what the accounts have open, clearing the owners of machines, and
+ * deleting remote desktops.
+ */
+export type ViewerRevocationStep =
+  ViewerRevocationKind | 'virtual-machines' | 'container-workspaces' | 'remote-desktops'
 
 interface ViewerRevocationProgress {
   userIds: readonly string[]
-  completed: readonly ViewerRevocationKind[]
+  deletedUserIds: readonly string[]
+  completed: readonly ViewerRevocationStep[]
 }
 
 export interface AppDeletionJob extends JobIdentity {
@@ -49,9 +63,13 @@ const toJob = ({
 }: JobRow): WebMaintenanceJob => {
   const identity = { id, requestId, attempts, createdAt }
   if (kind !== 'viewer-revocation') return { ...identity, kind, applicationId: device_id! }
-  const payload = JSON.parse(user_ids_json!) as string[] | ViewerRevocationProgress
+  const payload = JSON.parse(user_ids_json!) as
+    | string[]
+    | (Omit<ViewerRevocationProgress, 'deletedUserIds'> & {
+        deletedUserIds?: readonly string[]
+      })
   const progress = Array.isArray(payload) ? { userIds: payload, completed: [] } : payload
-  return { ...identity, kind, ...progress }
+  return { ...identity, kind, ...progress, deletedUserIds: progress.deletedUserIds ?? [] }
 }
 
 export const enqueueWebMaintenance = (job: ViewerRevocationJob | AppDeletionJob, dueAt = Date.now()) =>
@@ -65,7 +83,9 @@ export const enqueueWebMaintenance = (job: ViewerRevocationJob | AppDeletionJob,
       job.id,
       job.kind,
       job.kind !== 'viewer-revocation' ? job.applicationId : null,
-      job.kind === 'viewer-revocation' ? JSON.stringify({ userIds: job.userIds, completed: [] }) : null,
+      job.kind === 'viewer-revocation'
+        ? JSON.stringify({ userIds: job.userIds, deletedUserIds: job.deletedUserIds ?? [], completed: [] })
+        : null,
       job.requestId,
       Date.now(),
       dueAt
@@ -93,7 +113,7 @@ export const retryWebMaintenance = (id: string, dueAt: number) => {
     .run(dueAt, id)
 }
 
-export const markViewerRevocationComplete = (id: string, kind: ViewerRevocationKind) => {
+export const markViewerRevocationComplete = (id: string, kind: ViewerRevocationStep) => {
   getDatabase()
     .prepare(
       `UPDATE web_maintenance_jobs

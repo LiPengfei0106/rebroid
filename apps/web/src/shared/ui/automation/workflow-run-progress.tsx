@@ -7,12 +7,20 @@ import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts
 
 const preparationPhases = {
   'checking-target': 'checkingTarget',
+  'checking-virtual-machine': 'checkingVirtualMachine',
+  'checking-container': 'checkingContainer',
   'starting-app': 'startingApp',
   'waiting-for-android': 'waitingForAndroid',
   'connecting-device': 'connectingDevice'
 } as const
 
 type ProgressTranslator = ReturnType<typeof useTranslations<'sharedUi.runProgress'>>
+
+/** The message for what a `run.preparing` event says is happening, when it is known. */
+export const preparationMessage = ({ data: { phase } }: Pick<AutomationRunEvent, 'data'>) =>
+  typeof phase === 'string' && Object.hasOwn(preparationPhases, phase)
+    ? preparationPhases[phase as keyof typeof preparationPhases]
+    : undefined
 
 const progressLabel = (
   t: ProgressTranslator,
@@ -21,11 +29,8 @@ const progressLabel = (
   events: AutomationRunEvent[]
 ) => {
   if (status === 'queued') {
-    const phase = events.findLast(event => event.type === 'run.preparing')?.data.phase
-    if (typeof phase === 'string' && Object.hasOwn(preparationPhases, phase)) {
-      return t(preparationPhases[phase as keyof typeof preparationPhases])
-    }
-    return t('queued')
+    const preparing = events.findLast(event => event.type === 'run.preparing')
+    return t((preparing && preparationMessage(preparing)) ?? 'queued')
   }
 
   const step = events.findLast(

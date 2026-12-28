@@ -14,7 +14,8 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Readable } from 'node:stream';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
-import { RestoreCoordinator, type RestoreLayout } from './restore-coordinator';
+import { RestoreCoordinator } from './restore-coordinator';
+import type { RestoreLayout } from './restore-layout';
 import {
   preflightStagingDir,
   readRestoreMarker,
@@ -280,6 +281,7 @@ describe('RestoreCoordinator', () => {
         runtimeSnapshotsDir: join(root, 'data/runtime-snapshots'),
       },
       workflowKeyringPath: join(root, 'workflow-secrets/input-keys'),
+      operatorKeyringPath: null,
       externalAdbKeysDir: null,
     };
     for (const dir of [
@@ -330,12 +332,10 @@ describe('RestoreCoordinator', () => {
     });
     volumes.add(SIGNAL_DEFAULT, 'current signal data', FIXTURE_DEVICES.signal);
     volumes.add(UNTRACKED, 'untracked data', UNTRACKED_APP);
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     delete process.env.MFA_ENCRYPTION_KEY;
   });
 
   afterEach(async () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     delete process.env.MFA_ENCRYPTION_KEY;
     await rm(root, { recursive: true, force: true });
   });
@@ -371,6 +371,7 @@ describe('RestoreCoordinator', () => {
             expect.objectContaining({ deviceId: expect.any(String) }),
           ],
           egressRoutes: [],
+          agentHosts: [],
           untrackedVolumes: [UNTRACKED],
         },
       }),
@@ -654,6 +655,45 @@ describe('RestoreCoordinator', () => {
       }),
     );
     expect(await readRestoreMarker(layout.backupsDir)).toBeNull();
+    await expectCurrentStateUntouched();
+  });
+
+  it("leaves an operator's keyring file in place when it holds the backup's keys", async () => {
+    const operatorFile = join(root, 'operator-keyring');
+    const content = `${'cd'.repeat(32)},${TEST_WORKFLOW_KEYRING.toUpperCase()}\n`;
+    await writeFile(operatorFile, content);
+    layout = {
+      ...layout,
+      workflowKeyringPath: null,
+      operatorKeyringPath: operatorFile,
+    };
+    await schedule();
+
+    const result = await coordinator().applyPending(signal());
+
+    expect(result?.status).toBe('succeeded');
+    expect(await read(operatorFile)).toBe(content);
+    expect(await read(join(root, 'workflow-secrets/input-keys'))).toBe(
+      'current keyring',
+    );
+  });
+
+  it("changes nothing when an operator's keyring file changed after the preflight", async () => {
+    const operatorFile = join(root, 'operator-keyring');
+    await writeFile(operatorFile, 'cd'.repeat(32));
+    layout = {
+      ...layout,
+      workflowKeyringPath: null,
+      operatorKeyringPath: operatorFile,
+    };
+    await schedule();
+
+    const result = await coordinator().applyPending(signal());
+
+    expect(result).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining(operatorFile),
+    });
     await expectCurrentStateUntouched();
   });
 

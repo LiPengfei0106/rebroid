@@ -13,11 +13,14 @@ import { fitMiniPlayer, miniPlayerToolbarSpace, miniPlayerToolbarWidth } from '.
 import { useMiniPlayerPosition } from './use-mini-player-position'
 import { useMiniPlayerResize } from './use-mini-player-resize'
 import { useMiniPlayerViewport } from './use-mini-player-viewport'
+import type { Route } from 'next'
 
 const headerButtonClassName = 'size-6 [&_svg]:size-3.5'
 
 type DesktopMiniPlayerProps = {
   name: string
+  /** Why the player shows nothing, such as a console that closed. It sits beside the name. */
+  status?: string
   expanded: boolean
   canExpand: boolean
   aspectRatio?: number
@@ -27,7 +30,7 @@ type DesktopMiniPlayerProps = {
   onElement?: (element: HTMLDivElement | null) => void
   restoreLabel?: string
   onRestoreInline?: () => void
-  viewerHref: string
+  viewerHref: Route
   onExpandedChange: (expanded: boolean) => void
   onOpenViewer?: () => void
   onClose: () => void
@@ -36,6 +39,7 @@ type DesktopMiniPlayerProps = {
 
 export const DesktopMiniPlayer = ({
   name,
+  status,
   expanded,
   canExpand,
   aspectRatio = 9 / 16,
@@ -186,6 +190,14 @@ export const DesktopMiniPlayer = ({
           >
             {name}
           </span>
+          {status ? (
+            <span
+              className='truncate text-xs text-foreground-muted'
+              title={status}
+            >
+              {status}
+            </span>
+          ) : null}
         </div>
         {!inlineStyle && expanded && expandedActions}
         {!inlineStyle && expanded && (

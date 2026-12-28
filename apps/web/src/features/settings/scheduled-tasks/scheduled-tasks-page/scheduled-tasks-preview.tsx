@@ -5,11 +5,27 @@ export const schedulerPreviewActions: ScheduledTaskAction[] = [
   {
     type: 'clean_orphaned_apk_files',
     label: 'Clean orphaned APK files',
-    description: 'Remove incomplete transfers and APK files without upload records.'
+    description: 'Remove incomplete transfers and APK files without upload records.',
+    capability: 'feature.android'
   },
-  { type: 'clean_runtime_logs', label: 'Clean runtime logs', description: 'Remove expired runtime log files.' },
-  { type: 'prune_images', label: 'Prune images', description: 'Remove unused Docker images.' },
-  { type: 'prune_all', label: 'Full cleanup', description: 'Remove unused Docker resources.' }
+  {
+    type: 'clean_runtime_logs',
+    label: 'Clean runtime logs',
+    description: 'Remove expired runtime log files.',
+    capability: 'feature.android'
+  },
+  {
+    type: 'prune_images',
+    label: 'Prune images',
+    description: 'Remove unused Docker images.',
+    capability: 'feature.docker'
+  },
+  {
+    type: 'prune_all',
+    label: 'Full cleanup',
+    description: 'Remove unused Docker resources.',
+    capability: 'feature.docker'
+  }
 ]
 
 const previewNames = new Map([
@@ -57,5 +73,41 @@ export const ScheduledTasksPreview = () => (
   <ScheduledTasksPage
     initialActions={schedulerPreviewActions}
     initialTasks={schedulerPreviewTasks}
+  />
+)
+
+const previewMachineUuids = ['a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000ff']
+
+/** Power tasks for a listed machine and one the host no longer lists. */
+export const ScheduledTasksMachinesPreview = () => (
+  <ScheduledTasksPage
+    initialActions={[
+      ...schedulerPreviewActions,
+      {
+        type: 'start_virtual_machine',
+        label: 'Start virtual machine',
+        description: 'Start a chosen virtual machine.',
+        capability: 'feature.virtual-machines'
+      },
+      {
+        type: 'shut_down_virtual_machine',
+        label: 'Shut down virtual machine',
+        description: 'Ask a chosen virtual machine to shut down.',
+        capability: 'feature.virtual-machines'
+      }
+    ]}
+    initialTasks={[
+      ...schedulerPreviewTasks.slice(0, 2),
+      ...(['start_virtual_machine', 'shut_down_virtual_machine'] as const).map((actionType, index): ScheduledTask => ({
+        ...schedulerPreviewTasks[0],
+        id: `machine-${index}`,
+        name: index === 0 ? 'Start the build machine' : 'Shut down the old machine',
+        actionType,
+        kind: 'custom',
+        predefinedKey: null,
+        cronExpression: index === 0 ? '0 7 * * 1-5' : '0 20 * * 1-5',
+        payload: { hostId: 'local', uuid: previewMachineUuids[index] }
+      }))
+    ]}
   />
 )

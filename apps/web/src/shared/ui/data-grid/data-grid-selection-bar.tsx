@@ -22,24 +22,22 @@ export function DataGridSelectionBar({
   idle,
   sticky = false,
   floating = false,
-  toggle,
-  heading,
   onClear,
   children
 }: {
   active: boolean
   count: number
+  /** Shown while nothing is selected. Defaults to a hint about selecting rows. */
   idle?: ReactNode
   sticky?: boolean
   /** Grids: no idle hint; while rows are selected the bar floats at the bottom of the screen. */
   floating?: boolean
-  toggle?: ReactNode
-  heading?: ReactNode
   /** Floating bars: clears the selection, which also gives the mobile navigation back. */
   onClear?: () => void
   children: ReactNode
 }) {
   const t = useTranslations('sharedUi.dataGrid')
+  const idleText = idle === undefined ? t('selectIdle') : idle
   const mobileTakeover = useMobileChromeTakeover()
   if (floating) {
     const bar = (
@@ -102,28 +100,23 @@ export function DataGridSelectionBar({
       data-active={active || undefined}
       className={cn(
         styles.selectionBar,
-        toggle && styles.compactSelectionBar,
         // Hick's law: on phones the idle hint is one more thing to read beside the row checkboxes, so it waits for a selection.
-        !active && !toggle && !heading && 'max-sm:hidden',
+        !active && 'max-sm:hidden',
         active && sticky && 'max-sm:sticky max-sm:top-0 max-sm:z-10'
       )}
     >
-      {heading}
-      {!heading && !toggle && (
-        <IconCheckbox
-          aria-hidden
-          className='size-4 shrink-0'
-        />
-      )}
+      <IconCheckbox
+        aria-hidden
+        className='size-4 shrink-0'
+      />
       <span
         aria-live='polite'
         aria-atomic='true'
         className='shrink-0 text-sm tabular-nums empty:sr-only'
       >
-        {active ? t('selected', { count }) : (idle ?? t('selectIdle'))}
+        {active ? t('selected', { count }) : idleText}
       </span>
       {active && <div className={styles.selectionActions}>{children}</div>}
-      {toggle}
     </div>
   )
 }

@@ -1,17 +1,24 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
+import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import {
+  ANDROID_FEATURE,
+  DOCKER_FEATURE,
+} from '../../../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
-import type { OperationDeadline } from '../../../common/operation-deadline';
+import { OperationDeadline } from '../../../common/operation-deadline';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
-import { DockerOperationQueue } from '../../engine/utils/docker-operation-queue';
+import { DockerOperationQueue } from '@rebroid/engine-adapter';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ServiceHealth } from '../../docker.types';
-import {
-  displaySidecarLogLimits,
-  displaySidecarLogTail,
-} from '../utils/display-sidecar-log-tail';
 import { DockerSidecarApiService } from './docker-sidecar-api.service';
 import { DockerSidecarImageService } from './docker-sidecar-image.service';
 import { DockerSidecarNetworkService } from './docker-sidecar-network.service';
@@ -27,7 +34,11 @@ import {
   type DockerSidecarShell,
   type DockerSidecarShellPort,
 } from '../../contracts/docker-sidecar-shell.port';
+import { platformKind } from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+
+/** How long a silent engine may hold a question about the sidecar's container. */
+const CONTAINER_LOOKUP_DEADLINE_MS = 5_000;
 
 const throwIfStopped = (options?: DockerOperationOptions) => {
   options?.signal?.throwIfAborted();
@@ -41,7 +52,11 @@ interface DiscoveredSidecar {
 
 @Injectable()
 export class DockerSidecarService
-  implements OnModuleInit, DockerSidecarNetworkPort, DockerSidecarShellPort
+  implements
+    OnApplicationBootstrap,
+    OnModuleDestroy,
+    DockerSidecarNetworkPort,
+    DockerSidecarShellPort
 {
   private readonly logger = new Logger(DockerSidecarService.name);
   private readonly displaySidecarContainerId?: string;
@@ -58,6 +73,8 @@ export class DockerSidecarService
   private readonly sidecarMutation = new DockerOperationQueue();
   private discoveredSidecarId?: string;
   private observedAdbTargetGeneration = 0;
+  private androidOn = false;
+  private unsubscribeFeatures?: () => void;
   private observedSidecar?: { id: string; startedAt?: string };
 
   constructor(
@@ -68,6 +85,7 @@ export class DockerSidecarService
     private readonly sidecarApi: DockerSidecarApiService,
     private readonly sidecarNetwork: DockerSidecarNetworkService,
     private readonly sidecarImages: DockerSidecarImageService,
+    private readonly features: FeatureFlagsService,
   ) {
     this.displaySidecarContainerId = this.config.get<string>(
       'app.displaySidecar.containerId',
@@ -129,12 +147,25 @@ export class DockerSidecarService
     };
   }
 
-  onModuleInit() {
-    if (!this.displaySidecarAutoStart) {
-      return;
-    }
+  onApplicationBootstrap() {
+    if (!this.displaySidecarAutoStart) return;
+    this.unsubscribeFeatures = this.features.subscribe(() =>
+      this.startWithAndroid(),
+    );
+    this.startWithAndroid();
+  }
 
-    void this.initializeSidecarOnStartup().catch((error) => {
+  onModuleDestroy() {
+    this.unsubscribeFeatures?.();
+  }
+
+  /** Starts the sidecar each time Android becomes available. Turning Android off leaves it running. */
+  private startWithAndroid() {
+    const wasOn = this.androidOn;
+    this.androidOn = this.features.isEnabled('feature.android');
+    if (wasOn || !this.androidOn) return;
+
+    void this.initializeSidecar().catch((error) => {
       this.displaySidecarLastError = this.engine.errorMessage(error);
       this.logger.warn(
         `Display sidecar was not started automatically: ${this.displaySidecarLastError}`,
@@ -207,11 +238,7 @@ export class DockerSidecarService
     const containerId = sidecar.container.id;
     return {
       runWithOutput: (command, commandOptions) =>
-        this.exec.execInContainerWithOutput(
-          containerId,
-          command,
-          commandOptions,
-        ),
+        this.exec.runWithOutput(containerId, command, commandOptions),
     };
   }
 
@@ -245,8 +272,11 @@ export class DockerSidecarService
       };
     }
 
+    const options = {
+      deadline: new OperationDeadline(CONTAINER_LOOKUP_DEADLINE_MS),
+    };
     try {
-      const sidecar = await this.findSidecar();
+      const sidecar = await this.findSidecar(options);
       if (!sidecar) {
         return {
           ok: false,
@@ -266,7 +296,7 @@ export class DockerSidecarService
 
       const inspect =
         sidecar.inspect ??
-        (await this.lifecycle.inspectContainer(sidecar.container.id));
+        (await this.lifecycle.inspectContainer(sidecar.container.id, options));
       const state = inspect.State;
 
       return {
@@ -324,32 +354,46 @@ export class DockerSidecarService
     };
   }
 
-  async getLogs(expanded: boolean) {
-    const sidecar = await this.findSidecar();
-    if (!sidecar) {
-      throw new RequestRejectedError(
-        'not_found',
-        'Display sidecar container is not available.',
-      );
-    }
-
-    const limits = expanded
-      ? displaySidecarLogLimits.expanded
-      : displaySidecarLogLimits.preview;
-    const output = await this.lifecycle.getBoundedContainerLogs(
-      sidecar.container.id,
-      limits.lines + 1,
-      limits.readBytes,
-    );
-    return displaySidecarLogTail(output, limits);
-  }
-
   async listDisplaySessions() {
     return this.sidecarApi.listDisplaySessions();
   }
 
-  revokeDisplaySessions(ownerUserIds: readonly string[]) {
-    return this.sidecarApi.revokeDisplaySessions(ownerUserIds);
+  /** Fails unless every session is known to be gone, so the caller tries again. */
+  async revokeDisplaySessions(ownerUserIds: readonly string[]) {
+    try {
+      return await this.sidecarApi.revokeDisplaySessions(ownerUserIds);
+    } catch (error) {
+      if (connectionNeverMade(error) && (await this.hasNoSessions()))
+        return { released: 0 };
+      throw error;
+    }
+  }
+
+  /**
+   * Sessions live in the sidecar's memory, so one that does not run has none. This asks for the stored flag: Android
+   * also stops being effective when the engine's socket goes missing, and the sidecar keeps running then.
+   */
+  private async hasNoSessions() {
+    const android = this.features
+      .getManifest()
+      .features.find(({ key }) => key === ANDROID_FEATURE);
+    if (android?.enabled !== false) return false;
+    // Without an engine nobody can look, but turning Android off ended every session once it finished.
+    if (!this.features.isInstalled(DOCKER_FEATURE))
+      return android.syncStatus === 'applied';
+    const options = {
+      deadline: new OperationDeadline(CONTAINER_LOOKUP_DEADLINE_MS),
+    };
+    try {
+      const sidecar = await this.findSidecar(options);
+      if (!sidecar) return true;
+      const inspect =
+        sidecar.inspect ??
+        (await this.lifecycle.inspectContainer(sidecar.container.id, options));
+      return inspect.State?.Running === false;
+    } catch {
+      return false;
+    }
   }
 
   async releaseDisplaySession(id: string) {
@@ -473,7 +517,10 @@ export class DockerSidecarService
         [`${this.displaySidecarPort}/tcp`]: {},
         [this.sidecarMediaPort()]: {},
       },
-      Labels: this.engine.labels('platform', 'display-sidecar'),
+      Labels: this.engine.labels(
+        { kind: platformKind, id: 'platform' },
+        'display-sidecar',
+      ),
       HostConfig: this.sidecarHostConfig(),
       NetworkingConfig: platformNetwork
         ? { EndpointsConfig: { [platformNetwork]: {} } }
@@ -518,13 +565,15 @@ export class DockerSidecarService
       PublishAllPorts: false,
       RestartPolicy: { Name: 'unless-stopped' },
       PortBindings: portBindings,
+      // It joins every device network and must not route between them.
+      Sysctls: { 'net.ipv4.ip_forward': '0' },
       ...(this.displaySidecarPlatformNetwork
         ? { NetworkMode: this.displaySidecarPlatformNetwork }
         : {}),
     };
   }
 
-  private async initializeSidecarOnStartup() {
+  private async initializeSidecar() {
     return this.queueSidecarMutation(async () => {
       const sidecar = await this.ensureSidecarUnlocked();
       if (!sidecar) {

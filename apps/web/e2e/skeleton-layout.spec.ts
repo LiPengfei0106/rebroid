@@ -11,10 +11,7 @@ const boxes = async (page: Page) => {
     '[data-testid="contract-grid"] thead',
     '[data-testid="contract-grid"] tbody tr:first-child',
     '[data-testid="contract-pagination"]',
-    '[data-testid="contract-family-detail"]',
-    '[data-testid="contract-family-form"]',
-    '[data-testid="contract-family-split"]',
-    '[data-testid="contract-family-immersive"]'
+    '[data-testid="contract-family-detail"]'
   ]
   const result: Box[] = []
   for (const selector of selectors) {
@@ -110,12 +107,6 @@ test('flat grids stay readable across themes and viewport sizes', async ({ page 
       })
       expect(surfaces[0]).toBe(surfaces[1])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
-      await grid.screenshot({ path: `/tmp/rebroid-flat-grid-${width}-${theme}.png` })
-      if (width === 1440) {
-        await page
-          .getByTestId('contract-family-detail')
-          .screenshot({ path: `/tmp/rebroid-unified-panels-${theme}.png` })
-      }
     }
   }
 })
@@ -145,9 +136,6 @@ test('row selection floats its actions at the bottom without moving the grid', a
     expect(await table.boundingBox()).toEqual(before)
     await stopSelecting(page, grid)
   }
-  await startSelecting(page, grid)
-  await grid.locator('tbody').getByRole('checkbox').first().click()
-  await page.screenshot({ path: `/tmp/rebroid-refined-selection-${test.info().project.name}.png` })
 })
 
 test('filter backdrop fades out without flashing and restores focus', async ({ page }) => {
@@ -206,9 +194,13 @@ test('system vitals stay contained and readable at every width', async ({ page }
     await expect(cards[1]).toContainText('96%')
     await expect(cards[1]).toContainText('High')
     await expect(cards[0].getByRole('img', { name: /^CPU over the last 50 seconds/ })).toBeVisible()
-    const cardBoxes = await Promise.all(cards.map(card => card.boundingBox()))
-    const rows = new Set(cardBoxes.map(box => Math.round(box!.y)))
-    expect(rows.size).toBe(width >= 1024 ? 1 : 2)
+    // Read in one frame: content above the cards can still settle after the resize and move all of them.
+    const [cpu, memory, storage] = await Promise.all(cards.map(card => card.elementHandle()))
+    const tops = await page.evaluate(
+      elements => elements.map(element => Math.round(element!.getBoundingClientRect().y)),
+      [cpu, memory, storage]
+    )
+    expect(new Set(tops).size).toBe(width >= 1024 ? 1 : 2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
   }
 })

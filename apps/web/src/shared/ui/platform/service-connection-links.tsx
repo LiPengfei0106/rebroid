@@ -1,34 +1,34 @@
 import { Fragment } from 'react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import type { Route } from 'next'
 
-type ConnectionLink = { href: string; label: string; ariaLabel?: string; prefetch?: false }
+type ConnectionLink = { href: Route; label: string; ariaLabel?: string; prefetch?: false }
 
 export const ServiceConnectionLinks = ({
   containerId,
   showContainerLink = true,
-  serviceName,
-  relatedLinks = []
+  serviceName
 }: {
   containerId?: string
   showContainerLink?: boolean
   serviceName?: string
-  relatedLinks?: ConnectionLink[]
 }) => {
   const t = useTranslations('sharedUi.serviceLinks')
-  const links = [...relatedLinks]
+  const links: ConnectionLink[] = []
   if (containerId) {
     if (showContainerLink) {
       links.push({
-        href: containerResourceHref(containerId),
+        href: containerResourceHref({ hostId: localDockerHostId, id: containerId }),
         label: t('container'),
         ariaLabel: serviceName ? t('containerFor', { service: serviceName }) : undefined,
         prefetch: false
       })
     }
     links.push({
-      href: containerResourceHref(containerId, 'logs'),
+      href: containerResourceHref({ hostId: localDockerHostId, id: containerId }, 'logs'),
       label: t('logs'),
       ariaLabel: serviceName ? t('logsFor', { service: serviceName }) : undefined,
       prefetch: false

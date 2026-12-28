@@ -87,13 +87,34 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
     await expect.poll(async () => (await inventory.boundingBox())!.width).toBeGreaterThan(before.width)
     await page.goto('/skeleton-contract-test?editor=apps-shortcuts-empty')
     await panel.getByRole('button', { name: 'Show shortcuts' }).click()
-    await expect(panel.getByText('Pin an app or device for quick access.')).toBeVisible()
+    await expect(panel.getByText('Pin a machine for quick access.')).toBeVisible()
     await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
     await expect(run).toBeVisible()
     await page.reload()
     await expect(run).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   }
+})
+
+test('a floating save bar with a long note stays beside the shortcuts sidebar', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=vm-inventory-network-configuration')
+  await page.getByLabel('MTU', { exact: true }).fill('1400')
+  const bar = page.getByRole('region', { name: 'Unsaved changes' })
+  const panel = page.getByRole('complementary', { name: 'My shortcuts' })
+  const barEnd = async () => {
+    const box = (await bar.boundingBox())!
+    return box.x + box.width
+  }
+  for (const width of [1024, 1280, 1440, 2294]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(panel).toBeVisible()
+    // The bar may touch the panel; a pixel is left for rounding.
+    await expect.poll(async () => (await panel.boundingBox())!.x - (await barEnd())).toBeGreaterThan(-1)
+    await expect(bar.getByRole('button', { name: 'Save changes' })).toBeInViewport({ ratio: 1 })
+  }
+  const besidePanel = await barEnd()
+  await panel.getByRole('button', { name: 'Hide shortcuts' }).click()
+  await expect.poll(barEnd).toBeGreaterThan(besidePanel)
 })
 
 test('the workflow editor keeps the shortcuts sidebar out of its full-screen canvas', async ({ page }) => {
@@ -118,7 +139,7 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   await trigger.click()
   const drawer = page.getByRole('dialog', { name: 'My shortcuts' })
   await page.route('**/api/bff/shortcuts/options?scope=all', route =>
-    route.fulfill({ json: actionOk({ workflows: [], targets: [] }) })
+    route.fulfill({ json: actionOk({ workflows: [], targets: [], missing: {} }) })
   )
   const add = drawer.getByRole('button', { name: 'New shortcut' })
   await add.click()
@@ -128,15 +149,27 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   await page.keyboard.press('Escape')
   await expect(editor).toBeHidden()
   await expect(add).toBeFocused()
-  await expect(drawer.getByText('Pin an app or device for quick access.')).toBeVisible()
-  await page.route('**/api/bff/shortcuts/options?kind=device&scope=all', route =>
-    route.fulfill({ json: actionOk([{ kind: 'external', id: 'lab', name: 'Lab phone' }]) })
+  await expect(drawer.getByText('Pin a machine for quick access.')).toBeVisible()
+  await page.route('**/api/bff/shortcuts/options?kind=machine&scope=all', route =>
+    route.fulfill({
+      json: actionOk({
+        machines: [
+          { target: { kind: 'external', targetDeviceId: 'lab' }, name: 'Lab phone', description: 'TCP' },
+          {
+            target: { kind: 'remote-desktop', id: 'a0000000-0000-4000-8000-000000000001' },
+            name: 'Office',
+            description: 'RDP · office.test:3389'
+          }
+        ],
+        unread: []
+      })
+    })
   )
   await add.click()
-  await page.getByRole('menuitem', { name: 'Open an app or device' }).click()
-  const bookmark = page.getByRole('dialog', { name: 'New device shortcut' })
+  await page.getByRole('menuitem', { name: 'Open a machine' }).click()
+  const bookmark = page.getByRole('dialog', { name: 'New machine shortcut' })
   await bookmark.getByRole('combobox').click()
-  await page.getByRole('option', { name: 'Lab phone' }).click()
+  await page.getByRole('option', { name: /^Office/ }).click()
   await expect(bookmark.getByRole('button', { name: 'Save shortcut' })).toBeEnabled()
   await bookmark.getByRole('button', { name: 'Cancel' }).click()
   await expect(add).toBeFocused()
@@ -272,7 +305,7 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await touch('touchEnd', [])
   await expect(menu).toBeVisible()
   await expect(page).toHaveURL(/editor=device-inventory$/)
-  await menu.getByRole('menuitem', { name: 'Select device', exact: true }).tap()
+  await menu.getByRole('menuitem', { name: 'Select', exact: true }).tap()
 
   await expect(page.getByRole('button', { name: /^Select Checkout terminal/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
@@ -282,18 +315,20 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await expect(tile).toBeVisible()
 })
 
-test('overview keeps refresh in the title row on narrow screens, with Add device only among recent devices', async ({
+test('overview keeps refresh in the title row on narrow screens, with New machine only among recent devices', async ({
   page
 }) => {
-  const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
+  const overview = page
+    .locator('header')
+    .filter({ has: page.getByRole('heading', { name: 'Administration', exact: true }) })
   const refresh = overview.getByRole('button', { name: 'Refresh' })
   for (const width of [320, 390, 440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=overview')
     await expect(refresh).toBeVisible()
-    await expect(overview.getByRole('link', { name: 'Add device' })).toHaveCount(0)
+    await expect(overview.getByRole('link', { name: 'New machine' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
-    const heading = overview.getByRole('heading', { name: 'Overview', exact: true })
+    const heading = overview.getByRole('heading', { name: 'Administration', exact: true })
     const center = async (locator: typeof refresh) => {
       const box = (await locator.boundingBox())!
       return box.y + box.height / 2
@@ -346,29 +381,24 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await page.setViewportSize({ width: 2048, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=overview')
   await expect(page.getByRole('heading', { name: 'Apps and devices' })).toHaveCount(0)
-  const recent = page.getByRole('region', { name: 'Recent devices', exact: true })
-  const shortcuts = recent.locator('[data-app-tile] a[href^="/devices/"]')
+  const recent = page.getByRole('region', { name: 'Recent machines', exact: true })
+  const shortcuts = recent.locator('[data-app-tile] a[href^="/machines/android/"]')
   await expect(shortcuts).toHaveCount(2)
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
-  await expect(shortcuts.first()).toHaveAttribute('href', '/devices/recent-2')
+  await expect(shortcuts.first()).toHaveAttribute('href', '/machines/android/recent-2')
   await expect(shortcuts.nth(1)).toContainText('Inventory worker')
-  // Recent devices stand as phone frames, the same tiles as the Devices page, with Add device last.
-  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
+  // Recent machines stand as phone frames, the same tiles as the Devices page, with New machine last.
+  await expect(recent.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new')
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-overview-recent-${width}-${test.info().project.name}.png`,
-      fullPage: true,
-      animations: 'disabled'
-    })
   }
   apps = []
   await page.reload()
   await expect(recent.locator('[data-app-tile]')).toHaveCount(0)
-  await expect(recent.getByRole('link', { name: 'Add device' })).toBeVisible()
+  await expect(recent.getByRole('link', { name: 'New machine' })).toBeVisible()
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })
-  await expect(recent.getByRole('link', { name: 'All devices' })).toHaveAttribute('href', '/devices')
+  await expect(recent.getByRole('link', { name: 'All machines' })).toHaveAttribute('href', '/machines')
 })

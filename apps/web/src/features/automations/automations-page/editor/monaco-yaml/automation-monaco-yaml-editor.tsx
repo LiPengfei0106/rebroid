@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { useCatalogLabel } from '@/i18n/catalog'
-import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
+import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -12,6 +11,8 @@ import {
   type CodeEditorMetrics,
   type CodeEditorStatus
 } from '@/shared/ui/code-editor-surface'
+import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
+import { createEditorTextSync } from './editor-text-sync'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
@@ -40,7 +41,8 @@ export function AutomationMonacoYamlEditor({
   onValidationChange?: (valid: boolean, messages: string[]) => void
 }) {
   const t = useTranslations('automationEditor.yaml')
-  const catalogLabel = useCatalogLabel()
+  const typeName = useTranslations('sharedUi.machineType')
+  const catalogLabel = useStepCatalogLabel()
   const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -48,6 +50,7 @@ export function AutomationMonacoYamlEditor({
   const modelRef = useRef<Monaco.editor.ITextModel | null>(null)
   const monacoRef = useRef<typeof Monaco | null>(null)
   const valueRef = useRef(value)
+  const syncRef = useRef<ReturnType<typeof createEditorTextSync> | null>(null)
   const onChangeRef = useRef(onChange)
   const onValidationChangeRef = useRef(onValidationChange)
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
@@ -90,10 +93,9 @@ export function AutomationMonacoYamlEditor({
 
     const initialize = async () => {
       try {
-        registerMonacoWorkers()
         const [monaco, { createAutomationYamlCompletionProvider }, { validateAutomationYamlModel }] = await Promise.all(
           [
-            import('monaco-editor'),
+            loadMonaco(),
             import('./language/automation-yaml-completions'),
             import('./language/automation-yaml-validation')
           ]
@@ -135,6 +137,8 @@ export function AutomationMonacoYamlEditor({
         const model = existingModel ?? monaco.editor.createModel(currentValue, 'yaml', uri)
         if (existingModel && existingModel.getValue() !== currentValue) existingModel.setValue(currentValue)
         modelRef.current = model
+        const sync = createEditorTextSync(model.getValue())
+        syncRef.current = sync
         const validateModel = () => {
           monaco.editor.setModelMarkers(
             model,
@@ -144,7 +148,8 @@ export function AutomationMonacoYamlEditor({
               model,
               commands: resolvedCommands,
               schema: resolvedSchema,
-              t
+              t,
+              typeName: type => typeName('name', { type })
             })
           )
         }
@@ -174,7 +179,7 @@ export function AutomationMonacoYamlEditor({
         )
         contentDisposable = model.onDidChangeContent(() => {
           const nextValue = model.getValue()
-          if (nextValue !== valueRef.current) onChangeRef.current(nextValue)
+          if (sync.edited(nextValue)) onChangeRef.current(nextValue)
           validateModel()
         })
         markersDisposable = monaco.editor.onDidChangeMarkers(uris => {
@@ -217,13 +222,13 @@ export function AutomationMonacoYamlEditor({
       }
       editorRef.current = null
       modelRef.current = null
+      syncRef.current = null
       monacoRef.current = null
     }
-  }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, unavailable])
+  }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, typeName, unavailable])
 
   useEffect(() => {
-    const model = modelRef.current
-    if (model && model.getValue() !== value) model.setValue(value)
+    if (syncRef.current?.received(value)) modelRef.current?.setValue(value)
   }, [value])
 
   return (

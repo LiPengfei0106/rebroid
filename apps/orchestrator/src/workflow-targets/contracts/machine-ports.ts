@@ -1,0 +1,90 @@
+import {
+  isAwaitedState,
+  type AwaitedMachineState,
+  type awaitedStates,
+} from '@rebroid/core/automation/target-capabilities';
+
+/** How work on a target ended when it did not succeed. */
+export type TargetFailureOutcome =
+  'not_found' | 'unsupported' | 'failed' | 'uncertain';
+
+/**
+ * Work on a target that failed. The message is safe to show. `uncertain` means
+ * that the work was sent and may have been done: nobody repeats it. `data` is
+ * what the step still found out, and is kept in its result.
+ */
+export class TargetOperationError extends Error {
+  readonly data?: Record<string, unknown>;
+
+  constructor(
+    message: string,
+    readonly outcome: TargetFailureOutcome,
+    {
+      data,
+      ...options
+    }: ErrorOptions & { data?: Record<string, unknown> } = {},
+  ) {
+    super(message, options);
+    this.data = data;
+  }
+}
+
+/** Why the signal of a step aborts when the time limit of the step passes. */
+export class StepTimeLimitError extends TargetOperationError {
+  override readonly name = 'TimeoutError';
+  constructor(readonly timeoutMs: number) {
+    super(`Step timed out after ${timeoutMs}ms.`, 'uncertain');
+  }
+}
+
+/**
+ * The time limit of a step passed while its work was under way. A port that
+ * knows what this left behind rejects with it as soon as the signal aborts, and
+ * the step then says that instead of the general text.
+ */
+export class StepExpiredError extends TargetOperationError {}
+
+/**
+ * Switches a machine. The signal keeps an operation from being sent; one that
+ * was sent is waited for, because nobody could tell otherwise what it did.
+ */
+export interface MachinePowerPort {
+  /** Does nothing on a machine that runs. */
+  start(signal?: AbortSignal): Promise<{ alreadyRunning: boolean }>;
+  /** Asks the guest to shut down. Returns when the request was accepted, before a virtual machine is off. */
+  shutdown(signal?: AbortSignal): Promise<void>;
+  forceOff(signal?: AbortSignal): Promise<void>;
+  /** Asks the guest to restart. Returns when the request was accepted. */
+  restart(signal?: AbortSignal): Promise<void>;
+}
+
+export interface MachineStatePort {
+  /** Returns once the machine was seen in the state. Fails when `timeoutMs` passes first. */
+  waitFor(
+    state: AwaitedMachineState,
+    options: { timeoutMs: number; signal?: AbortSignal },
+  ): Promise<void>;
+}
+
+/** The recovery points of a machine. The signal works as it does for the power of a machine. */
+export interface MachineSnapshotPort {
+  /** Fails when the machine has a snapshot of that name. */
+  create(
+    snapshot: { name: string; description?: string },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Returns the machine to a snapshot. Its current state is lost. */
+  revert(name: string, signal?: AbortSignal): Promise<void>;
+}
+
+/** A state from another step's result is only known here. Returns it when machines of the kind can have it. */
+export const requireAwaitedState = <Kind extends keyof typeof awaitedStates>(
+  kind: Kind,
+  state: AwaitedMachineState,
+): (typeof awaitedStates)[Kind][number] => {
+  if (isAwaitedState(kind, state)) return state;
+  throw new TargetOperationError(
+    `This machine cannot be waited for with the state "${state}".`,
+    'unsupported',
+  );
+};

@@ -14,6 +14,7 @@ import { useApplicationFailureText } from '@/features/applications/model/applica
 import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
 import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'
@@ -43,7 +44,11 @@ const StartAppButton = ({
   const start = () =>
     runAction(async () => {
       const command = unwrapActionResult(await requestApplicationStartAction(app.id))
-      setApp(current => (current?.id === app.id ? applyApplicationPowerAcknowledgement(current, command) : current))
+      setApp(current => {
+        // A start that already moved on, or failed, says more than its acceptance.
+        if (current?.id !== app.id || current.updatedAt > app.updatedAt) return current
+        return applyApplicationPowerAcknowledgement(current, command)
+      })
     }, t('startError'))
 
   return (
@@ -146,7 +151,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
   const presentation = failureText.present(app.failure, {
     hasContainerCommand: Boolean(app.containerArgs?.trim())
   })
-  const configurationHref = `/devices/${encodeURIComponent(app.id)}?view=configuration`
+  const configurationHref = appResourceHref(app.id, 'configuration')
 
   return (
     <Notice
@@ -176,7 +181,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
               variant='ghost'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(app.id)}?view=diagnostics`}>{t('inspect')}</Link>
+              <Link href={appResourceHref(app.id, 'diagnostics')}>{t('inspect')}</Link>
             </Button>
           ) : null}
         </>

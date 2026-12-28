@@ -1,6 +1,7 @@
 node_modules/
 .pnpm-store/
 dist/
+test-dist/
 coverage/
 test-results/
 playwright-report/
@@ -17,7 +18,7 @@ deploy/docker-images/
 deploy/compose.override.yaml
 production/
 graphify-out/
-/docs/research/
+.impeccable/
 __pycache__/
 *.py[cod]
 .pytest_cache/

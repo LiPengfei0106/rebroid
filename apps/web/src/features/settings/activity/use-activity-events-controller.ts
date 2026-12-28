@@ -3,9 +3,11 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useActivityQuery } from './use-activity-query'
 import type { ActivityEventsTableProps } from './activity-types'
 import type { AuditEvent } from '@/shared/contracts/audit'
@@ -21,13 +23,13 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
   const [purgeOpen, setPurgeOpen] = useState(false)
   const [isSavingRetention, startSavingRetention] = useTransition()
   const [isRefreshing, startRefreshing] = useTransition()
-  const [isPurging, setIsPurging] = useState(false)
+  const { run: runPurge, pending: isPurging } = useAction()
 
   const saveRetention = (days: number) => {
     if (application || loading || isSavingRetention || isPurging) return
     startSavingRetention(async () => {
       try {
-        const saved = await saveAuditRetentionAction(days)
+        const saved = unwrapActionResult(await saveAuditRetentionAction(days))
         setRetentionOpen(false)
         toast({
           title: t('retention.updated'),
@@ -42,22 +44,20 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
   }
 
   const purgeAll = async () => {
-    if (application || loading || isSavingRetention || isPurging) return
-    setIsPurging(true)
-    try {
-      const purgeResult = await purgeAllAuditEventsAction()
-      toast({
-        title: t('purge.done'),
-        description: t('purge.doneDescription', { count: purgeResult.purged }),
-        variant: 'success'
-      })
-      setPurgeOpen(false)
-      router.refresh()
-    } catch (error) {
-      failure.toast(t('purge.failed'), error)
-    } finally {
-      setIsPurging(false)
-    }
+    if (application || loading || isSavingRetention) return
+    await runPurge(
+      async () => {
+        const purgeResult = unwrapActionResult(await purgeAllAuditEventsAction())
+        toast({
+          title: t('purge.done'),
+          description: t('purge.doneDescription', { count: purgeResult.purged }),
+          variant: 'success'
+        })
+        setPurgeOpen(false)
+        router.refresh()
+      },
+      { failed: t('purge.failed') }
+    )
   }
 
   return {

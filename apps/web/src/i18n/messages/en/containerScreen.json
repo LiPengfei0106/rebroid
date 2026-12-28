@@ -1,0 +1,98 @@
+{
+  "label": "Screen of {name}",
+  "frame": "{name}, live screen",
+  "toolbar": {
+    "viewOnly": "View only",
+    "clipboard": "Clipboard",
+    "keyboard": "Keyboard",
+    "sound": "Sound",
+    "volume": "Volume",
+    "picture": "Picture and sound",
+    "mute": "Mute",
+    "unmute": "Turn on sound"
+  },
+  "clipboard": {
+    "copies": "Copy from the container",
+    "copiesOn": "Text you copy in the container is also copied to this device, if the browser allows it.",
+    "copiesOff": "Text you copy in the container appears only below.",
+    "sends": "Send this device's clipboard",
+    "sendsOn": "When you return to the screen, the text on this device's clipboard is sent to the container, if the browser allows it.",
+    "sendsOff": "Text is sent only when you paste it on the screen or send it below.",
+    "sendLabel": "Text to send to the container",
+    "send": "Send to container",
+    "rejected": "Not sent: the text is larger than 380 KiB.",
+    "receivedLabel": "Last text copied in the container",
+    "receivedNone": "Nothing copied yet."
+  },
+  "picture": {
+    "quality": "Quality",
+    "qualities": {
+      "low-latency": "Low latency",
+      "sharp": "Sharp",
+      "balanced": "Balanced",
+      "save-data": "Save data"
+    },
+    "description": {
+      "low-latency": "Up to {framerate} frames a second at {bitrate} Mbit/s, for games and drawing.",
+      "sharp": "Up to {framerate} frames a second at {bitrate} Mbit/s, for small text and pictures.",
+      "balanced": "Up to {framerate} frames a second at {bitrate} Mbit/s.",
+      "save-data": "Up to {framerate} frames a second at {bitrate} Mbit/s, for slow or metered connections."
+    },
+    "fps": "Frames",
+    "latency": "Delay",
+    "bandwidth": "Received",
+    "connection": "Connection",
+    "fpsUnit": "/s",
+    "latencyUnit": "ms",
+    "bandwidthUnit": "Mbit/s",
+    "playSound": "Play sound"
+  },
+  "size": {
+    "label": "Screen size",
+    "auto": "Fit to page",
+    "autoDescription": "The container uses the room on this page.",
+    "fixedDescription": "The container keeps this size, and the page shows all of it.",
+    "pixels": "{width} × {height}"
+  },
+  "state": {
+    "connecting": "Connecting to the container",
+    "reconnecting": "Reconnecting to the container",
+    "waiting": "Waiting for the picture",
+    "disconnected": "The screen is disconnected.",
+    "failed": "The screen could not be opened."
+  },
+  "refusal": {
+    "session-limit": "Too many container screens are open. Close one and try again.",
+    "no-access": "Your account cannot open the screen of this container.",
+    "relay-unavailable": "The stream relay is not installed on this server.",
+    "needs-https": "Container screens only work over HTTPS. Open Rebroid at an https:// address.",
+    "feature-off": "Containers are turned off.",
+    "not-running": "The container is not running."
+  },
+  "unreachable": "The screen could not be loaded.",
+  "ended": {
+    "machine_stopped": "The container stopped.",
+    "idle": "The screen was closed because it was not used.",
+    "expired": "The screen was closed at its time limit.",
+    "closed": "The screen was closed.",
+    "revoked": "You no longer have access to this screen.",
+    "denied": "Rebroid refused to open this screen.",
+    "unverified": "Rebroid could not check your access to this screen.",
+    "upstream_failed": "Rebroid could not connect to the screen of the container.",
+    "slow_client": "The screen was closed because the browser could not keep up.",
+    "limit": "Too many container screens are open. Close one and try again.",
+    "client_failed": "The screen player could not be loaded.",
+    "lost": "The connection was lost."
+  },
+  "pinned": {
+    "title": "The screen is in the mini-player",
+    "action": "Show here"
+  },
+  "actions": {
+    "retry": "Retry",
+    "reconnect": "Reconnect",
+    "reconnectNow": "Reconnect now",
+    "showScreen": "Show the screen",
+    "cancel": "Cancel"
+  }
+}

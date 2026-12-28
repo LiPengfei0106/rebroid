@@ -28,7 +28,11 @@ const { push, refresh, topLoader } = vi.hoisted(() => ({
   refresh: vi.fn(),
   topLoader: { start: vi.fn(), setProgress: vi.fn(), done: vi.fn() }
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  usePathname: () => '/',
+  useRouter: () => ({ push, refresh })
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('nextjs-toploader', () => ({
@@ -103,13 +107,13 @@ describe('Create app failure feedback', () => {
     vi.mocked(submitCreateApplicationAction).mockReset()
   })
 
-  it('hides network controls and omits policy fields when Firewall is disabled', async () => {
+  it('hides the networking row and omits policy fields when Firewall is disabled', async () => {
     vi.mocked(submitCreateApplicationAction).mockResolvedValueOnce(
       actionOk({ id: '6d8b5e09-e4bf-4568-9aa9-0572237c04d3' })
     )
     renderForm()
     expect(screen.queryByText('Network access')).toBeNull()
-    expect(screen.getByText('Unrestricted internet access')).toBeVisible()
+    expect(screen.queryByText('Networking')).toBeNull()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
@@ -499,7 +503,7 @@ describe('Create app failure feedback', () => {
     expect(toast).not.toHaveBeenCalled()
 
     fireEvent.click(submit)
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/devices/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/machines/android/${appId}`))
     expect(submitCreateApplicationAction).toHaveBeenCalledTimes(2)
     expect(submitCreateApplicationAction).toHaveBeenNthCalledWith(
       2,
@@ -520,7 +524,7 @@ describe('Create app failure feedback', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet landscape' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/devices/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/machines/android/${appId}`))
     expect(toast).toHaveBeenCalledWith({
       title: 'Creation started',
       description: 'Track provisioning on the app page.',
@@ -566,7 +570,7 @@ describe('Create app failure feedback', () => {
     ['CPU limit', '16', /Enter a value of 8 or less/, ''],
     ['RAM limit', '32768', /Enter a value of 16384 or less/, ''],
     ['CPU limit', '0.15', /Enter a value in increments of 0\.1/, ''],
-    ['Inactivity timeout', '86401', /Enter a value of 86400 or less/, '-1'],
+    ['Inactivity timeout', '1441', /Enter a value of 1440 or less/, '15'],
     ['Inactivity timeout', '', /Enter a value\./, '0']
   ])('validates %s with value %s when submitted before blur', (label, value, message, corrected) => {
     renderForm()
@@ -643,7 +647,7 @@ describe('Create app import', () => {
       .getAllByRole('status')
       .filter(status => within(status).queryByText('Filled from signal.rebroid.yaml'))
     expect(notice).toHaveTextContent('The file set the name and network access.')
-    expect(notice).toHaveTextContent('Review the runtime arguments and network settings, then create the device.')
+    expect(notice).toHaveTextContent('Review the runtime arguments and network settings before creating the device.')
     expect(notice).toHaveTextContent('spec.runtime.args (ro.foo=bar): Your account cannot change runtime arguments.')
     expect(notice).toHaveTextContent(
       'The file expects Signal-7.21.apk (org.thoughtcrime.securesms), which is not in your APK library.'

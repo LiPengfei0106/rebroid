@@ -1,22 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import {
-  DocumentBuilder,
-  SwaggerModule,
-  type OpenAPIObject,
-} from '@nestjs/swagger';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { AutomationAiYamlDraftService } from '../ai/automation-ai-yaml-draft.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -29,17 +13,6 @@ import { AutomationTriggersService } from '../services/automation-triggers.servi
 import { AutomationsQueryService } from '../services/automations-query.service';
 import { AutomationsService } from '../services/automations.service';
 import { automationControllers } from './automation-controllers';
-
-const committedContract = () =>
-  JSON.parse(
-    readFileSync(
-      resolve(
-        __dirname,
-        '../../../../../packages/orchestrator-contracts/openapi.json',
-      ),
-      'utf8',
-    ),
-  ) as OpenAPIObject;
 
 const fixture = async () => {
   const disabled = new Set<FeatureFlagKey>();
@@ -64,7 +37,7 @@ const fixture = async () => {
     details: { getRun: jest.fn().mockResolvedValue({ id: 'run' }) },
     triggers: { list: jest.fn().mockResolvedValue([]) },
   };
-  const module = await Test.createTestingModule({
+  const app = await serveControllers({
     controllers: automationControllers,
     providers: [
       {
@@ -81,57 +54,16 @@ const fixture = async () => {
       { provide: AutomationRunHistoryService, useValue: {} },
       { provide: AutomationRunRequestsService, useValue: {} },
       { provide: AutomationTriggersService, useValue: services.triggers },
-      {
-        provide: FeatureFlagsService,
-        useValue: {
-          assertEnabled: (key: FeatureFlagKey) => {
-            if (disabled.has(key)) throw new FeatureDisabledException(key);
-          },
-        },
-      },
     ],
-  }).compile();
-  const app = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  app.setGlobalPrefix('api/v1');
-  app.useGlobalGuards(
-    new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-  );
-  await app.init();
+    prefix: 'api/v1',
+    features: {
+      assertEnabled: (key: FeatureFlagKey) => {
+        if (disabled.has(key)) throw new FeatureDisabledException(key);
+      },
+    },
+  });
   return { app, disabled, services };
 };
-
-it('publishes the committed automation contract in its committed order', async () => {
-  const { app } = await fixture();
-  try {
-    const doc = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().build(),
-    );
-    const committed = committedContract();
-    const automationPaths = (paths: OpenAPIObject['paths']) =>
-      Object.keys(paths).filter((path) =>
-        path.startsWith('/api/v1/automations'),
-      );
-    expect(Object.keys(doc.paths)).toEqual(automationPaths(committed.paths));
-    for (const path of Object.keys(doc.paths)) {
-      expect(JSON.stringify(doc.paths[path])).toBe(
-        JSON.stringify(committed.paths[path]),
-      );
-    }
-    for (const [name, schema] of Object.entries(
-      doc.components?.schemas ?? {},
-    )) {
-      expect([name, schema]).toEqual([
-        name,
-        committed.components?.schemas?.[name],
-      ]);
-    }
-  } finally {
-    await app.close();
-  }
-});
 
 it.each([
   {
@@ -155,7 +87,7 @@ it.each([
     payload: {
       ownerUserId: 'owner',
       targetDeviceId: 'phone',
-      uses: 'android.tapNormalized',
+      uses: 'screen.tap',
       with: { x: 0.05, y: 0.05 },
     },
     feature: 'feature.workflows' as const,

@@ -9,27 +9,27 @@
       "showAll": "Pokaż wszystkie zasoby Dockera",
       "images": {
         "managedTitle": "Brak obrazów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne obrazy Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne obrazy Dockera.",
         "allTitle": "Brak obrazów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych obrazów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych obrazów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "networks": {
         "managedTitle": "Brak sieci zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne sieci Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne sieci Dockera.",
         "allTitle": "Brak sieci Dockera",
-        "allDescription": "Docker nie zgłosił żadnych sieci na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych sieci na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "containers": {
         "managedTitle": "Brak kontenerów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne kontenery Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne kontenery Dockera.",
         "allTitle": "Brak kontenerów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych kontenerów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych kontenerów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "volumes": {
         "managedTitle": "Brak woluminów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne woluminy Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne woluminy Dockera.",
         "allTitle": "Brak woluminów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych woluminów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych woluminów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       }
     },
     "search": {
@@ -53,8 +53,7 @@
     "removeSelectedCount": "Usuń zaznaczone ({count, number})",
     "details": "Szczegóły",
     "removing": "Usuwanie…",
-    "none": "brak",
-    "openApplication": "Otwórz aplikację"
+    "openApplication": "Otwórz maszynę"
   },
   "remove": {
     "image": {
@@ -89,13 +88,15 @@
     }
   },
   "filters": {
+    "host": "Host",
+    "anyHost": "Dowolny host",
     "containers": {
       "title": "Filtruj kontenery",
       "description": "Zawęź zasoby Dockera według cyklu życia i powiązań z innymi zasobami.",
       "state": "Stan",
       "anyState": "Dowolny stan",
-      "application": "Aplikacja",
-      "anyApplication": "Dowolna aplikacja",
+      "application": "Maszyna",
+      "anyApplication": "Dowolna maszyna",
       "image": "Obraz",
       "anyImage": "Dowolny obraz",
       "network": "Sieć",
@@ -142,10 +143,10 @@
     },
     "volumes": {
       "title": "Filtruj woluminy",
-      "description": "Zawęź woluminy według sterownika, urządzenia i montujących je kontenerów.",
-      "device": "Urządzenie",
-      "anyDevice": "Dowolne urządzenie",
-      "deviceStatus": "Stan urządzenia",
+      "description": "Zawęź woluminy według sterownika, maszyny i montujących je kontenerów.",
+      "device": "Maszyna",
+      "anyDevice": "Dowolna maszyna",
+      "deviceStatus": "Stan maszyny",
       "anyStatus": "Dowolny stan",
       "removed": "Usunięte",
       "driver": "Sterownik",
@@ -156,13 +157,47 @@
       "unattached": "Niezamontowane"
     }
   },
+  "hosts": {
+    "local": "Ta maszyna",
+    "column": "Host",
+    "unavailable": {
+      "title": "Niektóre hosty nie odpowiadają: {names}.",
+      "images": "Ich obrazy nie są pokazane.",
+      "networks": "Ich sieci nie są pokazane.",
+      "containers": "Ich kontenery nie są pokazane.",
+      "volumes": "Ich woluminy nie są pokazane."
+    },
+    "filteredUnavailable": {
+      "title": "{host} nie odpowiada",
+      "images": "Jego obrazy nie są pokazane.",
+      "networks": "Jego sieci nie są pokazane.",
+      "containers": "Jego kontenery nie są pokazane.",
+      "volumes": "Jego woluminy nie są pokazane.",
+      "showAll": "Pokaż wszystkie hosty"
+    },
+    "list": {
+      "title": "Hosty",
+      "columns": {
+        "name": "Nazwa",
+        "state": "Stan",
+        "version": "Wersja Dockera",
+        "operatingSystem": "System operacyjny"
+      },
+      "state": {
+        "connected": "Połączony",
+        "connecting": "Łączenie",
+        "unreachable": "Nieosiągalny",
+        "unsupported": "Nieobsługiwany"
+      }
+    }
+  },
   "containers": {
     "state": "{state, select, created {Utworzony} running {Działa} paused {Wstrzymany} restarting {Restartuje się} removing {Usuwanie} exited {Zakończony} dead {Martwy} other {{state}}}",
     "columns": {
       "container": "Kontener",
       "state": "Stan",
       "image": "Obraz",
-      "application": "Aplikacja",
+      "application": "Maszyna",
       "networks": "Sieci"
     },
     "copyId": "Kopiuj identyfikator kontenera",
@@ -175,15 +210,8 @@
     "stopSelectedCount": "Zatrzymaj zaznaczone ({count, number})",
     "startContainer": "Uruchom kontener",
     "stopContainer": "Zatrzymaj kontener",
-    "logs": "Logi",
-    "startFromDevice": "Uruchom z urządzenia",
+    "startFromDevice": "Uruchom ze strony maszyny",
     "confirm": {
-      "stopTitle": "Zatrzymać „{name}”?",
-      "removeTitle": "Usunąć „{name}”?",
-      "stopDescription": "Kontener Dockera zostanie zatrzymany i będzie można go ponownie uruchomić.",
-      "removeDescription": "Trwale usuwa kontener Dockera i jego zapisywalne dane. Trwałe woluminy zostają zachowane.",
-      "stopConfirm": "Zatrzymaj kontener",
-      "removeConfirm": "Usuń kontener",
       "stopping": "Zatrzymywanie…",
       "bulkStopTitle": "Zatrzymać {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
       "bulkRemoveTitle": "Usunąć {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
@@ -193,12 +221,6 @@
       "bulkRemoveConfirm": "Usuń kontenery"
     },
     "toast": {
-      "started": "Kontener został uruchomiony",
-      "stopped": "Kontener został zatrzymany",
-      "removed": "Kontener został usunięty",
-      "startFailed": "Nie udało się uruchomić kontenera",
-      "stopFailed": "Nie udało się zatrzymać kontenera",
-      "removeFailed": "Nie udało się usunąć kontenera",
       "bulkStarted": "Zaznaczone kontenery zostały uruchomione",
       "bulkStartFailed": "Nie udało się uruchomić niektórych kontenerów",
       "bulkStopped": "Zaznaczone kontenery zostały zatrzymane",
@@ -239,6 +261,7 @@
   "imagePull": {
     "title": "Pobierz obraz",
     "description": "Nazwy obrazów bez tagu ani skrótu używają tagu latest.",
+    "host": "Host",
     "registry": "Rejestr",
     "dockerHub": "Docker Hub (anonimowo)",
     "customRegistry": "Inny rejestr (anonimowo)",
@@ -278,7 +301,7 @@
   "volumes": {
     "columns": {
       "volume": "Wolumin",
-      "device": "Urządzenie",
+      "device": "Maszyna",
       "size": "Rozmiar",
       "mountedBy": "Montowany przez",
       "driver": "Sterownik",
@@ -287,10 +310,10 @@
     "untracked": "Nieśledzony",
     "profile": "Profil {name}",
     "defaultProfile": "Profil domyślny",
-    "removedDevice": "Usunięte urządzenie",
-    "dataKeptFrom": "Dane zachowane z urządzenia {id} po jego usunięciu.",
+    "removedDevice": "Usunięta maszyna",
+    "dataKeptFrom": "Dane zachowane z maszyny {id} po jej usunięciu.",
     "profileDataKept": "{profile} · dane zachowane",
-    "openDevice": "Otwórz urządzenie",
+    "openDevice": "Otwórz maszynę",
     "size": {
       "measured": "Zmierzono",
       "updating": "Aktualizacja ·",
@@ -302,12 +325,12 @@
       "updatingHint": "Rebroid ponownie mierzy ten wolumin.",
       "pendingHint": "Rebroid mierzy ten wolumin.",
       "unavailableHint": "Rebroid nie może mierzyć rozmiarów bez obrazu pomocniczego. Zobacz powiadomienie powyżej.",
-      "notMeasuredHint": "Rebroid mierzy rozmiary tylko na żądanie, bo odczytuje każdy plik. Wybierz Zmierz rozmiary albo zaplanuj zadanie Pomiar rozmiarów woluminów Dockera w Zadaniach konserwacyjnych.",
+      "notMeasuredHint": "Rozmiary woluminów są mierzone na żądanie, ponieważ sprawdzenie wszystkich plików może potrwać. Zmierz je teraz lub zaplanuj pomiar w zadaniach konserwacji.",
       "failedHint": "{reason} Otwórz wolumin, aby zobaczyć szczegóły.",
       "failedReasonFallback": "Narzędzie pomiaru nie mogło odczytać tego woluminu."
     },
     "blocker": {
-      "deviceData": "Zawiera dane istniejącego urządzenia. Zamiast tego usuń urządzenie lub jego profil.",
+      "deviceData": "Zawiera dane istniejącej maszyny. Zamiast tego usuń maszynę lub jej profil.",
       "mounted": "{count, plural, one {Montuje go kontener.} few {Montują go # kontenery.} many {Montuje go # kontenerów.} other {Montuje go # kontenera.}} Najpierw je usuń."
     },
     "measure": {
@@ -316,7 +339,7 @@
       "failed": "Nie udało się zmierzyć rozmiarów",
       "nothingTitle": "Nie ma czego mierzyć",
       "nothingDescription": "Te woluminy już nie istnieją.",
-      "queuedDescription": "Rozmiary pojawią się tutaj po zakończeniu każdej partii. Możesz opuścić tę stronę.",
+      "queuedDescription": "Wyniki będą pojawiać się w miarę zakończenia pomiarów. Możesz opuścić tę stronę.",
       "stopped": "Zatrzymano pomiar",
       "stoppedDescription": "Zmierzone dotąd woluminy zachowują nowe rozmiary.",
       "nothingToStop": "Nie ma czego zatrzymać",
@@ -327,7 +350,7 @@
       "starting": "Rozpoczynanie pomiaru…",
       "left": "{count, plural, one {Pozostał # wolumin} few {Pozostały # woluminy} many {Pozostało # woluminów} other {Pozostało # woluminu}}. Rozmiary pojawiają się po zakończeniu każdej partii i możesz opuścić tę stronę.",
       "unmeasuredTitle": "{count, plural, one {# wolumin nie został zmierzony} few {# woluminy nie zostały zmierzone} many {# woluminów nie zostało zmierzonych} other {# woluminu nie zmierzono}}",
-      "unmeasuredDescription": "Pomiar odczytuje każdy plik woluminu, więc Rebroid wykonuje go tylko na żądanie. Zmierz rozmiary teraz albo zaplanuj zadanie <strong>Pomiar rozmiarów woluminów Dockera</strong> w <link>Zadaniach konserwacyjnych</link>.",
+      "unmeasuredDescription": "Sprawdzenie wszystkich plików może potrwać. Zmierz rozmiary teraz lub zaplanuj zadanie <strong>Zmierz rozmiary woluminów Docker</strong> w sekcji <link>Zadania konserwacji</link>.",
       "measureUnmeasured": "{count, plural, one {Zmierz go} other {Zmierz te woluminy (#)}}",
       "unavailableTitle": "Rozmiary woluminów są niedostępne",
       "unavailableDescription": "Rozmiary mierzy kontener pomocniczy, a ten orkiestrator nie ma dla niego obrazu. Uruchom orkiestrator w jego kontenerze albo ustaw BACKUP_HELPER_IMAGE na obraz z narzędziem du i uruchom go ponownie.",
@@ -339,14 +362,14 @@
       "measureShownHint": "Zmierz widoczne tutaj woluminy"
     },
     "orphans": {
-      "title": "{count, plural, one {# wolumin należy do usuniętego urządzenia} few {# woluminy należą do usuniętych urządzeń} many {# woluminów należy do usuniętych urządzeń} other {# woluminu należy do usuniętych urządzeń}}",
+      "title": "{count, plural, one {# wolumin należy do usuniętej maszyny} few {# woluminy należą do usuniętych maszyn} many {# woluminów należy do usuniętych maszyn} other {# woluminu należy do usuniętych maszyn}}",
       "filteredDescription": "Ich dane zostały zachowane{hasSize, select, true { ({size})} other {}}. Zaznacz niepotrzebne i wybierz <strong>Usuń zaznaczone</strong> albo zmień <link>ustawienia domyślne Androida</link>, aby usuwać dane razem z urządzeniami.",
       "description": "Ich dane zostały zachowane{hasSize, select, true { ({size})} other {}}. Przejrzyj je, aby zwolnić miejsce.",
       "showAll": "Pokaż wszystkie woluminy",
       "showOnly": "Pokaż tylko te"
     },
-    "removeBlocked": "Zaznaczone woluminy są używane lub zawierają dane istniejących urządzeń",
-    "removeDescription": "{count, plural, one {Jego dane zostaną usunięte} other {Ich dane zostaną usunięte}} z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.{kept, plural, =0 {} one { # zaznaczony wolumin jest używany lub zawiera dane istniejącego urządzenia, więc zostaje.} few { # zaznaczone woluminy są używane lub zawierają dane istniejących urządzeń, więc zostają.} many { # zaznaczonych woluminów jest używanych lub zawiera dane istniejących urządzeń, więc zostają.} other { # zaznaczonego woluminu jest używane lub zawiera dane istniejących urządzeń, więc zostają.}}"
+    "removeBlocked": "Zaznaczone woluminy są używane lub zawierają dane istniejących maszyn",
+    "removeDescription": "{count, plural, one {Jego dane zostaną usunięte} other {Ich dane zostaną usunięte}} z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.{kept, plural, =0 {} one { # zaznaczony wolumin jest używany lub zawiera dane istniejącej maszyny, więc zostaje.} few { # zaznaczone woluminy są używane lub zawierają dane istniejących maszyn, więc zostają.} many { # zaznaczonych woluminów jest używanych lub zawiera dane istniejących maszyn, więc zostają.} other { # zaznaczonego woluminu jest używane lub zawiera dane istniejących maszyn, więc zostają.}}"
   },
   "overview": {
     "title": "Przegląd",
@@ -389,12 +412,12 @@
       "none": "Żaden przepływ pracy nie czeka w kolejce ani nie działa."
     },
     "recent": {
-      "title": "Ostatnie urządzenia",
-      "allDevices": "Wszystkie urządzenia",
+      "title": "Ostatnie maszyny",
+      "allDevices": "Wszystkie maszyny",
       "galleryLabel": "Ostatnio otwierane urządzenia",
       "loading": "Wczytywanie ostatnio otwieranych urządzeń",
       "loadFailed": "Nie udało się wczytać ostatnio otwieranych urządzeń. Odśwież Przegląd, aby spróbować ponownie.",
-      "empty": "Gdy otworzysz urządzenie wirtualne lub zewnętrzne, znajdziesz je tutaj.",
+      "empty": "Tutaj pojawią się ostatnio otwarte urządzenia.",
       "refreshFailedTitle": "Nie udało się odświeżyć ostatnio otwieranych urządzeń",
       "refreshFailedDescription": "Wyświetlane są ostatnio wczytane urządzenia. Odśwież Przegląd, aby spróbować ponownie."
     },
@@ -403,7 +426,7 @@
       "auditLog": "Dziennik audytu",
       "loading": "Wczytywanie ostatniej aktywności",
       "unavailable": "Ostatnia aktywność jest niedostępna",
-      "empty": "Tutaj pojawią się zmiany urządzeń, przepływów pracy i ustawień.",
+      "empty": "Brak ostatnich zmian urządzeń, przepływów pracy lub ustawień.",
       "refreshFailedTitle": "Nie udało się odświeżyć ostatniej aktywności",
       "refreshFailedDescription": "Wyświetlane są ostatnio wczytane zdarzenia.",
       "today": "Dzisiaj",

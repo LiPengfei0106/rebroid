@@ -29,7 +29,7 @@ import { AutomationStepInspectorHeader } from './automation-step-inspector-heade
 import { AutomationStepOutputs } from './automation-step-outputs'
 import { StepActionsMenu, type StepMenuActions } from './step-actions-menu'
 import { useMediaQuery } from './use-media-query'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type {
   StepReferenceIssueField,
   StepReferenceIssueReason,
@@ -290,7 +290,6 @@ function InspectorTabs({
     >
       <TabsList
         ariaLabel={t('tabs.label')}
-        variant='resource'
         className='w-fit max-w-full'
       >
         <TabsTrigger

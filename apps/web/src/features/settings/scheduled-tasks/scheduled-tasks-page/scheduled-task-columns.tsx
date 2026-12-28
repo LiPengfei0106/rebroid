@@ -7,9 +7,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
-import { actionKeepsHistory, defaultRetentionDaysFor } from './schedule-utils'
+import { actionKeepsHistory, actionNeedsMachine, defaultRetentionDaysFor, machineRefOf } from './schedule-utils'
 import { ScheduledTaskLastRun } from './scheduled-task-last-run'
 import { useScheduledTasksControllerContext } from './scheduled-tasks-context'
+import { findSchedulerMachine, useSchedulerMachines } from './use-scheduler-machines'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -57,6 +58,17 @@ const ScheduledTaskRunCell = ({
   )
 }
 
+/** The machine a power task acts on: its name, or "Machine not found" once its host no longer lists it. */
+const ScheduledTaskMachine = ({ task }: { task: ScheduledTask }) => {
+  const t = useTranslations('settingsScheduledTasks.row')
+  const ref = machineRefOf(task.payload)
+  const machines = useSchedulerMachines(Boolean(ref))
+  if (!ref || !machines.data) return null
+  const { machine, missing } = findSchedulerMachine(machines.data, ref)
+  if (machine) return <span>{machine.displayName ?? machine.name}</span>
+  return missing ? <span className='text-danger'>{t('machineNotFound')}</span> : null
+}
+
 const ScheduledTaskDetail = ({ task, action }: { task: ScheduledTask; action: string }) => {
   const t = useTranslations('settingsScheduledTasks.row')
   const parts: string[] = [task.kind === 'predefined' ? t('builtIn') : t('custom')]
@@ -64,7 +76,17 @@ const ScheduledTaskDetail = ({ task, action }: { task: ScheduledTask; action: st
   if (actionKeepsHistory(task.actionType))
     parts.push(t('retentionDays', { days: task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType) }))
   if (task.kind === 'predefined' && task.actionType === 'prune_all') parts.push(t('runsEveryCleanup'))
-  return <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>{parts.join(' · ')}</span>
+  return (
+    <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>
+      {parts.join(' · ')}
+      {actionNeedsMachine(task.actionType) ? (
+        <>
+          {parts.length ? ' · ' : null}
+          <ScheduledTaskMachine task={task} />
+        </>
+      ) : null}
+    </span>
+  )
 }
 
 const ScheduledTaskNextRun = ({ task }: { task: ScheduledTask }) => {
@@ -102,7 +124,7 @@ export const scheduledTaskColumns = ({
         <Button
           type='button'
           variant='link'
-          className='h-auto justify-start p-0 text-left font-medium whitespace-normal text-foreground wrap-anywhere'
+          className='block h-auto w-fit max-w-full truncate p-0 text-left font-medium text-foreground'
           onClick={() => openEditForm(task)}
         >
           {task.name}
@@ -123,7 +145,7 @@ export const scheduledTaskColumns = ({
     meta: {
       label: t('enabled'),
       compactSlot: 'control',
-      skeleton: { kind: 'custom', render: () => <Skeleton className='h-5 w-9 rounded-full' /> }
+      skeleton: { kind: 'custom', render: () => <Skeleton className='h-6 w-10 rounded-full' /> }
     },
     cell: ScheduledTaskEnabledCell
   },

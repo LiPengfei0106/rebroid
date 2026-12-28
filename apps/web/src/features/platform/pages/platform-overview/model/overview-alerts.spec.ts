@@ -30,6 +30,7 @@ const inputs = (overrides: Partial<OverviewAlertInputs> = {}): OverviewAlertInpu
     firewall: { ok: false, status: 'disabled', message: 'Firewall is turned off.' },
     ocr: healthy
   },
+  engineMissing: false,
   backupJobs: [],
   aiBillingIssues: [],
   egressGateways: [],
@@ -62,6 +63,20 @@ describe('overview alerts', () => {
     expect(buildOverviewAlerts(inputs(), now)).toEqual([])
   })
 
+  it('does not warn about Docker while Android is off and the runtime is not checked', () => {
+    const off = { ok: false, status: 'disabled', message: 'Not checked while Android is off.' } as const
+    expect(titles(inputs({ health: { ...inputs().health!, runtime: off, display: off } }))).toEqual([])
+  })
+
+  it('names a missing container engine while Docker is on, although health does not check it', () => {
+    const unchecked = { ok: false, status: 'disabled', message: 'Not checked.' } as const
+    const health = { ...inputs().health!, docker: unchecked, runtime: unchecked, display: unchecked }
+    expect(buildOverviewAlerts(inputs({ health, engineMissing: true }), now)).toMatchObject([
+      { tone: 'danger', title: 'No container engine', href: '/admin/system/health' }
+    ])
+    expect(titles(inputs({ health }))).toEqual([])
+  })
+
   it('warns at 90% host CPU or memory and when Docker storage runs low', () => {
     const alerts = buildOverviewAlerts(
       inputs({
@@ -80,6 +95,37 @@ describe('overview alerts', () => {
     )
   })
 
+  it('measures the server disk against its minimum, and leaves Docker storage to where that is not known', () => {
+    const withDisk = (level: string, freeGib: number, dockerFreeBytes: number | null = null) =>
+      inputs({
+        dockerFreeBytes,
+        health: {
+          ...inputs().health!,
+          'host-disk': {
+            'host-disk': {
+              ok: level === 'ok',
+              status: level === 'ok' ? 'healthy' : 'unhealthy',
+              message: 'Disk.',
+              details: { level, freeBytes: freeGib * gib, minimumBytes: 10 * gib }
+            }
+          }
+        }
+      })
+    expect(buildOverviewAlerts(withDisk('ok', 200, gib), now)).toEqual([])
+    expect(buildOverviewAlerts(withDisk('low', 15), now)).toMatchObject([
+      { tone: 'warning', title: 'Server disk space is low', detail: '15 GB free. The minimum is 10 GB.' }
+    ])
+    expect(buildOverviewAlerts(withDisk('short', 3.5, gib), now)).toMatchObject([
+      {
+        tone: 'danger',
+        title: 'Server disk space is below the minimum',
+        detail:
+          '3.5 GB free. The minimum is 10 GB. New devices, containers, images, APK uploads and backups are refused.',
+        href: '/admin/system/health'
+      }
+    ])
+  })
+
   it('names offline and unhealthy services, worst first', () => {
     const alerts = buildOverviewAlerts(
       inputs({
@@ -92,8 +138,8 @@ describe('overview alerts', () => {
       now
     )
     expect(alerts.map(({ title, detail, href }) => [title, detail, href])).toEqual([
-      ['Display service offline', 'connect ECONNREFUSED', '/platform/casting'],
-      ['OCR service unhealthy', 'Model is loading.', '/platform/ocr']
+      ['Display service offline', 'connect ECONNREFUSED', '/admin/android/display'],
+      ['OCR service unhealthy', 'Model is loading.', '/admin/integrations/ocr']
     ])
   })
 
@@ -117,7 +163,7 @@ describe('overview alerts', () => {
 
     const failed = job({ status: 'failed', error: 'Disk full.' })
     expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now)).toMatchObject([
-      { tone: 'danger', title: 'Last backup failed', detail: 'Disk full.', href: '/platform/backups' }
+      { tone: 'danger', title: 'Last backup failed', detail: 'Disk full.', href: '/admin/system/backups' }
     ])
     expect(titles(inputs({ backupJobs: [failed] }))).toHaveLength(1)
     expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now + 2 * 24 * 60 * 60_000)).toEqual([])

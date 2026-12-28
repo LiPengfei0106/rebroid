@@ -1,66 +1,39 @@
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../android-apps/contracts/android-application-status';
 import { BackupSetupEligibilityService } from './backup-setup-eligibility.service';
 
-const eligibility = ({
-  devices = 0,
-  externalDevices = 0,
-  workflows = 0,
-}: {
-  devices?: number;
-  externalDevices?: number;
-  workflows?: number;
-}) =>
+const check = (...counts: Record<string, number>[]) =>
   new BackupSetupEligibilityService(
-    {
-      listDevices: async () =>
-        Array.from({ length: devices }, (_, index) => ({
-          id: `device-${index}`,
-          name: `Device ${index}`,
-          ownerUserId: null,
-          status: AndroidApplicationStatus.Stopped,
-          lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-          containerImage: 'redroid/redroid:14',
-          persistentVolumes: [],
-        })),
-    },
-    {
-      listExternalDevices: async () =>
-        Array.from({ length: externalDevices }, (_, index) => ({
-          id: `external-${index}`,
-          name: `Phone ${index}`,
-        })),
-    },
-    { countWorkflows: async () => workflows },
-  );
+    counts.map((count) => () => Promise.resolve(count)),
+  ).check();
 
 describe('BackupSetupEligibilityService', () => {
-  it('is empty without devices, external devices or workflows', async () => {
-    await expect(eligibility({}).check()).resolves.toEqual({
+  it('is empty when nothing was set up', async () => {
+    await expect(check({ device: 0 }, { workflow: 0 })).resolves.toEqual({
       empty: true,
       reasons: [],
     });
   });
 
-  it('lists every kind of state the instance already holds', async () => {
+  it('names everything the instance already holds', async () => {
     await expect(
-      eligibility({ devices: 1, externalDevices: 2, workflows: 3 }).check(),
+      check(
+        { device: 1, 'external device': 2 },
+        { workflow: 0 },
+        { 'egress gateway': 1 },
+      ),
     ).resolves.toEqual({
       empty: false,
       reasons: [
         'The instance has 1 device.',
         'The instance has 2 external devices.',
-        'The instance has 3 workflows.',
+        'The instance has 1 egress gateway.',
       ],
     });
   });
 
-  it('is not empty with only an external device or a workflow', async () => {
-    expect((await eligibility({ externalDevices: 1 }).check()).empty).toBe(
-      false,
-    );
-    expect((await eligibility({ workflows: 1 }).check()).empty).toBe(false);
+  it('fails when one of the counts cannot be read', async () => {
+    const service = new BackupSetupEligibilityService([
+      () => Promise.reject(new Error('database is locked')),
+    ]);
+    await expect(service.check()).rejects.toThrow('database is locked');
   });
 });

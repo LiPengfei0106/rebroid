@@ -1,3 +1,4 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
 import {
   Column,
   CreateDateColumn,
@@ -6,30 +7,42 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum ScheduledTaskActionType {
-  CleanOrphanedApkFiles = 'clean_orphaned_apk_files',
-  PruneImages = 'prune_images',
-  PruneContainers = 'prune_containers',
-  PruneNetworks = 'prune_networks',
-  PruneVolumes = 'prune_volumes',
-  PruneAll = 'prune_all',
-  CleanRuntimeLogs = 'clean_runtime_logs',
-  CleanWorkflowHistory = 'clean_workflow_history',
-  CleanInterruptedImageBuilds = 'clean_interrupted_image_builds',
-  CleanImageBuildHistory = 'clean_image_build_history',
-  MeasureVolumeSizes = 'measure_volume_sizes',
-}
+/**
+ * Action types that shipped with the scheduler. Stored types are plain strings
+ * and each owning module registers its own, so this list is not exhaustive.
+ * @public
+ */
+export const ScheduledTaskActionType = {
+  CleanOrphanedApkFiles: 'clean_orphaned_apk_files',
+  PruneImages: 'prune_images',
+  PruneContainers: 'prune_containers',
+  PruneNetworks: 'prune_networks',
+  PruneVolumes: 'prune_volumes',
+  PruneAll: 'prune_all',
+  CleanRuntimeLogs: 'clean_runtime_logs',
+  CleanWorkflowHistory: 'clean_workflow_history',
+  CleanInterruptedImageBuilds: 'clean_interrupted_image_builds',
+  CleanImageBuildHistory: 'clean_image_build_history',
+  MeasureVolumeSizes: 'measure_volume_sizes',
+} as const;
+/** @public */
+export type ScheduledTaskActionType =
+  (typeof ScheduledTaskActionType)[keyof typeof ScheduledTaskActionType];
 
-export enum ScheduledTaskLastStatus {
-  NeverRun = 'never_run',
-  Success = 'success',
-  Failed = 'failed',
-}
+export const ScheduledTaskLastStatus = {
+  NeverRun: 'never_run',
+  Success: 'success',
+  Failed: 'failed',
+} as const;
+export type ScheduledTaskLastStatus =
+  (typeof ScheduledTaskLastStatus)[keyof typeof ScheduledTaskLastStatus];
 
-export enum ScheduledTaskKind {
-  Predefined = 'predefined',
-  Custom = 'custom',
-}
+export const ScheduledTaskKind = {
+  Predefined: 'predefined',
+  Custom: 'custom',
+} as const;
+export type ScheduledTaskKind =
+  (typeof ScheduledTaskKind)[keyof typeof ScheduledTaskKind];
 
 @Entity({ name: 'scheduled_tasks' })
 export class ScheduledTask {
@@ -42,7 +55,7 @@ export class ScheduledTask {
   @Column({ default: true })
   enabled!: boolean;
 
-  @Column({ default: ScheduledTaskKind.Custom })
+  @Column({ type: 'varchar', default: ScheduledTaskKind.Custom })
   kind!: ScheduledTaskKind;
 
   @Column({ type: 'varchar', nullable: true })
@@ -52,7 +65,7 @@ export class ScheduledTask {
   cronExpression!: string;
 
   @Column()
-  actionType!: ScheduledTaskActionType;
+  actionType!: string;
 
   @Column({ type: 'text', nullable: true })
   payloadJson!: string | null;
@@ -63,7 +76,7 @@ export class ScheduledTask {
   @Column({ type: 'datetime', nullable: true })
   nextRunAt!: Date | null;
 
-  @Column({ default: ScheduledTaskLastStatus.NeverRun })
+  @Column({ type: 'varchar', default: ScheduledTaskLastStatus.NeverRun })
   lastStatus!: ScheduledTaskLastStatus;
 
   @Column({ type: 'text', nullable: true })

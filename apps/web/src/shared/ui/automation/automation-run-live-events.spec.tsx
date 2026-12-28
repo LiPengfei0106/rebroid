@@ -1,46 +1,37 @@
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getBff } from '@/lib/http/bff'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
+import { renderWithLocale } from '@/test/i18n'
 import { AutomationRunEventsPanel } from './automation-run-live-events'
 import { AutomationRunStatusBadge } from './automation-run-status-badge'
 import { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
-vi.mock('@/lib/http/bff', () => ({
-  getBff: vi.fn(),
-  sendBff: vi.fn()
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/shared/model/live/live-events-provider', () => ({
+  useStreamLive: vi.fn(() => false),
+  useTopicChange: vi.fn()
 }))
 
-const run: AutomationRun = {
+const run: AutomationRun = previewRun({
   id: 'run_1234567890',
   automationId: 'automation_1',
-  automationTriggerId: null,
   ownerUserId: 'user_1',
   targetDeviceId: 'app_1',
   targetProfileMode: 'temporary',
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'queued',
-  startedAt: null,
-  completedAt: null,
-  stepResults: [],
-  error: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z'
-}
+  status: 'queued'
+})
 
-const failedEvent: AutomationRunEvent = {
+const failedEvent: AutomationRunEvent = previewRunEvent({
   id: 'event_1',
   runId: run.id,
   ownerUserId: 'user_1',
-  sequence: 1,
   type: 'run.failed',
-  stepId: null,
-  parentStepId: null,
   message: 'Provider returned an invalid decision.',
-  data: {},
   createdAt: '2026-01-01T00:00:01.000Z'
-}
+})
 
 const RunEvents = ({
   run: workflowRun,
@@ -135,14 +126,37 @@ describe('AutomationRunEventsPanel', () => {
     expect(clear).toHaveBeenCalledOnce()
   })
 
-  it('avoids opening a live socket after replay reaches a terminal status', async () => {
+  it('takes the status of a run from the event that ends it', async () => {
     vi.mocked(getBff).mockResolvedValue({ events: [failedEvent], nextAfter: null })
 
     render(<RunEvents run={run} />)
 
     expect(await screen.findByText('Failed')).toBeTruthy()
     expect(screen.getByText('Provider returned an invalid decision.')).toBeTruthy()
-    expect(sendBff).not.toHaveBeenCalled()
+  })
+  it('says that it reconnects from the moment the stream drops until the next read', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(getBff).mockResolvedValue({ events: [], nextAfter: null })
+      vi.mocked(useStreamLive).mockReturnValue(true)
+      const { result, rerender } = renderHook(() => useAutomationRunEvents(run))
+      expect(result.current.connected).toBe(false)
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(result.current).toMatchObject({ connected: true, streamError: null })
+
+      vi.mocked(useStreamLive).mockReturnValue(false)
+      rerender()
+      expect(result.current).toMatchObject({ connected: false, streamError: 'Reconnecting to live updates…' })
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(result.current).toMatchObject({ connected: false, streamError: null })
+
+      vi.mocked(getBff).mockRejectedValueOnce(new Error('offline'))
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(result.current.streamError).toBe('Live updates are temporarily unavailable.')
+    } finally {
+      vi.mocked(useStreamLive).mockReturnValue(false)
+      vi.useRealTimers()
+    }
   })
   it('describes missing historical events without suggesting a completed run is still active', async () => {
     vi.mocked(getBff).mockResolvedValue({ events: [], nextAfter: null })
@@ -171,11 +185,58 @@ describe('AutomationRunEventsPanel', () => {
   })
   it('preserves the recorded terminal status while replaying earlier events', async () => {
     vi.mocked(getBff).mockResolvedValue({
-      events: [{ ...failedEvent, type: 'run.started', message: 'Earlier start event' }],
+      events: [{ ...failedEvent, type: 'run.started', message: 'Automation started.' }],
       nextAfter: null
     })
     render(<RunEvents run={{ ...run, status: 'failed' }} />)
-    expect(await screen.findByText('Earlier start event')).toBeTruthy()
+    expect(await screen.findByText('Workflow started')).toBeTruthy()
     expect(screen.getByText('Failed')).toBeTruthy()
+  })
+  it('says what happened in the active language and keeps text that a person wrote', async () => {
+    const event = (sequence: number, patch: Partial<AutomationRunEvent>) => ({
+      ...failedEvent,
+      id: `event-${sequence}`,
+      sequence,
+      ...patch
+    })
+    vi.mocked(getBff).mockResolvedValue({
+      events: [
+        event(1, { type: 'run.queued', message: 'Automation queued.' }),
+        event(2, {
+          type: 'run.preparing',
+          message: 'Checking the virtual machine.',
+          data: { phase: 'checking-virtual-machine' }
+        }),
+        event(3, { type: 'run.started', message: 'Automation started.' }),
+        event(4, {
+          type: 'step.completed',
+          stepId: 'boot',
+          message: 'The machine already runs.',
+          data: { uses: 'machine.start' }
+        }),
+        event(5, { type: 'step.completed', stepId: 'note', message: 'My own note', data: { uses: 'debug.log' } }),
+        event(6, {
+          type: 'vision.ocr.exchange',
+          message: 'OCR returned 2 text box(es).',
+          data: { response: { status: 'available', detectionCount: 2 } }
+        }),
+        event(7, { type: 'run.canceled', message: 'Automation canceled.' })
+      ],
+      nextAfter: null
+    })
+    renderWithLocale(<RunEvents run={{ ...run, status: 'canceled' }} />, 'pl')
+
+    const step = await screen.findByText('Ukończono: Uruchom maszynę')
+    expect(screen.getByText('Przepływ pracy w kolejce')).toBeVisible()
+    expect(screen.getByText('Sprawdzanie maszyny wirtualnej…')).toBeVisible()
+    expect(screen.getByText('Przepływ pracy uruchomiony')).toBeVisible()
+    expect(screen.getByText('My own note')).toBeVisible()
+    expect(screen.getByText('OCR zwróciło 2 pola tekstowe')).toBeVisible()
+    expect(screen.getByText('Przepływ pracy anulowany')).toBeVisible()
+    expect(screen.queryByText(/Automation|Checking/)).toBeNull()
+
+    expect(screen.queryByText('The machine already runs.')).toBeNull()
+    fireEvent.click(step)
+    expect(screen.getByText('The machine already runs.')).toBeVisible()
   })
 })

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconBrandGooglePlay, IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -15,15 +16,11 @@ export const ImageBuilderLayout = ({
   children: ReactNode
 }) => {
   const t = useTranslations('platformImageBuilder.page')
-  const pages = useTranslations('shell.navigation.pages')
   return (
     <StandardPage className='min-w-0'>
       <CompactPageHeader
+        page={mode === 'custom' ? '/admin/docker/images/build/custom' : '/admin/docker/images/build'}
         inlineActions
-        section={{ label: pages('docker') }}
-        trail={[{ label: pages('images'), href: '/runtime/images' }]}
-        breadcrumbLabel={t('breadcrumb')}
-        title={mode === 'gapps' ? t('gappsTitle') : t('customTitle')}
         description={mode === 'gapps' ? t('gappsDescription') : t('customDescription')}
         actions={actions}
       />
@@ -35,14 +32,14 @@ export const ImageBuilderLayout = ({
               id: 'gapps',
               label: t('gappsBuilder'),
               icon: <IconBrandGooglePlay className='size-3.5' />,
-              href: '/runtime/images/build',
+              href: pagePath('/admin/docker/images/build'),
               current: mode === 'gapps'
             },
             {
               id: 'custom',
               label: t('customBuilder'),
               icon: <IconHammer className='size-3.5' />,
-              href: '/runtime/images/build/custom',
+              href: pagePath('/admin/docker/images/build/custom'),
               current: mode === 'custom'
             }
           ]}

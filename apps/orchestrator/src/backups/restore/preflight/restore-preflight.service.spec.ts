@@ -414,6 +414,7 @@ describe('RestorePreflightService', () => {
         skippedDevices: manifest.skippedDevices,
         reattachDevices: [{ deviceId: 'external-pixel-8', name: 'Pixel 8' }],
         egressRoutes: [],
+        agentHosts: [],
       },
     });
     // The current state is unchanged: only the preflight's own staging was added.
@@ -453,10 +454,13 @@ describe('RestorePreflightService', () => {
     });
   });
 
-  it('fails without staging when the backups directory has no room for the staged files', async () => {
+  it.each([
+    ['the staged files', 10],
+    ['the migrations of the staged databases', 32 * 1024 ** 2],
+  ])('fails without staging without room for %s', async (_what, free) => {
     await writeBackup();
     const { service, stager, files } = await setup();
-    files.free = 10;
+    files.free = free;
 
     const view = await settled(
       service,

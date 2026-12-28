@@ -1,10 +1,8 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Logi usług",
     "description": "Dane diagnostyczne z usług Rebroid, pomocne przy rozwiązywaniu problemów. Działania użytkowników znajdziesz w <link>dzienniku audytu</link>.",
     "saveFailed": "Nie udało się zapisać poziomów logowania",
-    "unavailableTitle": "Logi usług są niedostępne",
+    "unavailableTitle": "Logi są niedostępne",
     "unavailableDescription": "Nie udało się wczytać poziomów logowania z orkiestratora."
   },
   "services": {
@@ -39,6 +37,10 @@
     "ocr-sidecar": {
       "label": "OCR",
       "role": "Tekst z ekranu dla przepływów pracy"
+    },
+    "stream-relay": {
+      "label": "Przekaźnik strumieni",
+      "role": "RDP, pulpity zdalne i ekrany kontenerów"
     },
     "firewall-agent": {
       "label": "Agent zapory",

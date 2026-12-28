@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { summaryOutput } from '@rebroid/core/automation/command-registry'
+import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -12,17 +13,26 @@ import { collectStepReferenceIssues } from '../steps/shared/automation-step-refe
 import { AutomationDetailsSection } from './automation-details-section'
 import { AutomationEditorActions } from './automation-editor-actions'
 import { AutomationYamlEditorSection } from './automation-yaml-editor-section'
-import { defaultForm, defaultStep, type AutomationFormState } from './builder-utils'
+import { defaultForm, defaultStep, firstWorkflowAction, type AutomationFormState } from './builder-utils'
+import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 const commandLabels: Record<string, string> = {
   'android.viewerCommand': 'Viewer command',
-  'android.wait': 'Wait',
+  'flow.wait': 'Wait',
   'debug.log': 'Log message'
+}
+
+const previewNeeds = (uses: string): TargetCapability[] => {
+  if (uses.startsWith('machine.')) return ['state']
+  if (uses.startsWith('mouse.') || uses.startsWith('keyboard.')) return ['desktop-input']
+  return uses === 'flow.wait' || uses === 'debug.log' ? [] : ['android']
 }
 
 const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().map(action => ({
@@ -31,6 +41,7 @@ const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().ma
   description: action.description ?? '',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: previewNeeds(action.uses),
   inputSchema:
     action.uses === 'debug.log' ? { type: 'object', properties: { message: { type: 'string' } } } : { type: 'object' },
   outputs: [summaryOutput],
@@ -46,27 +57,32 @@ const noop = () => undefined
 export const WorkflowEditorPreview = ({
   creating = false,
   canDraftFromPrompt = false,
-  long = false
+  long = false,
+  unsupportedStep = false,
+  type: initialType = 'android'
 }: {
   creating?: boolean
   canDraftFromPrompt?: boolean
   long?: boolean
+  unsupportedStep?: boolean
+  type?: WorkflowMachineType
 }) => {
   const t = useTranslations('automationEditor.page')
   const router = useRouter()
   const [initialForm] = useState<AutomationFormState>(() =>
     creating
-      ? defaultForm(undefined, t('newWorkflow'))
+      ? defaultForm(firstWorkflowAction(previewCommands, initialType), t('newWorkflow'), initialType)
       : {
           ...defaultForm(),
           id: 'preview-workflow',
           name: 'Daily inventory check',
           steps: [
             defaultStep('android.viewerCommand', 1, 'wake'),
-            { ...defaultStep('android.wait', 2, 'wait'), id: 'wait' },
+            { ...defaultStep('flow.wait', 2, 'wait'), id: 'wait' },
             { ...defaultStep('debug.log', 3, 'log'), id: 'log' },
+            ...(unsupportedStep ? [defaultStep('machine.start', 4, 'start')] : []),
             ...(long
-              ? Array.from({ length: 24 }, (_, index) => defaultStep('android.wait', index + 4, `wait-${index + 4}`))
+              ? Array.from({ length: 24 }, (_, index) => defaultStep('flow.wait', index + 4, `wait-${index + 4}`))
               : [])
           ]
         }
@@ -74,12 +90,14 @@ export const WorkflowEditorPreview = ({
   const history = useAutomationEditorHistory(initialForm)
   const { form, yamlOpen, yamlDraft, visualYaml, commitEditorChange, changeEditorView } = history
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, previewCommands, form.inputs),
+    () => collectStepReferenceIssues(form.steps, previewCommands, valueInputs(form.inputs)),
     [form.steps, form.inputs]
   )
   const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0
   const updateForm = (patch: Partial<AutomationFormState>) =>
     commitEditorChange(snapshot => ({ ...snapshot, form: { ...snapshot.form, ...patch } }))
+  const type = machineInputs(form.inputs)[0].type
+  const unsupportedSteps = unsupportedStepsFor(type, form.steps, previewCommands)
   const workflowId = form.id
   const selection = useAutomationEditorSelection(form.steps)
   const toggleYaml = () =>
@@ -87,6 +105,7 @@ export const WorkflowEditorPreview = ({
   return (
     <WorkflowEditorWorkspace
       title={form.name.trim() || t('newWorkflow')}
+      type={type}
       onRename={name => updateForm({ name })}
       runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={
@@ -98,7 +117,7 @@ export const WorkflowEditorPreview = ({
             />
           }
           busy={false}
-          canSaveOrExport={!hasBrokenReferences && (yamlOpen || visualYaml !== null)}
+          canSaveOrExport={yamlOpen || (!hasBrokenReferences && unsupportedSteps.length === 0 && visualYaml !== null)}
           canDraftFromPrompt={canDraftFromPrompt}
           canDelete={!creating}
           yamlOpen={yamlOpen}
@@ -123,7 +142,16 @@ export const WorkflowEditorPreview = ({
         />
       ) : (
         <WorkflowInputsProvider
-          inputs={form.inputs ?? []}
+          inputs={form.inputs}
+          changeType={{
+            types: ['android', 'virtual-machine'],
+            unsupportedOn: next => unsupportedStepsFor(next, form.steps, previewCommands),
+            starts: {
+              schedules: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 },
+              listeners: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 }
+            },
+            onChange: history.changeMachineType
+          }}
           changes={history.secretChanges}
           configured={[]}
           onInputs={history.editInputs}
@@ -133,6 +161,7 @@ export const WorkflowEditorPreview = ({
             history={history}
             steps={form.steps}
             referenceIssues={referenceIssues}
+            unsupported={unsupportedSteps.length > 0 ? { type, steps: unsupportedSteps } : null}
             commands={previewCommands}
             selectedStepKey={selection.selectedStepKey}
             yamlStepKey={selection.yamlStepKey}

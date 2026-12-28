@@ -1,23 +1,24 @@
+import type {
+  AutomationRunEvent,
+  AutomationRunEventPage,
+} from '@rebroid/core/contracts/automation-runs';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  AutomationRunEventDto,
-  AutomationRunEventPageDto,
-  AutomationRunEventStreamTokenDto,
-} from '../dto/automation-run-event.dto';
 import {
   AutomationRun,
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
-import { AutomationRunEventStreamService } from '../events/automation-run-event-stream.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+
+/** Web waits 30 s for an answer. A machine can take longer for work that was sent to it. */
+const cancellationAnswerMs = 20_000;
 
 /** One owned run: its detail, cancellation, shortcut viewer result and event reads. */
 @Injectable()
@@ -26,7 +27,6 @@ export class AutomationRunDetailsService {
     private readonly runs: AutomationRunsRepository,
     private readonly runner: AutomationRunnerService,
     private readonly events: AutomationRunEventBus,
-    private readonly eventStream: AutomationRunEventStreamService,
     private readonly mapper: AutomationsDtoMapper,
     private readonly targetApplications: AutomationTargetApplicationService,
   ) {}
@@ -70,16 +70,27 @@ export class AutomationRunDetailsService {
     );
   }
 
+  /** Answers with the run as it is when its cancellation takes long. The run then ends later. */
   async cancelRun(ownerUserId: string, id: string) {
-    const canceled = await this.runner.cancel(ownerUserId, id);
+    const cancellation = this.runner.cancel(ownerUserId, id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const patience = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), cancellationAnswerMs);
+    });
+    const canceled = await Promise.race([cancellation, patience]).finally(() =>
+      clearTimeout(timer),
+    );
+    // The runner logs and retries a cancellation that fails.
+    cancellation.catch(() => undefined);
     const run = await this.runs.findByOwnerAndId(ownerUserId, id);
-    return this.mapper.run(run ?? canceled);
+    if (run) return this.mapper.run(run);
+    return this.mapper.run(canceled ?? (await cancellation));
   }
 
   async listRunConversationEvents(
     ownerUserId: string,
     runId: string,
-  ): Promise<AutomationRunEventDto[]> {
+  ): Promise<AutomationRunEvent[]> {
     await this.assertOwnedRun(ownerUserId, runId);
     return this.events.listConversationEvents(ownerUserId, [runId]);
   }
@@ -88,17 +99,9 @@ export class AutomationRunDetailsService {
     ownerUserId: string,
     runId: string,
     after: number,
-  ): Promise<AutomationRunEventPageDto> {
+  ): Promise<AutomationRunEventPage> {
     await this.assertOwnedRun(ownerUserId, runId);
     return this.events.listPage(ownerUserId, runId, after);
-  }
-
-  async createRunEventStreamToken(
-    ownerUserId: string,
-    runId: string,
-  ): Promise<AutomationRunEventStreamTokenDto> {
-    await this.assertOwnedRun(ownerUserId, runId);
-    return this.eventStream.createSubscribeToken(ownerUserId, runId);
   }
 
   private async getOwnedRun(ownerUserId: string, id: string) {

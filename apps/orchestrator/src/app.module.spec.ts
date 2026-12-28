@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
@@ -11,30 +13,70 @@ import { AutomationRunEventsRepository } from './automations/persistence/automat
 import { AutomationRunsRepository } from './automations/persistence/automation-runs.repository';
 import { orchestratorMigrations } from './database/migrations';
 import { knownOrchestratorMigrationNames } from './database/migrations';
+import { FeatureFlagsService } from './feature-flags/feature-flags.service';
 import {
   configureFastifyPlatform,
   createFastifyAdapter,
 } from './platform/http-platform';
-import type { ScheduledTaskDto } from './scheduled-tasks/dto/scheduled-task.dto';
+import { registerRawRoutes } from './raw-routes/register-raw-routes';
+import { setWorkflowKeyring } from './database/workflow-keyring';
+import { AiProviderSettingsService } from './settings/ai-provider-settings.service';
+import type { ScheduledTask } from '@rebroid/core/contracts/scheduled-tasks';
 
 const envKeys = [
   'BACKUPS_DIR',
   'DATABASE_PATH',
   'DISPLAY_SIDECAR_AUTO_START',
+  'DISPLAY_SIDECAR_INTERNAL_BASE_URL',
+  'DOCKER_HOST',
+  'DOCKER_SOCKET_PATH',
+  'EXTERNAL_ADB_BROKER_SECRET',
+  'EXTERNAL_ADB_BROKER_URL',
   'FIREWALL_POLICY_BOOTSTRAP',
   'ORCHESTRATOR_SHARED_SECRET',
   'REBROID_SUPERVISOR_PID',
   'RUNTIME_LOGS_DIR',
   'SETTINGS_PATH',
+  'STREAM_RELAY_SOCKET',
   'UPLOADS_DIR',
-  'WORKFLOW_INPUT_ENCRYPTION_KEYS',
   'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
 ] as const;
 
+/** Answers the support check only, so the features that need an engine do not depend on the machine's own. */
+const listenAsContainerEngine = (socketPath: string) =>
+  new Promise<Server>((resolve, reject) => {
+    const engine = createServer((request, response) => {
+      const ping = request.url?.endsWith('/_ping');
+      response.statusCode = ping ? 200 : 501;
+      response.setHeader('content-type', 'application/json');
+      response.end(ping ? '"OK"' : '{"message":"Not served by this test."}');
+    });
+    engine.once('error', reject);
+    engine.listen(socketPath, () => resolve(engine));
+  });
+
 describe('AppModule', () => {
-  let app: NestFastifyApplication | null = null;
+  let booted: NestFastifyApplication | null = null;
+  let engine: Server | null = null;
   let temporaryDirectory: string;
   let previousEnv: Partial<Record<(typeof envKeys)[number], string>>;
+
+  /** Starts the whole application. The test's end closes it, also when it did not start. */
+  const bootApp = async (
+    beforeInit?: (app: NestFastifyApplication) => Promise<void>,
+  ) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    booted = app;
+    await configureFastifyPlatform(app);
+    await beforeInit?.(app);
+    await app.init();
+    return app;
+  };
 
   beforeEach(async () => {
     previousEnv = Object.fromEntries(
@@ -48,14 +90,33 @@ describe('AppModule', () => {
     process.env.RUNTIME_LOGS_DIR = join(temporaryDirectory, 'logs');
     process.env.ORCHESTRATOR_SHARED_SECRET = 'test-secret';
     process.env.DISPLAY_SIDECAR_AUTO_START = 'false';
+    // Nothing listens there, so a request is refused at once.
+    process.env.DISPLAY_SIDECAR_INTERNAL_BASE_URL = 'http://127.0.0.1:65535';
     process.env.FIREWALL_POLICY_BOOTSTRAP = 'false';
+    process.env.DOCKER_SOCKET_PATH = join(temporaryDirectory, 'docker.sock');
+    delete process.env.DOCKER_HOST;
+    // A developer's .env may name a broker.
+    delete process.env.EXTERNAL_ADB_BROKER_SECRET;
+    delete process.env.EXTERNAL_ADB_BROKER_URL;
     delete process.env.REBROID_SUPERVISOR_PID;
+    // Nothing listens there either.
+    process.env.STREAM_RELAY_SOCKET = join(temporaryDirectory, 'relay.sock');
+    engine = await listenAsContainerEngine(process.env.DOCKER_SOCKET_PATH);
   });
 
   afterEach(async () => {
-    if (app) {
-      await app.close();
-      app = null;
+    if (booted) {
+      // Turning a feature off saves its status in the background.
+      await booted.get(FeatureFlagsService).settleTeardowns();
+      await booted.close();
+      booted = null;
+    }
+    if (engine) {
+      const closed = once(engine, 'close');
+      engine.close();
+      engine.closeAllConnections();
+      await closed;
+      engine = null;
     }
     for (const key of envKeys) {
       const value = previousEnv[key];
@@ -110,15 +171,290 @@ describe('AppModule', () => {
     }
   });
 
-  it('serves the backup API behind the shared secret', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
+  it('serves the console revocation behind the shared secret, whether or not virtual machines are on', async () => {
+    const app = await bootApp();
+    const url = '/api/v1/virtual-machines/console/sessions/revoke';
+    const payload = { ownerUserIds: ['alice'] };
+
+    expect(
+      (await app.inject({ method: 'POST', url, payload })).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          payload,
+          headers: { 'x-orchestrator-secret': 'wrong' },
+        })
+      ).statusCode,
+    ).toBe(401);
+    const revoked = await app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    expect(revoked.statusCode).toBe(200);
+    expect(revoked.json()).toEqual({ revoked: 0 });
+  });
+
+  it('keeps one live stream open while virtual machines are switched, until its account is revoked', async () => {
+    const app = await bootApp(registerRawRoutes);
+    const post = (url: string, payload: object, secret = 'test-secret') =>
+      app.inject({
+        method: 'POST',
+        url: `/api/v1/events/${url}`,
+        payload,
+        headers: { 'x-orchestrator-secret': secret },
+      });
+    const grant = {
+      userId: 'alice',
+      scope: 'owner',
+      feeds: ['feature.virtual-machines'],
+    };
+    const owners = { ownerUserIds: ['alice'] };
+    expect((await post('token', grant, 'wrong')).statusCode).toBe(401);
+    expect((await post('revoke', owners, 'wrong')).statusCode).toBe(401);
+    expect((await post('token', { ...grant, feeds: ['x'] })).statusCode).toBe(
+      400,
     );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const minted = await post('token', grant);
+    expect(minted.statusCode).toBe(201);
+
+    const frames: {
+      type: string;
+      topic?: string;
+      event?: { kind: string };
+    }[] = [];
+    const closed: [number, string][] = [];
+    await app
+      .getHttpAdapter()
+      .getInstance()
+      .injectWS(
+        `/api/v1/events/ws?token=${minted.json<{ token: string }>().token}`,
+        {},
+        {
+          onInit: (socket) => {
+            socket.on('message', (data: Buffer) =>
+              frames.push(JSON.parse(data.toString()) as (typeof frames)[0]),
+            );
+            socket.once('close', (code, reason) =>
+              closed.push([code, reason.toString()]),
+            );
+          },
+        },
+      );
+    const until = async (done: () => boolean) => {
+      while (!done()) await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    const heard = async (count: number) => {
+      await until(() => frames.length >= count);
+      return frames.map(
+        ({ type, topic, event }) => event?.kind ?? topic ?? type,
+      );
+    };
+    expect(await heard(1)).toEqual(['ready']);
+
+    const enabled = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/features',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+      payload: {
+        revision: 0,
+        changes: [{ key: 'feature.virtual-machines', enabled: true }],
+      },
+    });
+    expect(enabled.statusCode).toBe(200);
+    expect(await heard(3)).toEqual(['ready', 'snapshot', 'features']);
+
+    expect((await post('revoke', owners)).statusCode).toBe(204);
+    await until(() => closed.length > 0);
+    expect(closed).toEqual([[1008, 'Live events were revoked.']]);
+  });
+
+  it('serves the pages that are not about Docker, and account revocation, without a container engine', async () => {
+    engine?.close();
+    engine = null;
+    const app = await bootApp();
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const get = (url: string) => app.inject({ method: 'GET', url, headers });
+    const post = (url: string, payload: object) =>
+      app.inject({ method: 'POST', url: `/api/v1${url}`, headers, payload });
+
+    // Docker and Android are on by default, so a deployment that lost its socket is not ready.
+    expect((await get('/health/ready')).json()).toMatchObject({ ok: false });
+    expect(
+      (
+        await post('/features/usage-setup', {
+          revision: 0,
+          selection: ['virtual-machines'],
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await get('/health/ready')).json()).toMatchObject({ ok: true });
+
+    for (const url of [
+      '/platform/system-resources',
+      '/platform/system-resources/capacity',
+      '/platform/logging/entries',
+    ]) {
+      const response = await get(`/api/v1${url}`);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        unavailable: 'feature_unsupported',
+      });
+    }
+    expect((await get('/api/v1/diagnostics')).json()).toMatchObject({
+      ok: true,
+      docker: false,
+      services: {
+        docker: { ok: false, status: 'disabled' },
+        // A silent relay does not make the deployment unhealthy.
+        'stream-relay': { 'stream-relay': { ok: false, status: 'unhealthy' } },
+      },
+    });
+    expect(
+      (await get('/api/v1/scheduled-tasks/actions'))
+        .json<{ type: string }[]>()
+        .filter(({ type }) => type.startsWith('prune_')),
+    ).toEqual([]);
+
+    // Run history reads the database alone; the device names beside it belong to Android.
+    const history = await post('/automations/runs/history/search', {
+      ownerUserId: 'alice',
+    });
+    expect(history.statusCode).toBe(200);
+    expect(history.json()).toMatchObject({ items: [] });
+
+    const audit = await get('/api/v1/platform/security-audit');
+    expect(
+      audit.json<{ checks: { id: string }[] }>().checks.map(({ id }) => id),
+    ).toEqual([
+      'kernel_updates',
+      'unprivileged_bpf',
+      'host_virtualization',
+      'vm_console_limits',
+    ]);
+
+    // Without an engine, only a finished teardown shows that no session is left.
+    await app.get(FeatureFlagsService).settleTeardowns();
+    const owners = { ownerUserIds: ['alice'] };
+    for (const url of [
+      '/platform/display-sidecar/sessions/revoke',
+      '/devices/external/viewer-sessions/revoke',
+    ]) {
+      const response = await post(url, owners);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ released: 0 });
+    }
+  });
+
+  it('registers these routes outside Nest and refuses those of a feature that is off', async () => {
+    const routes: string[] = [];
+    let rawRoutes: string[] = [];
+    const app = await bootApp(async (created) => {
+      const fastify = created.getHttpAdapter().getInstance();
+      fastify.addHook('onRoute', ({ method, url }) => {
+        if (method !== 'HEAD') routes.push(`${String(method)} ${url}`);
+      });
+      await registerRawRoutes(created);
+      rawRoutes = [...routes].sort();
+    });
+    expect(rawRoutes).toEqual([
+      'GET /api/v1/events/ws',
+      'GET /backups/transfer/files/:fileName',
+      'GET /console/remote/sessions/:id',
+      'GET /console/vm/sessions/:id',
+      'GET /container-workspaces/streams/:id/session',
+      'GET /container-workspaces/streams/:id/socket',
+      'GET /host-agents/connect',
+      'GET /terminal/docker/containers/:id',
+      'POST /backups/transfer/upload',
+      'POST /container-workspaces/streams/:id/upload',
+      'POST /virtual-machines/transfer/volumes',
+    ]);
+
+    const changed = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/features',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+      payload: {
+        revision: 0,
+        changes: [
+          { key: 'feature.android', enabled: false },
+          { key: 'feature.docker', enabled: false },
+        ],
+      },
+    });
+    expect(changed.statusCode).toBe(200);
+
+    // Web lets the browser do everything, so only the orchestrator can refuse.
+    const web = jest.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          userId: 'alice',
+          accountSessionId: randomUUID(),
+          label: 'Alice',
+        }),
+      ),
+    );
+    const headers = {
+      host: 'rebroid.example.com',
+      origin: 'https://rebroid.example.com',
+      cookie: 'next-auth.session-token=abc',
+    };
+    const closed = (path: string) =>
+      new Promise<[number, string]>((resolve, reject) => {
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .injectWS(
+            path,
+            { headers },
+            {
+              onInit: (socket) =>
+                socket.once('close', (code, reason) =>
+                  resolve([code, reason.toString()]),
+                ),
+            },
+          )
+          .catch(reject);
+      });
+    try {
+      // Live events and backups are always on; they ask for a token or a session.
+      await expect(closed('/api/v1/events/ws?token=unknown')).resolves.toEqual([
+        1008,
+        'Live events are not authorized.',
+      ]);
+      for (const kind of ['vm', 'remote'])
+        await expect(
+          closed(`/console/${kind}/sessions/${randomUUID()}`),
+        ).resolves.toEqual([1008, 'denied']);
+      await expect(
+        closed(
+          `/terminal/docker/containers/${'a'.repeat(64)}?startedAt=2026-01-01T00:00:00Z`,
+        ),
+      ).resolves.toEqual([1008, 'Docker administration is turned off.']);
+      const upload = await app.inject({
+        method: 'POST',
+        url: `/virtual-machines/transfer/volumes?host=local&pool=${randomUUID()}&name=disk.raw`,
+        headers: {
+          ...headers,
+          'x-rebroid-volume-upload': '1',
+          'content-type': 'application/octet-stream',
+        },
+        payload: Buffer.from('image'),
+      });
+      expect(upload.statusCode).toBe(409);
+      expect(upload.json()).toMatchObject({ code: 'feature_disabled' });
+    } finally {
+      web.mockRestore();
+    }
+  });
+
+  it('serves the backup API behind the shared secret', async () => {
+    const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
     const requestedBy = { userId: 'admin', label: 'Admin' };
 
@@ -209,14 +545,7 @@ describe('AppModule', () => {
   });
 
   it('serves the restore API behind the shared secret', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
 
     expect(
@@ -279,7 +608,7 @@ describe('AppModule', () => {
   });
 
   it('stays healthy while a missing keyring blocks webhook secret operations', async () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     const keyFile = join(temporaryDirectory, 'missing-keyring');
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = keyFile;
     const database = await new DataSource({
@@ -302,14 +631,7 @@ describe('AppModule', () => {
     } finally {
       await database.destroy();
     }
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     expect(
       (await app.inject({ method: 'GET', url: '/health/live' })).statusCode,
     ).toBe(200);
@@ -328,7 +650,52 @@ describe('AppModule', () => {
     });
     expect(create.statusCode).toBe(503);
     expect(create.json()).toMatchObject({ code: 'webhook_key_unavailable' });
+    await expect(
+      app.get(AiProviderSettingsService).createProvider({
+        id: 'keyed',
+        label: 'Keyed',
+        kind: 'openai-compatible',
+        baseUrl: 'https://example.test/v1',
+        apiKey: 'test-key',
+        enabled: true,
+        models: [],
+      }),
+    ).rejects.toMatchObject({ response: { code: 'ai_key_unavailable' } });
     await expect(stat(keyFile)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('seals the plain AI provider keys of an earlier release when it starts', async () => {
+    setWorkflowKeyring(null);
+    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = join(
+      temporaryDirectory,
+      'input-keys',
+    );
+    const settingsPath = process.env.SETTINGS_PATH!;
+    await writeFile(
+      settingsPath,
+      JSON.stringify({
+        formatVersion: 1,
+        aiProviders: [
+          {
+            id: 'primary',
+            label: 'Primary',
+            kind: 'openai-compatible',
+            baseUrl: 'https://example.test/v1',
+            apiKey: 'plain-test-key',
+            enabled: true,
+            models: [],
+          },
+        ],
+      }),
+    );
+    await bootApp();
+
+    const settings = await readFile(settingsPath, 'utf8');
+    expect(settings).not.toContain('plain-test-key');
+    expect(JSON.parse(settings)).toMatchObject({
+      formatVersion: 3,
+      aiProviders: [{ id: 'primary', apiKey: { data: expect.any(String) } }],
+    });
   });
 
   it('preserves stored workflow results when recovering an interrupted run', async () => {
@@ -362,14 +729,7 @@ describe('AppModule', () => {
       await database.destroy();
     }
 
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
 
     const runs = app.get(AutomationRunsRepository);
     const recovered = await runs.findByOwnerAndId('owner', 'run');
@@ -396,15 +756,7 @@ describe('AppModule', () => {
   });
 
   it('boots with Fastify and initializes the SQLite schema', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     await app.getHttpAdapter().getInstance().ready();
 
     const scheduledTasks = await app.inject({
@@ -413,8 +765,51 @@ describe('AppModule', () => {
       headers: { 'x-orchestrator-secret': 'test-secret' },
     });
     expect(scheduledTasks.statusCode).toBe(200);
+    const seeded = scheduledTasks.json<ScheduledTask[]>();
+    expect(
+      Object.fromEntries(
+        seeded.map((task) => [task.predefinedKey, task.actionType]),
+      ),
+    ).toEqual({
+      'clean-orphaned-apk-files': 'clean_orphaned_apk_files',
+      'prune-docker-images': 'prune_images',
+      'clean-runtime-logs': 'clean_runtime_logs',
+      'clean-workflow-history': 'clean_workflow_history',
+      'clean-interrupted-image-builds': 'clean_interrupted_image_builds',
+      'clean-image-build-history': 'clean_image_build_history',
+      'prune-stopped-containers': 'prune_containers',
+      'prune-unused-networks': 'prune_networks',
+      'prune-unused-volumes': 'prune_volumes',
+      'full-docker-cleanup': 'prune_all',
+      'measure-docker-volume-sizes': 'measure_volume_sizes',
+    });
+    const actions = await app.inject({
+      method: 'GET',
+      url: '/api/v1/scheduled-tasks/actions',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    expect(
+      actions
+        .json<Array<{ type: string }>>()
+        .map(({ type }) => type)
+        .sort(),
+    ).toEqual(
+      [
+        'clean_orphaned_apk_files',
+        'prune_images',
+        'prune_containers',
+        'prune_networks',
+        'prune_volumes',
+        'prune_all',
+        'clean_runtime_logs',
+        'clean_workflow_history',
+        'clean_interrupted_image_builds',
+        'clean_image_build_history',
+        'measure_volume_sizes',
+      ].sort(),
+    );
     const historyTask = scheduledTasks
-      .json<ScheduledTaskDto[]>()
+      .json<ScheduledTask[]>()
       .find((task) => task.predefinedKey === 'clean-workflow-history');
     expect(historyTask).toMatchObject({
       enabled: true,
@@ -490,37 +885,26 @@ describe('AppModule', () => {
     expect(invalidBuildKind.statusCode).toBe(400);
 
     expect(response.json()).toMatchObject({ removeRuntimeOnStop: false });
-    const renderingUrl = '/api/v1/settings/android-rendering';
-    const rendering = await app.inject({
-      method: 'GET',
-      url: renderingUrl,
-      headers,
+    expect(response.json()).toMatchObject({
+      androidRendering: { mode: 'software', renderDevice: null },
     });
-    expect(rendering.statusCode).toBe(200);
-    expect(rendering.json()).toEqual({ mode: 'software', renderDevice: null });
+    const setRendering = (renderDevice: string | null) =>
+      app.inject({
+        method: 'PATCH',
+        url: '/api/v1/settings',
+        headers,
+        payload: { androidRendering: { mode: 'host', renderDevice } },
+      });
     for (const renderDevice of [
       null,
       '/dev/dri/../sda',
       '/dev/dri/renderD128\n',
-    ]) {
-      const invalid = await app.inject({
-        method: 'PUT',
-        url: renderingUrl,
-        headers,
-        payload: { mode: 'host', renderDevice },
-      });
-      expect(invalid.statusCode).toBe(400);
-    }
-    const saved = await app.inject({
-      method: 'PUT',
-      url: renderingUrl,
-      headers,
-      payload: { mode: 'host', renderDevice: '/dev/dri/renderD128' },
-    });
+    ])
+      expect((await setRendering(renderDevice)).statusCode).toBe(400);
+    const saved = await setRendering('/dev/dri/renderD128');
     expect(saved.statusCode).toBe(200);
-    expect(saved.json()).toEqual({
-      mode: 'host',
-      renderDevice: '/dev/dri/renderD128',
+    expect(saved.json()).toMatchObject({
+      androidRendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' },
     });
     const cleanupSettings = await app.inject({
       method: 'PATCH',
@@ -531,7 +915,7 @@ describe('AppModule', () => {
     expect(cleanupSettings.statusCode).toBe(200);
     expect(cleanupSettings.json()).toMatchObject({
       removeRuntimeOnStop: true,
-      androidRendering: saved.json(),
+      androidRendering: saved.json().androidRendering,
     });
     const unrelated = await app.inject({
       method: 'PATCH',
@@ -577,6 +961,7 @@ describe('AppModule', () => {
       id: 'queued',
       automationId: 'named',
       targetDeviceId: 'app-1',
+      targetKind: 'managed',
       status: 'queued',
       createdAt: '2026-01-04T00:00:00.000Z',
       workflowName: 'Visible workflow',
@@ -588,6 +973,7 @@ describe('AppModule', () => {
         id: 'ad-hoc',
         automationId: 'ephemeral-ai-1',
         targetDeviceId: 'app-2',
+        targetKind: 'managed',
         status: 'running',
         createdAt: '2026-01-03T00:00:00.000Z',
         workflowName: null,
@@ -597,6 +983,7 @@ describe('AppModule', () => {
         id: 'unknown',
         automationId: 'foreign',
         targetDeviceId: 'app-3',
+        targetKind: 'managed',
         status: 'running',
         createdAt: '2026-01-02T00:00:00.000Z',
         workflowName: null,
@@ -624,7 +1011,7 @@ describe('AppModule', () => {
       }),
       app.inject({
         method: 'GET',
-        url: '/api/v1/automations?ownerUserId=owner-1',
+        url: '/api/v1/automations/grid?ownerUserId=owner-1',
         headers,
       }),
     ]);

@@ -1,0 +1,109 @@
+import type {
+  VirtualMachineAgentCommand,
+  VirtualMachineHost,
+  VirtualMachineHostEnrolment,
+  VirtualMachineHostPublicKey
+} from '@/shared/contracts/virtual-machines'
+
+export const localHost: VirtualMachineHost = {
+  id: 'local',
+  name: 'This server',
+  kind: 'local',
+  enabled: true,
+  agent: null,
+  openEnrolment: null,
+  ssh: null,
+  state: {
+    state: 'connected',
+    since: '2026-12-17T08:00:00Z',
+    info: { hostname: 'rebroid', libvirtVersion: '10.2.0', qemuVersion: '8.2.0', kvm: true }
+  }
+}
+
+export const connectedState: VirtualMachineHost['state'] = {
+  state: 'connected',
+  since: '2026-12-17T09:30:00Z',
+  info: { hostname: 'kvm1', libvirtVersion: '9.0.0', qemuVersion: '7.2.0', kvm: false }
+}
+
+/** A host with an agent. Its agent data exists only while it is connected, as in the API. */
+export const agentHost = (
+  id: string,
+  state: VirtualMachineHost['state'],
+  overrides: Partial<VirtualMachineHost> = {}
+): VirtualMachineHost => ({
+  id,
+  name: id,
+  kind: 'agent',
+  enabled: state.state !== 'disabled',
+  agent: state.state === 'connected' ? { version: '0.9.0', address: '192.0.2.10', duplicate: null } : null,
+  openEnrolment: state.state === 'not-enrolled' ? { refusal: null } : null,
+  ssh: null,
+  state,
+  ...overrides
+})
+
+const agentCommandWith = (token: string, docker = false): VirtualMachineAgentCommand => ({
+  command: `docker run -d --name rebroid-host-agent --restart unless-stopped \\
+  --network host \\
+  -v rebroid-host-agent:/var/lib/rebroid-agent \\
+  -v /var/run/libvirt:/var/run/libvirt \\
+  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
+${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBROID_AGENT_TOKEN=${token} \\
+  ghcr.io/maeek/rebroid/host-agent:latest`,
+  compose: `services:
+  rebroid-host-agent:
+    image: ghcr.io/maeek/rebroid/host-agent:latest
+    container_name: rebroid-host-agent
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      REBROID_AGENT_TOKEN: ${token}
+    volumes:
+      - rebroid-host-agent:/var/lib/rebroid-agent
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
+  rebroid-host-agent:
+`
+})
+
+/** What the orchestrator shows before there is a token. */
+export const agentCommand = agentCommandWith('<token>')
+export const dockerAgentCommand = agentCommandWith('<token>', true)
+
+export const hostEnrolment = (
+  expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()
+): VirtualMachineHostEnrolment => ({ ...agentCommandWith('example-token'), expiresAt })
+
+/** A host Rebroid reaches over SSH. */
+export const sshHost = (
+  id: string,
+  state: VirtualMachineHost['state'],
+  ssh: Partial<NonNullable<VirtualMachineHost['ssh']>> = {},
+  name = id
+): VirtualMachineHost => ({
+  id,
+  name,
+  kind: 'ssh',
+  enabled: state.state !== 'disabled',
+  agent: null,
+  openEnrolment: null,
+  ssh: {
+    address: `${id}.example.com`,
+    port: 22,
+    username: 'root',
+    pinnedFingerprint: 'SHA256:pinned',
+    presentedFingerprint: null,
+    keyAuthorized: false,
+    ...ssh
+  },
+  state
+})
+
+export const hostKey: VirtualMachineHostPublicKey = {
+  publicKey: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA rebroid',
+  authorizedKey: 'restrict,port-forwarding,command="virt-ssh-helper" ssh-ed25519 AAAAC3 rebroid',
+  suggestedSshdConfig: 'Match User root\n  PermitTTY no',
+  pending: false
+}

@@ -101,7 +101,7 @@ describe('userService.changeOwnPassword', () => {
 
     vi.mocked(revokeViewerSessionsForUsers).mockRejectedValueOnce(new Error('sidecar unavailable'))
     await userService.changeOwnPassword(user.id, 'temporary-cleared', 'replacement-password')
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal), 'events')
     expect(hasPendingViewerRevocation(user.id)).toBe(true)
 
     await expect(userService.authenticate('user', 'temporary-cleared')).resolves.toBeNull()
@@ -296,7 +296,7 @@ describe('userService.changeOwnPassword', () => {
     await expect(userService.updateUser('admin', { groupIds: ['users'] }, await administrator())).rejects.toThrow(
       expected
     )
-    await expect(userService.setUserDisabled('admin', true, await administrator())).rejects.toThrow(expected)
+    await expect(userService.updateUser('admin', { disabled: true }, await administrator())).rejects.toThrow(expected)
     await expect(userService.deleteUser('admin', await administrator())).rejects.toThrow(expected)
     await expect(userService.deleteGroup('admins', await administrator())).rejects.toThrow(
       'Built-in groups cannot be deleted.'
@@ -358,11 +358,11 @@ describe('userService.changeOwnPassword', () => {
     })
     const defaultUser = await createUser({ username: 'default-user', password: 'original-password' })
     await userService.deleteGroup(group.id, await administrator())
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([operator.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([operator.id], expect.any(AbortSignal), 'events')
     expect(await userService.getUserById(operator.id)).toMatchObject({ groupIds: [], effectivePermissions: {} })
 
     await userService.updateGroup('users', { permissions: {} }, await administrator())
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([defaultUser.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([defaultUser.id], expect.any(AbortSignal), 'events')
     expect(
       (await userService.getUserById(defaultUser.id))?.effectivePermissions['applications:control-viewer']
     ).toBeUndefined()

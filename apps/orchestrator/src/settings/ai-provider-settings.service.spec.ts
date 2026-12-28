@@ -1,18 +1,20 @@
 import { BadRequestException } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
-import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import { withProviderChatResponse } from '../ai-provider/ai-provider-request';
+import { setWorkflowKeyring } from '../database/workflow-keyring';
+import { openAiProvider } from './ai-provider-keys';
 
 const createSettings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
+  androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
   defaultContainerImage: 'redroid/redroid:latest',
   externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,
-  defaultScrcpyTransport: viewerTransport.WebRTC,
   defaultInactivityTimeoutSeconds: 300,
   maxApkUploadSizeMb: 128,
+  setup: { status: 'done', completedAt: null, completedBy: null },
   services: {
     ocr: {
       endpoint: null,
@@ -109,6 +111,14 @@ const createService = (settings = createSettings()) => {
 };
 
 describe('AiProviderSettingsService', () => {
+  beforeEach(() => {
+    setWorkflowKeyring('a'.repeat(64));
+  });
+
+  afterEach(() => {
+    setWorkflowKeyring(null);
+  });
+
   it('exposes only the observed billing code and time for the matching OpenAI connection', async () => {
     const settings = createSettings();
     const provider = settings.aiProviders[0];
@@ -126,7 +136,11 @@ describe('AiProviderSettingsService', () => {
     const fetch = jest.spyOn(global, 'fetch');
     const modelResponse = (target = provider) =>
       withProviderChatResponse(
-        { provider: target, model: target.models[0], messages: [] },
+        {
+          provider: openAiProvider(target),
+          model: target.models[0],
+          messages: [],
+        },
         {},
         (response) => response.text(),
       );

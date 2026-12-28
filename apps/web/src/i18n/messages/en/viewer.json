@@ -62,16 +62,16 @@
       "startDefaults": "Start with defaults",
       "startProfile": "Start with profile",
       "restart": "Restart",
-      "recreateMenu": "Recreate runtime…",
+      "recreateMenu": "Recreate runtime",
       "startApp": "Start app",
       "stopApp": "Stop app",
       "restartApp": "Restart app",
       "stopTitle": "Stop {name}?",
       "restartTitle": "Restart {name}?",
-      "restartDescription": "Viewers briefly disconnect while Android restarts with the active profile.",
+      "restartDescription": "The live display will disconnect briefly while Android restarts with the active profile.",
       "recreateTitle": "Recreate the runtime for {name}?",
       "recreateTitleFallback": "Recreate the runtime for this app?",
-      "recreateDescription": "Rebroid replaces the container and network, then starts Android with the active profile. Data stored only in the old container is lost. Saved settings and persistent profiles are kept.",
+      "recreateDescription": "Recreate the container and network, then start Android with the active profile. Temporary container data is lost. Settings and persistent profiles are kept.",
       "recreateRuntime": "Recreate runtime",
       "startFailed": "Could not start app",
       "stopFailed": "Could not stop app",
@@ -85,9 +85,9 @@
     "loadFailed": "Could not load app",
     "loadFailedDescription": "Rebroid could not check the app’s status.",
     "adminView": "Display unavailable in administrator view",
-    "adminViewDescription": "Only the app owner can open this live display.",
+    "adminViewDescription": "Only the device owner can open its live display.",
     "stopped": "App is stopped",
-    "stoppedDescription": "The live display is available once the app is running.",
+    "stoppedDescription": "Start the device to see its screen.",
     "notRunning": "App is not running",
     "notRunningDescription": "Open the app to check its current status.",
     "accessUnavailable": "Viewer access unavailable",
@@ -95,7 +95,7 @@
     "shortcutUnavailable": "Shortcut result unavailable",
     "shortcutUnavailableDescription": "The app or its profile changed. Run the shortcut again to open its result.",
     "notReady": "App is not ready for viewing",
-    "notReadyDescription": "The app’s runtime changed while opening the display.",
+    "notReadyDescription": "The device's runtime changed while the display was opening.",
     "connectionPending": "The app is running, but the live display connection is still getting ready.",
     "openFailed": "Could not open live display",
     "openFailedDescription": "Rebroid could not start a display session.",
@@ -117,12 +117,12 @@
     "tryAgain": "Try again",
     "retryPending": "Retrying…",
     "openApp": "Open app",
-    "backToDevices": "Back to devices"
+    "backToDevices": "Back to machines"
   },
   "embed": {
     "tryAgain": "Try again",
     "openApp": "Open app",
-    "backToDevices": "Back to devices",
+    "backToDevices": "Back to machines",
     "androidDisplay": "Android display",
     "unavailable": "Viewer unavailable",
     "opening": "Opening display session…",
@@ -175,12 +175,15 @@
       "audioDisabled": "Audio disabled",
       "reconnecting": "Reconnecting…",
       "recovering": "Stream recovering",
-      "issue": "Stream issue"
+      "issue": "Stream issue",
+      "websocketFallback": "WebSocket",
+      "websocketFallbackDescription": "WebRTC is not available for this display. The stream uses WebSocket.",
+      "sharedStream": "Shared stream",
+      "sharedStreamDescription": "Another viewer started this stream. Its bitrate and sound settings apply."
     },
     "overlay": {
       "interrupted": "The connection to the device screen was interrupted.",
       "willResume": "The live display will resume when the connection returns.",
-      "h264Incompatible": "The device and browser could not agree on an H.264 profile. Choose WebSocket in Streaming settings to view the screen.",
       "reconnecting": "Reconnecting…",
       "paused": "Live display paused"
     }
@@ -249,7 +252,7 @@
       "unlimited": "Unlimited",
       "megabytes": "{size} MB",
       "cores": "{count, plural, one {# core} other {# cores}}",
-      "seconds": "{count, plural, one {# second} other {# seconds}}"
+      "minutes": "{count, plural, one {# minute} other {# minutes}}"
     },
     "startup": {
       "title": "Startup timings",
@@ -356,11 +359,11 @@
       },
       "removing": {
         "title": "Removing app",
-        "description": "The display closes while the app is being removed."
+        "description": "The device is being removed. Its display is no longer available."
       },
       "stopped": {
         "title": "App is stopped",
-        "description": "The live display is available once the app is running."
+        "description": "Start the device to see its screen."
       }
     }
   },
@@ -387,15 +390,6 @@
     "unavailableDescription": "This tool is unavailable for your account or disabled by the platform."
   },
   "files": {
-    "folder": "Folder",
-    "items": "{count, plural, one {# item} other {# items}}",
-    "nameErrors": {
-      "empty": "Enter a name.",
-      "reserved": "Choose a different name.",
-      "separator": "Names cannot contain path separators.",
-      "control": "Names cannot contain control characters.",
-      "tooLong": "Names cannot exceed {max, number} characters."
-    },
     "locations": {
       "downloads": "Downloads",
       "internal": "Internal storage",
@@ -405,120 +399,9 @@
       "dcim": "DCIM",
       "documents": "Documents"
     },
-    "locationsLabel": "File locations",
-    "moreFolders": "More folders",
-    "currentFolder": "Current folder",
-    "newFolder": "New folder",
-    "uploadFiles": "Upload files",
-    "saving": "Saving…",
-    "create": {
-      "title": "Create folder",
-      "description": "Create a folder in the current runtime directory.",
-      "label": "Folder name"
-    },
-    "rename": {
-      "title": "Rename item",
-      "description": "Rename this item without moving it to another directory.",
-      "label": "New name",
-      "submit": "Rename"
-    },
-    "delete": {
-      "folderTitle": "Delete folder?",
-      "fileTitle": "Delete file?",
-      "folderDescription": "Permanently delete “{path}” and everything inside it.",
-      "fileDescription": "Permanently delete “{path}”.",
-      "confirm": "Delete permanently",
-      "pending": "Deleting…",
-      "bulkTitle": "{count, plural, one {Delete # item?} other {Delete # items?}}",
-      "bulkDescription": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}}",
-      "bulkWithFolders": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}} Folders are deleted with everything inside them.",
-      "showItems": "Show items"
-    },
-    "inspector": {
-      "title": "File details",
-      "description": "Preview and actions for the selected file.",
-      "fileDetails": "File details",
-      "previewAlt": "Preview of {name}",
-      "path": "Path",
-      "type": "Type",
-      "file": "File",
-      "size": "Size",
-      "modified": "Modified",
-      "unknown": "Unknown"
-    },
-    "preparingDownload": "Preparing download…",
-    "download": "Download",
-    "deleteAction": "Delete",
-    "columns": {
-      "name": "Name",
-      "size": "Size",
-      "modified": "Modified"
-    },
-    "searchPlaceholder": "Search this folder",
-    "deleteSelected": "Delete selected",
-    "deleteSelectedCount": "Delete selected ({count, number})",
-    "sortLabel": "Sort by {field}, {direction, select, asc {ascending} other {descending}}",
-    "sort": "Sort",
-    "refreshing": "Refreshing…",
-    "entriesLabel": "Folder entries",
-    "openFolder": "Open folder",
-    "openNamed": "Open {name}",
-    "downloadNamed": "Download {name}",
-    "loadFailed": "Could not load this folder",
-    "tryAgain": "Try again",
-    "empty": {
-      "title": "This folder is empty",
-      "description": "Upload or drop files here, or choose another location."
-    },
     "unavailable": {
       "title": "Runtime files are unavailable",
       "description": "Start the application to browse its runtime data volume."
-    },
-    "status": {
-      "preparingMany": "Preparing {count, number} downloads.",
-      "preparingOne": "Preparing download for {name}.",
-      "entries": "{count, plural, one {# entry} other {# entries}} in {path}.",
-      "entriesRefreshing": "{count, plural, one {# entry} other {# entries}} in {path}, refreshing.",
-      "loading": "Loading {path}."
-    },
-    "destination": "Destination: {path}",
-    "uploads": {
-      "title": "Upload queue",
-      "active": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
-      "cancel": "Cancel {name}",
-      "retry": "Retry",
-      "skip": "Skip",
-      "replace": "Replace",
-      "dismiss": "Dismiss {name}",
-      "progressLabel": "Upload progress for {name}",
-      "status": {
-        "processing": "Processing…",
-        "progress": "{value, number, percent}",
-        "conflict": "File already exists",
-        "failed": "Failed",
-        "completed": "Complete",
-        "canceled": "Canceled",
-        "queued": "Queued"
-      },
-      "errors": {
-        "failed": "File upload failed.",
-        "invalidResponse": "The upload service returned an invalid response.",
-        "timedOut": "File upload timed out.",
-        "tooLarge": "File upload exceeds the {limit, number} MB limit."
-      }
-    },
-    "toasts": {
-      "created": "Folder created",
-      "createdDescription": "{name} is available in {path}.",
-      "createFailed": "Could not create folder",
-      "renamed": "Item renamed",
-      "renamedDescription": "{from} is now {to}.",
-      "renameFailed": "Could not rename item",
-      "deleted": "{count, plural, one {Item deleted} other {# items deleted}}",
-      "deletedDescription": "{name} was permanently deleted.",
-      "deleteFailed": "Could not delete item",
-      "bulkDeleteFailed": "Some items could not be deleted",
-      "downloadFailed": "Could not download file"
     }
   },
   "streaming": {
@@ -531,14 +414,24 @@
       "no-data": "No recent samples"
     },
     "sampleAt": "At {time}",
+    "connection": {
+      "fallbackTitle": "Streaming over WebSocket",
+      "fallback": {
+        "connection": "WebRTC didn't receive video. The viewer will try it again later.",
+        "codec": "This browser cannot play the video format of this device over WebRTC."
+      },
+      "sharedTitle": "Joined a running stream",
+      "sharedWithSound": "Another viewer started it, and its settings apply: {bitrate} Mbps, with sound.",
+      "sharedWithoutSound": "Another viewer started it, and its settings apply: {bitrate} Mbps, without sound."
+    },
     "health": {
       "title": "Stream health",
       "stalledTitle": "Video stalled",
-      "stalledDescription": "The device is producing frames that are not reaching the screen. The viewer resyncs or reconnects on its own.",
-      "idle": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero.",
-      "idleConfirmed": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero. The last frame was confirmed on screen.",
-      "dropping": "Frames were dropped in the last second. Occasional drops are normal; steady drops point to network or decoder load.",
-      "noData": "The viewer has not reported for a few seconds. The page may be in the background, or the stream may have closed.",
+      "stalledDescription": "Video frames aren't reaching your screen. The viewer will try to recover automatically.",
+      "idle": "The screen hasn't changed, so no new frames are needed. Zero FPS and bitrate are normal here.",
+      "idleConfirmed": "The screen hasn't changed. The last frame was confirmed on screen, so zero FPS and bitrate are normal.",
+      "dropping": "A few dropped frames are normal. Frequent drops may indicate a slow connection or an overloaded decoder.",
+      "noData": "No recent stream data. The tab may be in the background or the stream may have ended.",
       "waiting": "Collecting the first sample for this display…",
       "live": "New frames are reaching the screen."
     },
@@ -632,7 +525,7 @@
     "players": {
       "webcodecs": {
         "label": "Native low latency",
-        "description": "WebRTC native video with optimized Chromium WebCodecs and Firefox MediaSource fallback."
+        "description": "WebRTC native video. Over WebSocket: WebCodecs, or MediaSource in browsers without it."
       },
       "unavailable": {
         "notReady": "Browser APIs are not available yet.",
@@ -658,7 +551,7 @@
       "fpsValue": "{value, number} fps",
       "nativeResolution": "Native resolution",
       "longEdge": "{value, number}px long edge",
-      "encoderNote": "Encoder target {value} Mbps is an upper quality target. Wire bitrate reflects current encoded traffic and is naturally lower on static screens. Interactive streaming always requests native resolution at 60 fps.",
+      "encoderNote": "The {value} Mbps target controls video quality. Actual bitrate drops when the screen is still. The interactive stream requests native resolution at 60 fps.",
       "bitrate": "Bitrate",
       "bitrateDescription": "Stream bitrate in Mbps.",
       "bitrateRange": "Bitrate range"
@@ -820,106 +713,6 @@
       "blocker": "Blocker",
       "replan": "Replan",
       "replanIf": "Replan if"
-    }
-  },
-  "workflows": {
-    "deletedWorkflow": "Deleted workflow",
-    "launch": "Run workflow",
-    "details": {
-      "label": "Run details",
-      "notFound": "Workflow run not found",
-      "loadFailed": "Could not load workflow run",
-      "notFoundDescription": "This run is unavailable for this app.",
-      "retry": "Retry",
-      "runAgain": "Run again",
-      "fixInEditor": "Fix in editor",
-      "openInEditor": "Open in editor",
-      "stopping": "Stopping…",
-      "stopRun": "Stop run",
-      "refreshFailed": "Could not refresh workflow run",
-      "stopFailed": "Could not stop workflow run",
-      "summary": "Summary",
-      "events": "Events"
-    },
-    "fields": {
-      "runId": "Run ID",
-      "created": "Created",
-      "started": "Started",
-      "finished": "Finished",
-      "duration": "Duration",
-      "trigger": "Trigger",
-      "profile": "Profile"
-    },
-    "history": {
-      "title": "Run history",
-      "columns": {
-        "workflow": "Workflow",
-        "status": "Status",
-        "time": "Time",
-        "trigger": "Trigger",
-        "duration": "Duration"
-      },
-      "run": "Run {id}",
-      "searchPlaceholder": "Search workflows or run IDs",
-      "searchScope": "Device run history",
-      "searchDetail": "Run {id} · {status}",
-      "refreshFailed": "Could not refresh workflow runs",
-      "loadFailed": "Could not load workflow runs",
-      "emptyTitle": "No workflow runs yet",
-      "emptyDescription": "Run a workflow on this app to see it here.",
-      "itemLabel": "runs"
-    },
-    "trigger": {
-      "webhook": "Webhook",
-      "api": "API",
-      "manual": "Manual",
-      "schedule": "Scheduled"
-    },
-    "outcome": {
-      "steps": "{count, plural, one {# step} other {# steps}}",
-      "allPassed": "All {steps} passed in {duration}",
-      "finishedIn": "Finished in {duration}",
-      "failedBeforeFirst": "Failed before the first step",
-      "failedAtStep": "Failed at step {step, number, ::group-off}",
-      "passedStoppedAfter": "{passed} passed · stopped after {duration}",
-      "stoppedAfterStep": "Stopped after step {count, number}",
-      "stoppedBeforeFirst": "Stopped before the first step",
-      "passed": "{passed} passed",
-      "doneSoFar": "{steps} done so far",
-      "starting": "Starting",
-      "slowerThanUsual": "slower than usual ({usual})",
-      "fasterThanUsual": "faster than usual ({usual})",
-      "aboutAsFast": "about as fast as usual",
-      "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
-      "passedOfTotal": "{passed, number} of {total, number} passed",
-      "median": " · median {duration}"
-    },
-    "summary": {
-      "profile": {
-        "temporary": "temporary profile",
-        "named": "{name} profile",
-        "default": "default"
-      },
-      "stepFailed": "{step} failed",
-      "couldNotStart": "The workflow could not start",
-      "requestId": "Request ID",
-      "copyRequestId": "Copy request ID",
-      "steps": "Steps",
-      "skipped": "Skipped",
-      "lastRuns": "Last {count, number} runs",
-      "recentAria": "Last {count, number} runs, oldest first",
-      "recentRunAria": "{status} run from {date}",
-      "run": "Run",
-      "copyRunId": "Copy run ID",
-      "openTrace": "Open full trace",
-      "fullTrace": "Full trace",
-      "status": {
-        "passed": "Passed",
-        "failed": "Failed",
-        "stopped": "Stopped",
-        "running": "Running",
-        "queued": "Queued"
-      }
     }
   }
 }

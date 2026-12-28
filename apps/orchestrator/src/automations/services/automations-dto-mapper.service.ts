@@ -2,13 +2,17 @@ import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable } from '@nestjs/common';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import type { AutomationTag } from '@rebroid/core/automation/definition';
-import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
-  AutomationRunDto,
-  AutomationRunHistoryRowDto,
-} from '../dto/automation-run.dto';
-import { AutomationTriggerDto } from '../dto/automation-trigger.dto';
+  machineInputs,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
+import type { Automation as AutomationAnswer } from '@rebroid/core/contracts/automations';
+import type {
+  AutomationRun as AutomationRunAnswer,
+  AutomationRunHistoryRow,
+} from '@rebroid/core/contracts/automation-runs';
+import type { AutomationTrigger as AutomationTriggerAnswer } from '@rebroid/core/contracts/automation-triggers';
 import {
   Automation,
   AutomationLastStatus,
@@ -21,23 +25,23 @@ import {
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationStepResult } from '../runner/automation-runner.types';
 import { parseAutomationTagsJson } from '../tags/automation-tags';
+import { storedTargetOf } from './stored-target';
 
 @Injectable()
 export class AutomationsDtoMapper {
   constructor(private readonly definitions: AutomationDefinitionService) {}
 
-  automation(automation: Automation, latestRun?: AutomationRun): AutomationDto {
+  automation(
+    automation: Automation,
+    latestRun?: AutomationRun,
+  ): AutomationAnswer {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
     );
     return {
-      ...this.automationSummary(
-        automation,
-        definition.metadata.tags ?? [],
-        latestRun,
-      ),
+      ...this.automationSummary(automation, definition, latestRun),
       inputRevision: automation.inputRevision ?? 0,
-      ...(definition.spec.inputs?.length && {
+      ...(valueInputs(definition.spec.inputs).length > 0 && {
         configuredSecrets: Object.keys(
           JSON.parse(automation.inputSecretsJson ?? '{}') as object,
         ),
@@ -49,22 +53,23 @@ export class AutomationsDtoMapper {
 
   automationSummary(
     automation: Automation,
-    tags: AutomationTag[],
+    { metadata, spec }: AutomationDefinition,
     latestRun?: AutomationRun,
-  ): AutomationSummaryDto {
+  ) {
     return {
       id: automation.id,
       ownerUserId: automation.ownerUserId,
       name: automation.name,
       description: automation.description,
-      tags,
+      machineInputs: machineRequests(spec.inputs),
+      tags: metadata.tags ?? [],
       ...runSummary(latestRun),
       createdAt: toIso(automation.createdAt) ?? new Date().toISOString(),
       updatedAt: toIso(automation.updatedAt) ?? new Date().toISOString(),
     };
   }
 
-  run(run: AutomationRun): AutomationRunDto {
+  run(run: AutomationRun): AutomationRunAnswer {
     return {
       ...this.runFields(run),
       automationTriggerId: run.automationTriggerId,
@@ -82,10 +87,10 @@ export class AutomationsDtoMapper {
   runHistoryRow(
     run: AutomationRunSummaryFields,
     counts: Pick<
-      AutomationRunHistoryRowDto,
+      AutomationRunHistoryRow,
       'stepCount' | 'completedSteps' | 'failedSteps'
     >,
-  ): AutomationRunHistoryRowDto {
+  ): AutomationRunHistoryRow {
     return { ...this.runFields(run), ...counts };
   }
 
@@ -94,8 +99,8 @@ export class AutomationsDtoMapper {
       id: run.id,
       automationId: run.automationId,
       targetDeviceId: run.targetDeviceId,
+      ...targetKindOf(run),
       ...(run.targetKind === 'external' && {
-        targetKind: run.targetKind,
         targetAttachmentId: run.targetAttachmentId,
       }),
       targetProfileMode: run.targetProfileMode,
@@ -113,7 +118,7 @@ export class AutomationsDtoMapper {
   trigger(
     trigger: AutomationTrigger,
     latestRun?: AutomationRun,
-  ): AutomationTriggerDto {
+  ): AutomationTriggerAnswer {
     return {
       id: trigger.id,
       inputRevision: trigger.inputRevision ?? 0,
@@ -127,6 +132,7 @@ export class AutomationsDtoMapper {
       description: trigger.description,
       automationId: trigger.automationId,
       targetDeviceId: trigger.targetDeviceId,
+      target: storedTargetOf(trigger),
       profileMode: trigger.profileMode,
       profileName: trigger.profileName,
       enabled: trigger.enabled,
@@ -145,8 +151,36 @@ export class AutomationsDtoMapper {
   }
 }
 
+/** The machines a run has to be given, without their always equal `required`. */
+export const machineRequests = (
+  inputs: AutomationDefinition['spec']['inputs'],
+) => machineInputs(inputs).map(({ key, type }) => ({ key, type }));
+
+/** The kind of machine a run is on, with the host of a virtual machine or the id of a container. */
+export const targetKindOf = ({
+  targetKind = 'managed',
+  targetHostId,
+  targetAttachmentId,
+}: Pick<
+  AutomationRunSummaryFields,
+  'targetKind' | 'targetHostId' | 'targetAttachmentId'
+>) => ({
+  targetKind,
+  ...(targetKind === 'virtual-machine' && { targetHostId }),
+  ...(targetKind === 'container' &&
+    targetAttachmentId && { targetContainerId: targetAttachmentId }),
+});
+
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;
+
+const lastStatusOf: Record<AutomationRunStatus, AutomationLastStatus> = {
+  [AutomationRunStatus.Queued]: AutomationLastStatus.Running,
+  [AutomationRunStatus.Running]: AutomationLastStatus.Running,
+  [AutomationRunStatus.Success]: AutomationLastStatus.Success,
+  [AutomationRunStatus.Failed]: AutomationLastStatus.Failed,
+  [AutomationRunStatus.Canceled]: AutomationLastStatus.Canceled,
+};
 
 const runSummary = (
   run?: AutomationRun,
@@ -165,6 +199,7 @@ const runSummary = (
     return {
       lastRunId: null,
       lastRunAt,
+      lastSkippedAt: trigger.lastEnqueueFailureAt.toISOString(),
       lastStatus: AutomationLastStatus.Failed,
       lastError: trigger.lastEnqueueError,
     };
@@ -176,15 +211,7 @@ const runSummary = (
       lastError: null,
     };
 
-  let lastStatus = AutomationLastStatus.Running;
-  if (run.status === AutomationRunStatus.Success)
-    lastStatus = AutomationLastStatus.Success;
-  if (
-    run.status === AutomationRunStatus.Failed ||
-    run.status === AutomationRunStatus.Canceled
-  ) {
-    lastStatus = AutomationLastStatus.Failed;
-  }
+  const lastStatus = lastStatusOf[run.status];
   return {
     lastRunId: run.id,
     lastRunAt,

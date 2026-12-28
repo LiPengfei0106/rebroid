@@ -3,7 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
-import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
+import { IconPictureInPicture } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
@@ -28,6 +28,7 @@ import {
 import { ViewerPlaceholderScreen } from '@/features/applications/viewer/player/viewer-placeholder-screen'
 import { getScrcpySessionAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { pagePath } from '@/shared/navigation/path'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { ViewerActivityKeepalive } from './viewer-activity-keepalive'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -154,7 +155,7 @@ const EmbeddedViewerFallback = ({
   const t = useTranslations('viewer.embed')
   let action: StateViewAction = { label: t('tryAgain'), onClick: onRetry }
   if (error?.recovery === 'app') action = { label: t('openApp'), href: appResourceHref(app.id) }
-  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: '/devices' }
+  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: pagePath('/machines') }
 
   return (
     <div className='flex w-full items-center justify-center'>
@@ -182,9 +183,7 @@ const EmbeddedViewerFallback = ({
               placeholder={{
                 title: t('opening'),
                 description: loadingDescription,
-                toneClassName: 'text-primary',
-                Icon: IconLoader2,
-                showSpinner: true,
+                mood: 'tuning',
                 showProgress: false
               }}
             />

@@ -1,6 +1,5 @@
 {
   "fields": {
-    "labelWithUnit": "{label} ({unit})",
     "outOfRangeBoth": "Wpisz wartość od {min, number} do {max, number}.",
     "outOfRangeMin": "Wpisz wartość co najmniej {min, number}.",
     "outOfRangeMax": "Wpisz wartość co najwyżej {max, number}.",
@@ -12,7 +11,6 @@
     "no": "Nie",
     "useYaml": "Użyj opcji Edytuj YAML w menu kroku.",
     "editInYaml": "Edytuj {label} w YAML.",
-    "noVisualEditor": "Ta akcja nie ma jeszcze edytora wizualnego.",
     "durationPresets": "{label}: wartości gotowe",
     "seconds": "{seconds, number} s",
     "timeout": "Limit czasu",
@@ -60,13 +58,13 @@
     "advanced": "Limit czasu odczytu"
   },
   "clipboard": {
-    "get": "Zwraca tekst ze schowka i informację, czy urządzenie obsługuje odczyt schowka.",
+    "get": "Zwraca tekst ze schowka i informację, czy schowek można odczytać.",
     "setLabel": "Tekst schowka",
-    "setDescription": "Zastępuje zawartość schowka Androida."
+    "setDescription": "Zastępuje zawartość schowka."
   },
   "inputText": {
     "label": "Tekst do wpisania",
-    "description": "Wpisuje tekst w aktywne pole Androida."
+    "description": "Wpisuje tekst w aktywne pole."
   },
   "key": {
     "label": "Klawisz",
@@ -112,7 +110,7 @@
   },
   "swipeNormalized": {
     "summary": "{direction, select, up {Przesuń w górę} down {Przesuń w dół} left {Przesuń w lewo} right {Przesuń w prawo} other {Własne przesunięcie}} · {duration, number} ms",
-    "fingerDirection": "Kierunek palca",
+    "direction": "Kierunek przesunięcia",
     "up": "W górę",
     "down": "W dół",
     "left": "W lewo",
@@ -129,6 +127,36 @@
     "across": "W poziomie",
     "down": "W pionie",
     "center": "Środek"
+  },
+  "mouseClick": {
+    "button": "Przycisk",
+    "left": "Lewy przycisk",
+    "middle": "Środkowy przycisk",
+    "right": "Prawy przycisk",
+    "clicks": "Kliknięcia",
+    "single": "Pojedyncze kliknięcie",
+    "double": "Podwójne kliknięcie",
+    "triple": "Potrójne kliknięcie"
+  },
+  "mouseScroll": {
+    "summary": "{direction, select, up {W górę} other {W dół}}, {notches, plural, one {# skok} few {# skoki} many {# skoków} other {# skoku}}",
+    "direction": "Kierunek",
+    "up": "W górę",
+    "down": "W dół",
+    "notches": "Skoki kółka",
+    "position": "Pozycja wskaźnika"
+  },
+  "pressKeys": {
+    "keys": "Klawisze",
+    "custom": "Inne klawisze",
+    "customLabel": "Nazwy klawiszy",
+    "customDescription": "Nazwy połączone znakiem plus. Wszystkie oprócz ostatniej są przytrzymywane.",
+    "invalid": "Wpisz klawisze połączone znakiem plus, na przykład Ctrl+Alt+Delete, Win albo F5.",
+    "repeat": "Powtarzanie",
+    "times": "Naciśnięcia",
+    "timesDescription": "Ile razy naciskany jest ostatni klawisz.",
+    "timesSummary": "{count, plural, one {# raz} few {# razy} many {# razy} other {# razu}}",
+    "summaryEmpty": "Wybierz klawisze"
   },
   "uiText": {
     "tapSummary": "„{text}” · {match, select, contains {zawiera tekst} other {dokładna etykieta}}",
@@ -180,8 +208,7 @@
   },
   "debug": {
     "message": "Komunikat",
-    "messageDescription": "Zapisuje komunikat w wyniku uruchomienia tego kroku.",
-    "saveScreenshot": "Wykonuje nowy zrzut ekranu do wyniku uruchomienia tego kroku."
+    "messageDescription": "Zapisuje komunikat w wyniku uruchomienia tego kroku."
   },
   "flow": {
     "failLabel": "Komunikat błędu",
@@ -278,7 +305,13 @@
     "currentModel": "Model sterowania urządzeniem: {model}",
     "workflowDefault": "Domyślny dla przepływu",
     "capabilities": "Dozwolone możliwości",
-    "capabilitiesDescription": "Wartości domyślne wynikają z Twoich uprawnień. Agent otrzymuje w każdym uruchomieniu do pięciu odpowiednich możliwości.",
+    "capabilitiesDescription": "Wartości domyślne wynikają z Twoich uprawnień. Możliwości spoza domyślnych dostaje tylko wtedy, gdy zadanie prosi o nie po polsku lub angielsku.",
+    "capabilityEffects": {
+      "look": "Podgląd",
+      "control": "Sterowanie urządzeniem",
+      "files": "Zmiany plików",
+      "network": "Zmiany sieci"
+    },
     "resetCapabilities": "Przywróć domyślne dozwolone możliwości",
     "customize": "Dostosuj możliwości",
     "capabilityUnavailable": "Niedostępne dla tego konta.",
@@ -292,5 +325,43 @@
     "deny": "Odmawiaj",
     "allowListed": "Zezwalaj na polecenia z listy",
     "maxActions": "Maksymalna liczba akcji"
+  },
+  "waitForState": {
+    "label": "{machine, select, container {Czekaj, aż kontener} other {Czekaj, aż maszyna}}",
+    "running": "Zacznie działać",
+    "shutOff": "Przestanie działać",
+    "guestAgent": "Odpowie przez agenta gościa",
+    "healthy": "Przejdzie kontrolę stanu",
+    "runningDescription": "{machine, select, container {Program w kontenerze może się jeszcze uruchamiać.} other {System gościa może się jeszcze uruchamiać.}}",
+    "shutOffDescription": "{machine, select, container {Kontener, który sam się zakończył, liczy się jako wyłączony.} other {Maszyna po awarii liczy się jako wyłączona.}}",
+    "guestAgentDescription": "System gościa się uruchomił, a jego agent odpowiada.",
+    "healthyDescription": "Krok kończy się błędem, gdy kontener nie ma kontroli stanu.",
+    "waitUpTo": "Czekaj maksymalnie",
+    "summary": "{state}, do {seconds, number} s"
+  },
+  "runCommand": {
+    "command": "Polecenie",
+    "commandDescription": "Spacje oddzielają argumenty, a cudzysłowy je łączą. Zmienne, symbole wieloznaczne i potoki nie są rozwijane.",
+    "incomplete": "Zamknij cudzysłów lub usuń ukośnik odwrotny z końca.",
+    "summaryEmpty": "Wpisz polecenie",
+    "options": "Opcje polecenia",
+    "entries": "Program i argumenty",
+    "user": "Użytkownik",
+    "userDescription": "Nazwa lub identyfikator użytkownika, opcjonalnie z :grupa. Pozostaw puste, aby użyć domyślnego użytkownika kontenera.",
+    "workingDirectory": "Katalog roboczy",
+    "workingDirectoryDescription": "Pozostaw puste, aby użyć katalogu roboczego kontenera.",
+    "absolutePath": "Wpisz ścieżkę bezwzględną zaczynającą się od /.",
+    "timeLimit": "Limit czasu"
+  },
+  "snapshot": {
+    "name": "Nazwa migawki",
+    "createNameDescription": "Krok kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
+    "revertNameDescription": "Krok kończy się błędem, gdy maszyna nie ma migawki o tej nazwie.",
+    "invalidName": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+    "description": "Opis",
+    "revertTitle": "Przywrócenie odrzuca bieżący stan",
+    "revertWarning": "Przywrócenie odrzuci zmiany dysków i pamięci wprowadzone po utworzeniu migawki. Przepływ pracy nie poprosi o potwierdzenie. Maszyna powróci do stanu zasilania zapisanego w migawce.",
+    "summaryEmpty": "Podaj nazwę migawki",
+    "revertSummary": "{name}, odrzuca bieżący stan"
   }
 }

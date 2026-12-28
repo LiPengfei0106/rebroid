@@ -1,116 +1,9 @@
-/**
- * Every machine-readable code an orchestrator error response can carry.
- *
- * The web console maps each code to its own copy, so adding a code here is an
- * API change: regenerate the contracts and add a presenter in the web catalog.
- */
+import {
+  orchestratorErrorCodes,
+  type OrchestratorErrorCode,
+} from '@rebroid/core/contracts/error-codes';
 
-/** Codes derived from the HTTP status when a throw site supplies none. */
-export const statusErrorCodes = [
-  'validation',
-  'unauthenticated',
-  'forbidden',
-  'not_found',
-  'method_not_allowed',
-  'conflict',
-  'payload_too_large',
-  'rate_limited',
-  'bad_request',
-  'upstream_error',
-  'unavailable',
-  'upstream_timeout',
-  'internal',
-] as const;
-
-/** Managed devices: lifecycle, configuration and runtime state. */
-const applicationErrorCodes = [
-  'application_busy',
-  'application_removing',
-  'application_not_running',
-  'application_state_changed',
-  'application_name_taken',
-  'application_image_forbidden',
-  'application_container_args_forbidden',
-  'apk_unavailable',
-  'apk_blocked',
-  'apk_package_unavailable',
-  'open_app_quota_exceeded',
-  'runtime_file_exists',
-  'runtime_file_scope',
-  'network_egress_forbidden',
-  'control_rejected',
-  'control_not_dispatched',
-  'control_outcome_unknown',
-] as const;
-
-/** Container engine and platform services. */
-const platformErrorCodes = [
-  'container_engine_unavailable',
-  'display_sidecar_unavailable',
-  'display_sidecar_invalid_response',
-  'volume_helper_unavailable',
-] as const;
-
-/** External ADB devices. */
-const externalDeviceErrorCodes = [
-  'external_adb_already_registered',
-  'external_adb_attachment_changed',
-  'external_adb_attempt_conflict',
-  'external_adb_broker_outdated',
-  'external_adb_broker_unavailable',
-  'external_adb_endpoint_forbidden',
-  'external_desktop_unavailable',
-  'external_device_trust_disabled',
-] as const;
-
-/** Feature flags. */
-const featureErrorCodes = [
-  'feature_disabled',
-  'feature_unsupported',
-  'feature_read_only',
-  'feature_revision_conflict',
-  'feature_dependency_conflict',
-  'unknown_feature',
-] as const;
-
-/** Workflows, webhooks and their keys. */
-const workflowErrorCodes = [
-  'workflow_inputs_changed',
-  'webhook_workflow_changed',
-  'webhook_method_not_allowed',
-  'webhook_key_unavailable',
-] as const;
-
-/** Backups and restores. */
-const backupErrorCodes = [
-  'restore_in_progress',
-  'backup_in_progress',
-  'backup_file_invalid',
-  'backup_helper_unavailable',
-  'backup_setup_ineligible',
-  'insufficient_space',
-  'restore_preflight_unavailable',
-  'restore_requires_supervisor',
-] as const;
-
-/** Egress gateways and the devices routed through them. */
-const egressGatewayErrorCodes = [
-  'egress_gateway_in_use',
-  'egress_gateways_in_use',
-] as const;
-
-export const orchestratorErrorCodes = [
-  ...statusErrorCodes,
-  ...applicationErrorCodes,
-  ...platformErrorCodes,
-  ...externalDeviceErrorCodes,
-  ...featureErrorCodes,
-  ...workflowErrorCodes,
-  ...backupErrorCodes,
-  ...egressGatewayErrorCodes,
-] as const;
-
-export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];
+export type { OrchestratorErrorCode };
 
 const knownCodes = new Set<string>(orchestratorErrorCodes);
 
@@ -119,9 +12,7 @@ export const isOrchestratorErrorCode = (
 ): value is OrchestratorErrorCode =>
   typeof value === 'string' && knownCodes.has(value);
 
-export const statusErrorCode = (
-  status: number,
-): (typeof statusErrorCodes)[number] => {
+export const statusErrorCode = (status: number): OrchestratorErrorCode => {
   if (status === 400 || status === 422) return 'validation';
   if (status === 401) return 'unauthenticated';
   if (status === 403) return 'forbidden';

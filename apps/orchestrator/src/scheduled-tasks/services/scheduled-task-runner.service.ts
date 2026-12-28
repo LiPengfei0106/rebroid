@@ -10,7 +10,10 @@ import { publicFailureMessage } from '../../common/errors/public-failure-message
 import { ScheduledTaskLastStatus } from '../entities/scheduled-task.entity';
 import { requireScheduledTaskPayload } from '../persistence/scheduled-task-payload';
 import { ScheduledTasksRepository } from '../persistence/scheduled-tasks.repository';
-import { ScheduledTaskActionsService } from './scheduled-task-actions.service';
+import {
+  ScheduledTaskActionsService,
+  isActionUnavailableError,
+} from './scheduled-task-actions.service';
 import {
   ScheduledTaskCronRegistryService,
   type ScheduledTaskTick,
@@ -58,14 +61,20 @@ export class ScheduledTaskRunnerService {
         return;
       }
 
-      let lastStatus = ScheduledTaskLastStatus.Success;
+      let lastStatus: ScheduledTaskLastStatus = ScheduledTaskLastStatus.Success;
       let lastError: string | null = null;
       try {
         await this.actions.run(
           task.actionType,
           requireScheduledTaskPayload(task.payloadJson),
+          task.name,
         );
       } catch (error) {
+        // A gated action with its feature off: cron stays silent, Run now fails.
+        if (isActionUnavailableError(error)) {
+          if (tick) return;
+          throw error;
+        }
         lastStatus = ScheduledTaskLastStatus.Failed;
         lastError = publicFailureMessage(error);
         this.logger.warn(

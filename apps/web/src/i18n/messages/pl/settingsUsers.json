@@ -4,7 +4,6 @@
       "label": "Język domyślny",
       "description": "Nowe konta otrzymują ten język. Istniejące konta zachowują swój język."
     },
-    "title": "Zasady kont",
     "description": "Reguły logowania, haseł i sesji dla wszystkich kont oraz ustawienia domyślne dla nowych użytkowników.",
     "saveFailed": "Nie udało się zapisać zasad kont",
     "restored": "Przywrócono domyślne zasady kont",
@@ -31,7 +30,7 @@
     },
     "passwords": {
       "title": "Hasła",
-      "description": "Sprawdzane przy ustawianiu lub resetowaniu hasła. Istniejące hasła nadal działają.",
+      "description": "Te wymagania dotyczą ustawiania i resetowania hasła. Obecne hasła pozostają ważne.",
       "minimumLength": "Minimalna długość",
       "noMinimum": "Bez minimum"
     },
@@ -56,12 +55,12 @@
         "everyone": "Wszystkich"
       },
       "gracePeriod": "Czas na konfigurację",
-      "gracePeriodHint": "Jak długo użytkownicy mogą pracować, zanim konfiguracja stanie się obowiązkowa.",
+      "gracePeriodHint": "Czas na skonfigurowanie MFA, zanim stanie się obowiązkowe.",
       "atNextVisit": "Przy następnej wizycie"
     },
     "sessions": {
       "title": "Sesje",
-      "description": "Użytkownicy przeglądają i kończą swoje sesje w <link>ustawieniach zabezpieczeń</link>.",
+      "description": "Użytkownicy przeglądają i kończą swoje sesje w sekcji <link>Bezpieczeństwo</link> w menu konta.",
       "lifetime": "Czas trwania sesji",
       "lifetimeHint": "Każda wizyta przedłuża sesję do tego czasu. Dotyczy nowych logowań i następnej wizyty.",
       "idle": "Wyloguj przy bezczynności",
@@ -73,7 +72,7 @@
       "title": "Wyloguj wszystkich",
       "dirty": "Najpierw zapisz lub odrzuć zmiany.",
       "description": "Natychmiast kończy wszystkie sesje i otwarte podglądy, także Twoje. Tokeny API nadal działają.",
-      "action": "Wyloguj wszystkich…",
+      "action": "Wyloguj wszystkich",
       "failed": "Nie udało się wylogować wszystkich",
       "confirmTitle": "Wylogować wszystkich?",
       "confirmDescription": "Każdy użytkownik, także Ty, musi zalogować się ponownie. Otwarte podglądy zostaną zamknięte. Tokeny API nadal działają.",
@@ -101,7 +100,7 @@
       "description": "Przywraca wszystkim wartościom na tej stronie ich wbudowane ustawienia domyślne.",
       "restoreTitle": "Przywróć domyślne zasady kont",
       "restoreDescription": "Odrzuca niezapisane zmiany i natychmiast przywraca te reguły dla wszystkich kont.",
-      "action": "Przywróć domyślne…",
+      "action": "Przywróć domyślne",
       "confirmTitle": "Przywrócić domyślne zasady kont?",
       "confirmDescription": "Przywraca domyślne reguły haseł, logowania, sesji i nowych kont dla wszystkich.",
       "confirmAction": "Przywróć domyślne",
@@ -131,7 +130,7 @@
       "groupDescription": "Przyznaj lub odbierz uprawnienia członkom. „Nie ustawiono” pozostawia decyzję innym grupom; pierwszeństwo mają grupy położone niżej na liście."
     },
     "quotas": {
-      "description": "Limity zasobów dla aplikacji i sesji. Zmiany zostaną zastosowane po zapisaniu."
+      "description": "Ustaw limity zasobów maszyn i sesji. Zmiany zaczną obowiązywać po zapisaniu."
     },
     "loading": "Wczytywanie ustawień"
   },
@@ -186,7 +185,7 @@
     "dialogTitle": "Edytuj członkostwo w grupach",
     "dialogDescription": "Wybierz grupy tego użytkownika. Ich kolejność możesz zmienić na karcie Grupy.",
     "groups": "Grupy",
-    "groupsHint": "Usunięcie wszystkich grup przywraca grupę domyślną. Wybierz Zapisz użytkownika, aby zastosować zmiany członkostwa na tym koncie.",
+    "groupsHint": "Jeśli usuniesz wszystkie grupy, zostanie przypisana grupa domyślna. Zapisz użytkownika, aby zastosować zmiany.",
     "apply": "Zastosuj członkostwo",
     "assignedCount": "{count, plural, one {# przypisana grupa} few {# przypisane grupy} many {# przypisanych grup} other {# przypisanej grupy}}. Zmiany zostaną zastosowane po zapisaniu.",
     "search": "Szukaj przypisanych grup",
@@ -200,11 +199,6 @@
       "group": "Grupa",
       "priority": "Priorytet",
       "actions": "Działania na członkostwie"
-    },
-    "picker": {
-      "placeholder": "Wyszukaj i dodaj grupy",
-      "empty": "Żadna grupa nie pasuje do wyszukiwania.",
-      "selected": "Wybrano {selected, number} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
     }
   },
   "groupList": {
@@ -241,9 +235,9 @@
     "maxSessionSeconds": {
       "label": "Maks. limit sesji",
       "description": "Maksymalny limit czasu bezczynności, jaki może ustawić użytkownik.",
-      "suffix": " s",
-      "unit": "s",
-      "value": "{value, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}"
+      "suffix": " min",
+      "unit": "min",
+      "value": "{value, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
     },
     "maxMemoryMb": {
       "label": "Maks. RAM",
@@ -269,7 +263,10 @@
     "network-access": "Dostęp do sieci",
     "profiles-diagnostics": "Profile i diagnostyka",
     "viewer-files": "Podgląd i pliki",
-    "automations": "Automatyzacje"
+    "automations": "Automatyzacje",
+    "virtual-machines": "Maszyny wirtualne",
+    "container-workspaces": "Kontenery",
+    "remote-desktops": "Pulpity zdalne"
   },
   "permission": {
     "api-tokens:manage": {
@@ -342,7 +339,7 @@
     },
     "applications:change-container-args": {
       "name": "Zmiana argumentów kontenera",
-      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
+      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
     },
     "applications:configure-egress": {
       "name": "Konfigurowanie ruchu wychodzącego",
@@ -366,7 +363,7 @@
     },
     "applications:transfer-files": {
       "name": "Przesyłanie plików",
-      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
+      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
     },
     "applications:manage-files": {
       "name": "Zarządzanie plikami",
@@ -398,7 +395,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Kroki powłoki ADB",
-      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia działają w trybie uprzywilejowanym, mogą z nich korzystać tylko administratorzy, ponieważ uprzywilejowana powłoka ma dostęp do hosta."
+      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia mają dostęp do hosta, mogą z nich korzystać tylko administratorzy, ponieważ powłoka roota w Androidzie również ma do niego dostęp."
     },
     "automations:manage-network": {
       "name": "Zarządzanie zasadami sieci w automatyzacjach",
@@ -407,6 +404,98 @@
     "automations:run-ai": {
       "name": "Automatyzacje AI",
       "description": "Zezwalanie na kroki automatyzacji korzystające ze skonfigurowanych dostawców AI i wywołań narzędzi."
+    },
+    "virtual-machines:view": {
+      "name": "Podgląd maszyn wirtualnych",
+      "description": "Wyświetlanie własnych maszyn wirtualnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do maszyn wirtualnych wymaga tego uprawnienia."
+    },
+    "virtual-machines:start": {
+      "name": "Uruchamianie maszyn wirtualnych",
+      "description": "Uruchamianie i wznawianie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:stop": {
+      "name": "Zatrzymywanie maszyn wirtualnych",
+      "description": "Wyłączanie, wymuszone wyłączanie i wstrzymywanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:restart": {
+      "name": "Restartowanie maszyn wirtualnych",
+      "description": "Restartowanie i resetowanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:change-autostart": {
+      "name": "Zmiana autostartu maszyn wirtualnych",
+      "description": "Włączanie i wyłączanie autostartu własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:edit-details": {
+      "name": "Edycja szczegółów maszyn wirtualnych",
+      "description": "Zmiana wyświetlanej nazwy, ikony, koloru, tagów, notatki, procesorów, pamięci i niektórych ustawień urządzeń własnych maszyn wirtualnych oraz usuwanie ich dysków, interfejsów sieciowych i ekranów. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:configure-console": {
+      "name": "Konfiguracja konsol maszyn wirtualnych",
+      "description": "Konfigurowanie konsoli i wybór układu klawiatury własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:view-backend-details": {
+      "name": "Podgląd szczegółów zaplecza maszyn wirtualnych",
+      "description": "Wyświetlanie dysków, interfejsów sieciowych, urządzeń graficznych i XML własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:open-console": {
+      "name": "Otwieranie konsol maszyn wirtualnych",
+      "description": "Otwieranie graficznej konsoli maszyny wirtualnej, którą widzisz. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:control-console": {
+      "name": "Sterowanie konsolami maszyn wirtualnych",
+      "description": "Wysyłanie wejścia z klawiatury i wskaźnika z otwartej konsoli maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Synchronizacja schowka konsoli maszyny wirtualnej",
+      "description": "Kopiowanie tekstu między przeglądarką a otwartą konsolą maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
+    },
+    "virtual-machines:manage-snapshots": {
+      "name": "Zarządzanie migawkami maszyn wirtualnych",
+      "description": "Przeglądanie, tworzenie, przywracanie i usuwanie migawek posiadanych maszyn wirtualnych. Przywrócenie odrzuca wszystko, co stało się od migawki. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:create": {
+      "name": "Tworzenie maszyn wirtualnych z szablonów",
+      "description": "Tworzenie maszyn wirtualnych z szablonów udostępnionych przez administratorów; twórca zostaje ich właścicielem. Szablon może ograniczać liczbę maszyn jednego użytkownika. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:delete": {
+      "name": "Usuwanie maszyn wirtualnych",
+      "description": "Usuwanie posiadanych maszyn wirtualnych oraz dysków, których używają tylko one. Usuniętych maszyn i dysków nie da się przywrócić. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "container-workspaces:view": {
+      "name": "Podgląd kontenerów",
+      "description": "Wyświetlanie własnych kontenerów w Maszynach i otwieranie ich stron. Każde inne uprawnienie do kontenerów wymaga tego uprawnienia."
+    },
+    "container-workspaces:create": {
+      "name": "Tworzenie kontenerów",
+      "description": "Uruchamianie kontenerów ze środowisk oferowanych przez administratora; twórca zostaje ich właścicielem. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:operate": {
+      "name": "Uruchamianie, zatrzymywanie i usuwanie kontenerów",
+      "description": "Uruchamianie, zatrzymywanie i usuwanie własnych kontenerów oraz ich profili. Usuniętych profili nie da się przywrócić. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:open": {
+      "name": "Otwieranie ekranów kontenerów",
+      "description": "Otwieranie ekranu kontenera, który widzisz. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:control": {
+      "name": "Sterowanie ekranami kontenerów",
+      "description": "Wysyłanie plików oraz wejścia z klawiatury i wskaźnika do otwartego ekranu kontenera i korzystanie z jego schowka. Wymaga uprawnienia Otwieranie ekranów kontenerów."
+    },
+    "container-workspaces:change-idle-limit": {
+      "name": "Zmiana zatrzymywania nieużywanych kontenerów",
+      "description": "Ustawianie, jak długo własny kontener działa z zamkniętym ekranem, albo wyłączanie tego limitu. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "remote-desktops:view": {
+      "name": "Podgląd pulpitów zdalnych",
+      "description": "Wyświetlanie zapisanych przez siebie pulpitów zdalnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do pulpitów zdalnych wymaga tego uprawnienia."
+    },
+    "remote-desktops:create": {
+      "name": "Dodawanie pulpitów zdalnych",
+      "description": "Zapisywanie, zmienianie i usuwanie własnych pulpitów zdalnych pod dowolnym adresem, do którego serwer ma dostęp, także w jego sieci lokalnej. Potrzebne też do podania adresu pulpitu powiązanego z maszyną wirtualną. Wymaga uprawnienia Podgląd pulpitów zdalnych."
+    },
+    "remote-desktops:open": {
+      "name": "Otwieranie pulpitów zdalnych",
+      "description": "Łączenie się z pulpitem zdalnym, który widzisz, przez RDP, VNC lub SSH i korzystanie z jego schowka. Wymaga uprawnienia Podgląd pulpitów zdalnych."
     }
   },
   "permissionEditor": {
@@ -452,28 +541,22 @@
     "disableSelected": "Wyłącz zaznaczone",
     "deleteSelected": "Usuń zaznaczone",
     "gridLabel": "Użytkownicy",
+    "edit": "Edytuj użytkownika",
     "emptyTitle": "Nie ma jeszcze użytkowników",
     "emptyDescription": "Dodaj użytkownika, aby przyznać mu dostęp do platformy.",
     "enableSelectedCount": "Włącz zaznaczone ({count, number})",
     "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
     "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "enable": "Włącz użytkownika",
-    "disable": "Wyłącz użytkownika…",
+    "disable": "Wyłącz użytkownika",
     "delete": "Usuń"
   },
   "page": {
-    "section": "Użytkownicy i grupy",
-    "groups": "Grupy",
-    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków.",
-    "users": "Użytkownicy",
-    "user": "Użytkownik",
-    "group": "Grupa"
+    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków."
   },
   "groupEditor": {
     "saveFailed": "Nie udało się zapisać grupy",
     "description": "Domyślne uprawnienia i limity członków grupy.",
-    "saving": "Zapisywanie…",
-    "save": "Zapisz grupę",
     "adminQuotasDescription": "Limity zasobów dla aplikacji i sesji.",
     "adminQuotasTitle": "Limity bez ograniczeń",
     "adminQuotas": "Administratorzy nie mają limitów. Limity zasobów grup nie ograniczają administratorów."
@@ -482,8 +565,6 @@
     "saveFailed": "Nie udało się zapisać użytkownika",
     "description": "Ustawienia konta, limity, grupy i uprawnienia.",
     "passwordChangeRequired": "Wymagana zmiana hasła",
-    "saving": "Zapisywanie…",
-    "save": "Zapisz użytkownika",
     "quotasDescription": "Efektywne limity wynikające z wybranych grup."
   },
   "users": {
@@ -496,6 +577,7 @@
     "updateFailed": "Nie udało się zaktualizować niektórych użytkowników",
     "selectedDeleted": "Usunięto wybranych użytkowników",
     "selectedDeleteFailed": "Nie udało się usunąć niektórych użytkowników",
+    "signOutTitle": "Wylogować wszystkie sesje konta {name}?",
     "listLabel": "Lista użytkowników",
     "disableConfirm": {
       "titleOne": "Wyłączyć użytkownika {name}?",

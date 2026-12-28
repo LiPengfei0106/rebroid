@@ -3,7 +3,9 @@ import { fireEvent, render as renderTree, screen, waitFor, within } from '@testi
 import { beforeAll, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
 import { ExternalWorkflowRun } from './external-workflow-run'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -14,7 +16,7 @@ beforeAll(async () => {
 
 const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runAutomationAction: vi.fn() }))
 vi.mock('@/shared/ui/automation/use-workflow-run-updates', () => ({ useWorkflowRunUpdates: () => ({ active: false }) }))
@@ -23,6 +25,7 @@ it('opens shortcut review on the selected external device with reusable text and
   const option: RunnableAutomationOption = {
     id: 'workflow',
     name: 'Inventory',
+    machineInputs: [{ key: 'machine', type: 'android' }],
     inputRevision: 1,
     inputs: [
       { key: 'city', type: 'text' },
@@ -31,7 +34,8 @@ it('opens shortcut review on the selected external device with reusable text and
   }
   vi.mocked(getBff).mockResolvedValue({
     workflows: [option],
-    targets: [{ kind: 'external', id: 'phone', name: 'Lab phone' }]
+    targets: [{ kind: 'external', id: 'phone', name: 'Lab phone' }],
+    missing: {}
   })
   render(
     <ExternalWorkflowRun
@@ -46,7 +50,7 @@ it('opens shortcut review on the selected external device with reusable text and
   fireEvent.click(screen.getByRole('button', { name: 'Save as shortcut' }))
   const editor = within(await screen.findByRole('dialog', { name: 'New shortcut' }))
   expect(await editor.findByLabelText('city')).toHaveValue('Denver')
-  expect(editor.getByRole('combobox', { name: /^Device/ })).toHaveValue('Lab phone')
+  expect(editor.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Lab phone')
   expect(editor.getByRole('switch', { name: 'Review inputs before each run' })).toBeChecked()
   expect(editor.queryByDisplayValue('one launch only')).not.toBeInTheDocument()
   expect(runAutomationAction).not.toHaveBeenCalled()
@@ -56,6 +60,7 @@ it('discards entered values on a revision change and submits new values with the
   const option: RunnableAutomationOption = {
     id: 'workflow',
     name: 'Inventory',
+    machineInputs: [{ key: 'machine', type: 'android' }],
     inputRevision: 4,
     inputs: [{ key: 'pin', type: 'secret' }]
   }
@@ -77,7 +82,7 @@ it('discards entered values on a revision change and submits new values with the
   expect(screen.getByLabelText('pin')).toHaveValue('')
   expect(screen.getByLabelText('pin')).toHaveAttribute('type', 'text')
   fireEvent.change(screen.getByLabelText('pin'), { target: { value: 'public fixture' } })
-  vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
+  vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
   fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
   await waitFor(() =>
     expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith('workflow', {
@@ -88,4 +93,50 @@ it('discards entered values on a revision change and submits new values with the
     })
   )
   expect(await screen.findByText(/Workflow inputs changed/)).toBeVisible()
+})
+
+it('says in the active language that the inputs changed', async () => {
+  vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
+  renderWithLocale(
+    <ExternalWorkflowRun
+      deviceId='phone'
+      attachmentId='attachment'
+      initialWorkflowId='workflow'
+      workflows={[
+        { id: 'workflow', name: 'Inventory', machineInputs: [{ key: 'machine', type: 'android' }], inputRevision: 4 }
+      ]}
+    />,
+    'pl',
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
+  expect(await screen.findByText(/Dane wejściowe przepływu pracy uległy zmianie/)).toBeVisible()
+})
+
+it('shows why the server refused the run, with its kind in the active language', async () => {
+  vi.mocked(runAutomationAction).mockResolvedValue(
+    actionError({ message: 'The verified attachment changed. Open the device viewer again.', code: 'conflict' })
+  )
+  renderWithLocale(
+    <ExternalWorkflowRun
+      deviceId='phone'
+      attachmentId='attachment'
+      initialWorkflowId='workflow'
+      workflows={[
+        {
+          id: 'workflow',
+          name: 'Inventory',
+          machineInputs: [{ key: 'machine', type: 'android' }],
+          inputRevision: 1,
+          inputs: []
+        }
+      ]}
+    />,
+    'pl',
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
+  expect(
+    await screen.findByText(/^Element zmienił się lub jest w użyciu\..*The verified attachment changed/)
+  ).toBeVisible()
 })

@@ -2,103 +2,87 @@ import { FeaturesPage, FeaturesPageLoading } from '@/features/platform/features/
 import { DockerOverviewPageClient } from '@/features/platform/pages/docker-overview/page-client'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { previewFeature, usagePreviewFeatures } from '@/shared/testing/preview-features'
 import { OrchestratorServicePage } from './infrastructure-service-page'
 import { ServiceSettingsPage } from './service-settings-page'
 import { PlatformServicesPage } from './services-page'
-import { PlatformServicesPageSkeleton } from './services-page-skeleton'
-import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
-import type { FeatureFlagState, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
-
-const previewFeature = (key: FeatureFlagState['key']): FeatureFlagState => ({
-  key,
-  owner: 'display',
-  description: 'Preview service.',
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  effective: true,
-  syncStatus: 'applied',
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  revision: 1,
-  dependencies: [],
-  conflicts: []
-})
+import { ServicesInventorySkeleton } from './services-page-skeleton'
+import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
+import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 export const inventoryPreviewManifest: FeatureFlagManifest = {
   revision: 1,
-  features: [{ ...previewFeature('feature.external-devices'), owner: 'android-apps' }]
+  features: [...usagePreviewFeatures, previewFeature('feature.external-devices', 'android-apps')]
 }
 
-export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
+const vmDescription =
+  'Adds the Virtual machines pages to Administration and Machines. Hosts are added under Administration → Virtual machines → Hosts.'
+
+export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureFlagManifest => ({
   revision: 1,
   features: [
+    ...usagePreviewFeatures,
+    ...(noVmHost
+      ? [
+          {
+            ...previewFeature('feature.virtual-machines', 'virtual-machines', vmDescription),
+            enabled: false,
+            supported: true,
+            effective: false
+          }
+        ]
+      : []),
     {
-      ...previewFeature('feature.ocr'),
-      owner: 'automations',
-      description: 'OCR-backed automation perception.',
+      ...previewFeature('feature.ocr', 'automations', 'OCR-backed automation perception.'),
       enabled: all,
       supported: all,
+      ...(!all && {
+        support: { status: 'not_configured' as const, message: 'OCR URL not configured. Set OCR_SIDECAR_BASE_URL.' }
+      }),
       effective: all
     },
     {
-      ...previewFeature('feature.firewall'),
-      owner: 'network-policy',
-      description: 'Host firewall policy enforcement.',
+      ...previewFeature('feature.firewall', 'network-policy', 'Host firewall policy enforcement.'),
       enabled: all,
       effective: all
     },
     {
-      ...previewFeature('feature.egress-gateways'),
-      owner: 'network-policy',
-      description: 'Route device internet traffic through VPN containers on the host.',
+      ...previewFeature(
+        'feature.egress-gateways',
+        'network-policy',
+        'Route device internet traffic through VPN containers on the host.'
+      ),
       enabled: all,
       effective: all,
       dependencies: ['feature.firewall']
     },
+    previewFeature('feature.image-builder', 'container-images', 'Custom managed container image builds.'),
     {
-      ...previewFeature('feature.image-builder'),
-      owner: 'container-images',
-      description: 'Custom managed container image builds.'
-    },
-    {
-      ...previewFeature('feature.display-virtual'),
-      description: 'Extra virtual displays in the device viewer.',
+      ...previewFeature('feature.display-virtual', 'display', 'Extra virtual displays in the device viewer.'),
       enabled: false,
       effective: false,
       syncStatus: 'failed' as const
     },
     {
-      ...previewFeature('feature.ai'),
-      owner: 'automations',
-      description: 'AI providers, device-agent tasks, and workflow drafting.',
+      ...previewFeature('feature.ai', 'automations', 'AI providers, device-agent tasks, and workflow drafting.'),
       enabled: false,
       effective: false
     },
     {
-      ...previewFeature('feature.workflows'),
-      owner: 'automations',
-      description: 'Workflow editing, manual runs, and scheduled triggers.',
+      ...previewFeature('feature.workflows', 'automations', 'Workflow editing, manual runs, and scheduled triggers.'),
       disablePolicy: 'drain_active'
     },
+    previewFeature('feature.resource-quota', 'android-apps', 'Per-user open app, CPU, memory, and session limits.'),
     {
-      ...previewFeature('feature.resource-quota'),
-      owner: 'android-apps',
-      description: 'Per-user open app, CPU, memory, and session limits.'
-    },
-    {
-      ...previewFeature('feature.display-webrtc'),
-      description: 'Live viewer streaming over WebRTC.',
+      ...previewFeature('feature.display-webrtc', 'display', 'Live viewer streaming over WebRTC.'),
       disablePolicy: 'drain_active'
     }
   ]
 })
 
-export const FeaturesPreview = ({ loading = false }: { loading?: boolean }) => (
-  <FeatureFlagsProvider manifest={servicesPreviewManifest()}>
-    {loading ? <FeaturesPageLoading /> : <FeaturesPage initialManifest={servicesPreviewManifest()} />}
+export const FeaturesPreview = ({ loading = false, noVmHost = false }: { loading?: boolean; noVmHost?: boolean }) => (
+  <FeatureFlagsProvider manifest={servicesPreviewManifest(false, noVmHost)}>
+    {loading ? <FeaturesPageLoading /> : <FeaturesPage initialManifest={servicesPreviewManifest(false, noVmHost)} />}
   </FeatureFlagsProvider>
 )
 
@@ -126,18 +110,20 @@ export const InfrastructureServicePreview = ({
 export const ServicesPreview = ({
   all = false,
   loading = false,
-  unavailable = false
+  unavailable = false,
+  vmHosts = false
 }: {
   all?: boolean
   loading?: boolean
   unavailable?: boolean
+  vmHosts?: boolean
 }) => (
   <FeatureFlagsProvider manifest={servicesPreviewManifest(all)}>
     {loading ? (
-      <PlatformServicesPageSkeleton />
+      <ServicesInventorySkeleton />
     ) : (
       <PlatformServicesPage
-        initialHealth={unavailable ? null : servicesPreviewHealth}
+        initialHealth={servicesPreviewHealthFor(unavailable, vmHosts)}
         initialSettings={defaultOrchestratorUiSettings}
       />
     )}
@@ -170,4 +156,50 @@ export const servicesPreviewHealth: OrchestratorHealth = {
     firewall: { ok: false, status: 'offline', message: 'Firewall agent could not be reached.' },
     ocr: { ok: false, status: 'disabled', message: 'OCR is disabled.' }
   }
+}
+
+const vmHostEntry = (
+  hostId: string,
+  name: string,
+  kind: 'local' | 'agent' | 'ssh',
+  health: Pick<ServiceHealth, 'ok' | 'status' | 'message'>,
+  console?: { sshSession: 'open' | 'idle'; lastFailure: { reason: string; at: string } | null }
+): ServiceHealth => ({
+  ...health,
+  details: { hostId, name, kind, ...(console && { console }) }
+})
+
+const servicesPreviewHealthWithHosts: OrchestratorHealth = {
+  ...servicesPreviewHealth,
+  services: {
+    ...servicesPreviewHealth.services,
+    libvirt: {
+      local: vmHostEntry('local', 'This host', 'local', { ok: true, status: 'healthy', message: 'Connected' }),
+      lab: vmHostEntry('lab', 'Lab server', 'agent', {
+        ok: false,
+        status: 'offline',
+        message: 'The host is unreachable.'
+      }),
+      rack: vmHostEntry('rack', 'Rack server', 'agent', {
+        ok: true,
+        status: 'healthy',
+        message: 'Connected without KVM'
+      }),
+      attic: vmHostEntry(
+        'attic',
+        'Attic server',
+        'ssh',
+        { ok: true, status: 'healthy', message: 'Connected' },
+        {
+          sshSession: 'open',
+          lastFailure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00.000Z' }
+        }
+      )
+    }
+  }
+}
+
+function servicesPreviewHealthFor(unavailable: boolean, vmHosts: boolean) {
+  if (unavailable) return null
+  return vmHosts ? servicesPreviewHealthWithHosts : servicesPreviewHealth
 }

@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "Audit log",
     "description": "Review administrative and application activity. Select an event to inspect its details."
   },
   "loadingApplication": "Application",
@@ -9,8 +7,6 @@
     "auditPlaceholder": "Search audit log",
     "appPlaceholder": "Search activity",
     "label": "Search actor, action, resource, or details",
-    "auditScope": "Audit log",
-    "appScope": "Device activity",
     "appRegion": "App activity",
     "eventUnavailable": "Activity event unavailable."
   },
@@ -62,7 +58,7 @@
     "inspectBy": "Inspect {action} by {actor}",
     "details": "Details",
     "emptyTitle": "No activity yet",
-    "emptyDescription": "Recorded events will appear here after actions finish. You can also widen the date range.",
+    "emptyDescription": "Try a wider date range.",
     "itemLabel": "events"
   },
   "toolbar": {
@@ -98,12 +94,14 @@
     "sheetDescription": "Recorded details of this audit event.",
     "sheetTitle": "Event details",
     "succeeded": "{actor} {verb, select, clone {cloned} create {created} delete {deleted} purge {purged} remove {removed} reset {reset} revoke {revoked} run {ran} start {started} stop {stopped} update {updated} other {updated}}{withTarget, select, yes { {target}} other {}}",
-    "failed": "{actor} could not {verb, select, clone {clone} create {create} delete {delete} purge {purge} remove {remove} reset {reset} revoke {revoke} run {run} start {start} stop {stop} update {update} other {update}}{withTarget, select, yes { {target}} other {}}"
+    "failed": "{actor} could not {verb, select, clone {clone} create {create} delete {delete} purge {purge} remove {remove} reset {reset} revoke {revoke} run {run} start {start} stop {stop} update {update} other {update}}{withTarget, select, yes { {target}} other {}}",
+    "machine": "Virtual machine",
+    "workflow": "Workflow"
   },
   "retention": {
     "title": "Activity retention",
-    "description": "Choose how long audit events are kept before automatic deletion.",
-    "label": "Retention days",
+    "description": "Automatically delete audit events after this time.",
+    "label": "Keep events for",
     "hint": "Keep events for {min, number}–{max, number} days. The default is {default, plural, one {# day} other {# days}}.",
     "unit": "days",
     "saving": "Saving…",

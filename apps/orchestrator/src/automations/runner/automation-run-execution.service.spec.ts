@@ -13,7 +13,8 @@ import { AutomationAuthorizationError } from './automation-run-authorization.ser
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
-import { AutomationRunnerTargetService } from './automation-runner-target.service';
+import { needsOf } from '../testing/command-registry';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 
 const queuedRun = {
@@ -28,8 +29,10 @@ const queuedRun = {
   startedAt: null,
 };
 
+const inputs = [{ key: 'machine', type: 'android', required: true }];
+
 const runnable = {
-  definition: { spec: { steps: [] } },
+  definition: { spec: { inputs, steps: [] } },
   entity: { id: 'automation-1', ownerUserId: 'owner-1' },
   ephemeral: true,
 };
@@ -91,21 +94,20 @@ const createExecution = ({
     events as never,
     { resolve } as never,
     { executeSteps } as never,
-    new AutomationRunnerTargetService(
-      {
-        get: getTarget,
-        start,
-        captureAutomationTarget: async (app: typeof target) => ({
-          ...app,
-          containerStartedAt: '2026-11-12T10:00:00Z',
-        }),
-      } as never,
-      { assertAllowed } as never,
-    ),
+    androidWorkflowTargets({
+      get: getTarget,
+      start,
+      captureAutomationTarget: async (app: typeof target) => ({
+        ...app,
+        containerStartedAt: '2026-11-12T10:00:00Z',
+      }),
+    }),
     ephemeral as never,
     metrics,
     { assertEnabled } as never,
     egressRoutes as never,
+    { assertAllowed } as never,
+    { needsOf } as never,
   );
   return {
     service,
@@ -594,10 +596,12 @@ describe('AutomationRunExecutionService', () => {
       service,
       metrics,
       { assertEnabled: jest.fn() } as never,
-      {} as never,
+      { needsOf } as never,
       {} as never,
       new InstanceAdmissionService(),
       egressRoutesFake() as never,
+      androidWorkflowTargets(),
+      {} as never,
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());
@@ -879,24 +883,23 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       events as never,
       { resolve: jest.fn().mockResolvedValue(runnable) } as never,
       { executeSteps } as never,
-      new AutomationRunnerTargetService(
-        {
-          getAutomationDevice,
-          connectExternalUnattended,
-          releaseExternalUnattended,
-          captureAutomationTarget: async (app: typeof offline) => app,
-          withAutomationTarget: async (
-            app: typeof offline,
-            _signal: AbortSignal,
-            operation: (device: typeof offline) => Promise<unknown>,
-          ) => operation(app),
-        } as never,
-        { assertAllowed } as never,
-      ),
+      androidWorkflowTargets({
+        getAutomationDevice,
+        connectExternalUnattended,
+        releaseExternalUnattended,
+        captureAutomationTarget: async (app: typeof offline) => app,
+        withAutomationTarget: async (
+          app: typeof offline,
+          _signal: AbortSignal,
+          operation: (device: typeof offline) => Promise<unknown>,
+        ) => operation(app),
+      }),
       { delete: jest.fn() } as never,
       new MetricsService(),
       { assertEnabled: jest.fn() } as never,
       egressRoutesFake() as never,
+      { assertAllowed } as never,
+      { needsOf } as never,
     );
 
     await service.execute(runInput());
@@ -951,23 +954,22 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       events as never,
       { resolve: jest.fn().mockResolvedValue(runnable) } as never,
       { executeSteps: jest.fn() } as never,
-      new AutomationRunnerTargetService(
-        {
-          getAutomationDevice: jest.fn().mockResolvedValue({
-            id: 'phone',
-            kind: 'external',
-            ownerUserId: queuedRun.ownerUserId,
-            attachmentId: null,
-            unattendedConnect: false,
-          }),
-          connectExternalUnattended,
-        } as never,
-        { assertAllowed: jest.fn() } as never,
-      ),
+      androidWorkflowTargets({
+        getAutomationDevice: jest.fn().mockResolvedValue({
+          id: 'phone',
+          kind: 'external',
+          ownerUserId: queuedRun.ownerUserId,
+          attachmentId: null,
+          unattendedConnect: false,
+        }),
+        connectExternalUnattended,
+      }),
       { delete: jest.fn() } as never,
       new MetricsService(),
       { assertEnabled: jest.fn() } as never,
       egressRoutesFake() as never,
+      { assertAllowed: jest.fn() } as never,
+      { needsOf } as never,
     );
 
     await service.execute(runInput());

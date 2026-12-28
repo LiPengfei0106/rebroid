@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { focusRingClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { RebroidIcon } from '@/shared/ui/branding/rebroid-icon'
+import { pagePath } from '@/shared/navigation/path'
+import { LivingMark } from '@/shared/ui/branding/living-mark'
 import { NavigationControls } from './navigation-controls/navigation-controls'
 import { NavigationHint } from './navigation-hint'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
@@ -33,7 +34,7 @@ export default function Sidebar({
   const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const home = (
     <Link
-      href='/devices'
+      href={pagePath('/machines')}
       aria-label={productName}
       className={cn(
         'touch-control inline-flex h-(--page-header-control-size) min-w-0 items-center rounded-control px-1.5',
@@ -41,7 +42,7 @@ export default function Sidebar({
         collapsed ? 'w-9 touch:min-w-0 touch:pl-3' : 'max-w-44'
       )}
     >
-      <RebroidIcon />
+      <LivingMark />
       <span
         aria-hidden={collapsed}
         className={cn(

@@ -66,8 +66,7 @@ export RUNTIME_LOGS_DIR="${RUNTIME_LOGS_DIR:-/app/data/runtime-logs}"
 export DOCKER_SOCKET_PATH="${DOCKER_SOCKET_PATH:-/var/run/docker.sock}"
 
 if [ -z "${DOCKER_HOST:-}" ] && [ ! -S "$DOCKER_SOCKET_PATH" ]; then
-  echo "No external Docker-compatible engine socket found at $DOCKER_SOCKET_PATH" >&2
-  exit 1
+  echo "No container engine socket at $DOCKER_SOCKET_PATH. Docker, Android and containers are unavailable; mount the socket there to use them." >&2
 fi
 
 # external-adb is optional: compose.yaml sets its URL only when it is installed.
@@ -105,11 +104,21 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
     echo "Could not publish the firewall agent secret to $firewall_secret_dir" >&2
     exit 1
   fi
+  # The stream relay is optional too. It runs as user and group 10001 and
+  # mounts only this directory.
+  stream_relay_secret_dir="${STREAM_RELAY_SECRET_DIR:-/app/stream-relay-secrets}"
+  if [ -n "${STREAM_RELAY_SOCKET:-}" ] && [ -d "$stream_relay_secret_dir" ] \
+    && ! publish_group_readable_copy "$secret_file" "$stream_relay_secret_dir/rebroid-shared-secret" 10001; then
+    echo "Could not publish the stream relay secret to $stream_relay_secret_dir" >&2
+    exit 1
+  fi
   export ORCHESTRATOR_SHARED_SECRET="$(cat "$secret_file")"
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"
 
-export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-/app/workflow-secrets/input-keys}"
-
+# A restore replaces the keyring at the default path, but never a file the
+# operator named. Set always, so .env cannot change what the default is.
+export WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE=/app/workflow-secrets/input-keys
+export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-$WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE}"
 
 exec "$@"

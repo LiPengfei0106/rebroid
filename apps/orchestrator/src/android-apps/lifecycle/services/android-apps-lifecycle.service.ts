@@ -1,18 +1,23 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { CloneAndroidApplicationDto } from '../../common/dto/clone-android-application.dto';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
-import { RemoveAndroidApplicationDto } from '../../common/dto/remove-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import type {
+  CloneAndroidDevice,
+  CreateAndroidDevice,
+  RemoveAndroidDeviceQuery,
+  StartAndroidDevice,
+  UpdateAndroidDevice,
+  UpdateAndroidDeviceApk,
+} from '@rebroid/core/contracts/android-devices';
 import type { InactivityCandidate } from '../../common/utils/android-apps-inactivity.utils';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
-import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
-import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
-import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import type { ApplicationImageAccess } from '../utils/application-image-access';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { errorBody } from '../../../common/errors/error-body';
+import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../../host-disk/contracts/host-disk.port';
 import {
   INSTANCE_ADMISSION,
   type AdmissionWork,
@@ -30,6 +35,7 @@ export class AndroidAppsLifecycleService {
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   defaultImagePlayServices() {
@@ -37,39 +43,33 @@ export class AndroidAppsLifecycleService {
   }
 
   create(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.admission.admit('device_change', () =>
+    return this.admitWithRoom('device_change', () =>
       this.configuration.create(dto, maxOpenApps, imageAccess),
     );
   }
 
   clone(
     id: string,
-    dto: CloneAndroidApplicationDto,
+    dto: CloneAndroidDevice,
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.admission.admit('device_change', () =>
+    return this.admitWithRoom('device_change', () =>
       this.configuration.clone(id, dto, maxOpenApps, imageAccess),
     );
   }
 
   update(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess?: ApplicationImageAccess,
   ) {
     return this.admitCommand('device_change', id, () =>
       this.configuration.update(id, dto, imageAccess),
-    );
-  }
-
-  switchProfile(id: string, dto: SwitchApplicationProfileDto) {
-    return this.admitRuntimeCommand('device_change', id, () =>
-      this.configuration.switchProfile(id, dto),
     );
   }
 
@@ -79,19 +79,25 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  start(
-    id: string,
-    dto: StartAndroidApplicationDto = {},
-    maxOpenApps?: number,
-  ) {
+  start(id: string, dto: StartAndroidDevice = {}, maxOpenApps?: number) {
     return this.admitRuntimeCommand('device_start', id, () =>
       this.power.start(id, dto, maxOpenApps),
     );
   }
 
-  recreate(id: string, maxOpenApps?: number) {
+  /**
+   * Starts a device that Rebroid stopped for a backup or a restore. It ran
+   * before, so a disk that filled up since does not keep it off.
+   */
+  startAgain(id: string, maxOpenApps?: number) {
     return this.admitRuntimeCommand('device_start', id, () =>
-      this.power.recreate(id, maxOpenApps),
+      this.power.start(id, {}, maxOpenApps, { ranBefore: true }),
+    );
+  }
+
+  recreate(id: string, maxOpenApps?: number) {
+    return this.admitWithRoom('device_start', () =>
+      this.runRuntimeCommand(id, () => this.power.recreate(id, maxOpenApps)),
     );
   }
 
@@ -100,6 +106,25 @@ export class AndroidAppsLifecycleService {
     options: { reason?: string; details?: Record<string, unknown> } = {},
   ) {
     return this.runRuntimeCommand(id, () => this.power.stop(id, options));
+  }
+
+  /** Stops a device that is started again next, unless the disk has no room for that start. */
+  async stopForRestart(id: string) {
+    await this.disk.assertRoom();
+    return this.stop(id);
+  }
+
+  /**
+   * Stops a device for turning Android off: drains its admitted work, ends its viewer sessions, stops it and
+   * removes its container and per-device network. Profiles and the device record stay.
+   */
+  stopForFeatureShutdown(id: string) {
+    return this.runRuntimeCommand(id, () =>
+      this.power.stopAndSettle(id, {
+        reason: 'feature_disabled',
+        removeRuntime: true,
+      }),
+    );
   }
 
   async stopIfInactive(candidate: InactivityCandidate) {
@@ -112,16 +137,24 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  updateApk(id: string, dto: UpdateAndroidApplicationApkDto) {
+  updateApk(id: string, dto: UpdateAndroidDeviceApk) {
     return this.admitCommand('device_change', id, () =>
       this.configuration.updateApk(id, dto),
     );
   }
 
-  remove(id: string, query: RemoveAndroidApplicationDto) {
+  remove(id: string, query: RemoveAndroidDeviceQuery) {
     return this.admitRuntimeCommand('device_change', id, () =>
       this.removal.request(id, query),
     );
+  }
+
+  /** Asks for disk space before the command touches a device that runs. */
+  private admitWithRoom<T>(work: AdmissionWork, operation: () => Promise<T>) {
+    return this.admission.admit(work, async () => {
+      await this.disk.assertRoom();
+      return operation();
+    });
   }
 
   /** New work waits for admission; Stop never does, so a restore can stop devices. */

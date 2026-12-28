@@ -21,8 +21,7 @@
     "uploading": "Uploading…",
     "choose": "Choose file",
     "chooseNamed": "Choose {name}",
-    "empty": "No file selected",
-    "progress": "File upload progress"
+    "empty": "No file selected"
   },
   "field": {
     "unsaved": "Unsaved change",
@@ -43,6 +42,10 @@
   "notice": {
     "retry": "Try again",
     "retrying": "Retrying…"
+  },
+  "number": {
+    "decrease": "Decrease",
+    "increase": "Increase"
   },
   "slider": {
     "default": "Default"

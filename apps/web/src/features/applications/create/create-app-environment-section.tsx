@@ -11,7 +11,7 @@ import { CreateAppNetworking } from './create-app-networking'
 import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { AppRuntimeFieldErrors } from '../model/app-runtime-settings'
-import type { EgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
+import type { EgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
 
@@ -28,7 +28,7 @@ type CreateAppEnvironmentSectionProps = {
   canChangeContainerArgs: boolean
   canConfigureEgress: boolean
   canUseInternet: boolean
-  networkSummary: string
+  networkSummary: string | null
   /** The gateways to choose from; the Internet route field is shown only when set. */
   egressGateways?: EgressGatewayOptions
   canManageGateways?: boolean
@@ -186,22 +186,21 @@ export const CreateAppEnvironmentSection = ({
             </Button>
           </SettingsItem>
           {/* Kept mounted while hidden: submit-time validation reads these inputs from the form. */}
-          <SettingsBlock
+          <div
+            id={limitsId}
             hidden={!limitsExpanded}
-            className='max-w-3xl'
+            className='divide-y divide-surface-border/45'
           >
-            <div id={limitsId}>
-              <AppLifecycleFields
-                values={values}
-                disabled={disabled}
-                resourceLimits={lifecycle.resourceLimits}
-                showSession={lifecycle.showSession}
-                showResources={lifecycle.showResources}
-                onChange={onChange}
-                errors={lifecycle.errors}
-              />
-            </div>
-          </SettingsBlock>
+            <AppLifecycleFields
+              values={values}
+              disabled={disabled}
+              resourceLimits={lifecycle.resourceLimits}
+              showSession={lifecycle.showSession}
+              showResources={lifecycle.showResources}
+              onChange={onChange}
+              errors={lifecycle.errors}
+            />
+          </div>
         </>
       ) : null}
 

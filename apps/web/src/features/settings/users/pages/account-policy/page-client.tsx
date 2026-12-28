@@ -5,6 +5,7 @@ import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -14,10 +15,10 @@ import {
   signOutEveryoneAction
 } from '@/server/users/actions/account-policy-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { countAccountPolicyChanges } from './account-policy-options'
 import { AccountPolicyFields, type AccountPolicyGroup } from './ui/account-policy-fields'
 import type { AccountPolicy } from '@/shared/model/settings/account-policy'
@@ -31,12 +32,11 @@ export const AccountPolicyPageClient = ({
   groups: AccountPolicyGroup[]
   loading?: boolean
 }) => {
-  const t = useTranslations('settingsUsers')
   const p = useTranslations('settingsUsers.accountPolicy')
   const failureText = useFailureText()
   const [policy, setPolicy] = useState(initialPolicy)
   const [committed, setCommitted] = useState(initialPolicy)
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [restoreOpen, setRestoreOpen] = useState(false)
@@ -45,39 +45,34 @@ export const AccountPolicyPageClient = ({
 
   const savePolicy = async () => {
     saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await saveAccountPolicyAction(policy))
-      setPolicy(saved)
-      setCommitted(saved)
-      saveFeedback.confirmSaved(JSON.stringify(saved))
-    } catch (error) {
-      toast({ title: p('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsSaving(false)
-    }
+    await run(
+      async () => {
+        const saved = unwrapActionResult(await saveAccountPolicyAction(policy))
+        setPolicy(saved)
+        setCommitted(saved)
+        saveFeedback.confirmSaved(JSON.stringify(saved))
+      },
+      { failed: p('saveFailed') }
+    )
   }
 
-  const restoreDefaults = async () => {
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await restoreAccountPolicyDefaultsAction())
-      setPolicy(saved)
-      setCommitted(saved)
-      setRestoreOpen(false)
-      toast({ title: p('restored'), variant: 'success' })
-    } catch (error) {
-      toast({ title: p('restoreFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const restoreDefaults = () =>
+    run(
+      async () => {
+        const saved = unwrapActionResult(await restoreAccountPolicyDefaultsAction())
+        setPolicy(saved)
+        setCommitted(saved)
+        setRestoreOpen(false)
+        toast({ title: p('restored'), variant: 'success' })
+      },
+      { failed: p('restoreFailed') }
+    )
 
   const signOutEveryone = async () => {
     setSigningOut(true)
     try {
       unwrapActionResult(await signOutEveryoneAction())
-      await signOut({ callbackUrl: '/login', redirect: true })
+      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
     } catch (error) {
       toast({ title: p('signOutEveryone.failed'), ...failureText.toastFields(error), variant: 'danger' })
       setSigningOut(false)
@@ -91,8 +86,7 @@ export const AccountPolicyPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: t('page.section') }}
-          title={p('title')}
+          page='/admin/security/account-policy'
           description={p('description')}
         />
         <PageContent>
@@ -110,7 +104,7 @@ export const AccountPolicyPageClient = ({
               dirty={changeCount > 0}
             />
           </fieldset>
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={changeCount}
             saving={isSaving && !restoreOpen}
             saved={saveFeedback.saved}
@@ -144,10 +138,6 @@ export const AccountPolicyPageClient = ({
           onConfirm={() => void restoreDefaults()}
         />
       </StandardPage>
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
-        onDiscard={() => setPolicy(committed)}
-      />
     </FieldChangesProvider>
   )
 }

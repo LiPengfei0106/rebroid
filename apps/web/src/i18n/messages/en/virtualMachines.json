@@ -1,0 +1,3104 @@
+{
+  "hostState": {
+    "disabled": "Disabled",
+    "not-enrolled": "Waiting for agent",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "unreachable": "Unreachable",
+    "unsupported": "Unsupported",
+    "host-key-changed": "Host key changed"
+  },
+  "hostReason": {
+    "socket-missing": "The libvirt socket was not found.",
+    "permission-denied": "Permission to use the libvirt socket was denied.",
+    "connection-refused": "The host refused the connection.",
+    "connect-timeout": "Connecting to the host timed out.",
+    "connection-lost": "The connection to the host was lost.",
+    "authentication-failed": "The host did not accept the credentials.",
+    "version-unsupported": "The host is older than Rebroid supports.",
+    "protocol-error": "The host sent an unexpected response.",
+    "host-key-changed": "The host's key changed.",
+    "key_unavailable": "The host's private key cannot be opened.",
+    "agent-disconnected": "The agent on the host is not connected.",
+    "agent-incompatible": "The agent's version does not work with this version of Rebroid.",
+    "agent-link-unavailable": "Rebroid cannot accept agent connections.",
+    "unknown": "The host could not be reached."
+  },
+  "action": {
+    "failure": {
+      "start": "Could not start the machine",
+      "resume": "Could not resume the machine",
+      "shutdown": "Could not shut down the machine",
+      "force-off": "Could not force off the machine",
+      "pause": "Could not pause the machine",
+      "reboot": "Could not reboot the machine",
+      "reset": "Could not reset the machine",
+      "autostart": "Could not change autostart",
+      "details": "Could not save the machine details",
+      "consoleSetup": "Could not set up the console",
+      "keyboardLayout": "Could not change the keyboard layout"
+    },
+    "bulkDone": {
+      "start": "{count, plural, one {Machine started} other {# machines started}}",
+      "shutdown": "{count, plural, one {Shutdown requested} other {Shutdown requested for # machines}}"
+    },
+    "bulkFailed": {
+      "start": "{count, plural, one {Could not start the machine} other {Some machines could not be started}}",
+      "shutdown": "{count, plural, one {Could not shut down the machine} other {Some machines could not be shut down}}"
+    }
+  },
+  "confirm": {
+    "shutdown": {
+      "title": "Shut down {name}?",
+      "description": "The VM will be asked to shut down normally. This may take a moment. Unsaved work may be lost if applications don't close cleanly.",
+      "confirm": "Shut down"
+    },
+    "force-off": {
+      "title": "Force off {name}?",
+      "description": "Power off immediately, like unplugging a computer. Unsaved work will be lost.",
+      "confirm": "Force off"
+    },
+    "reset": {
+      "title": "Reset {name}?",
+      "description": "Restart immediately without shutting down the operating system. Unsaved work will be lost.",
+      "confirm": "Reset"
+    }
+  },
+  "hostNotice": {
+    "unknown": {
+      "not-enrolled": "Host {name} is waiting for its agent. Its machines are not known yet.",
+      "connecting": "Host {name} is connecting. Its machines are not known yet.",
+      "unreachable": "Host {name} is unreachable. Its machines are not known yet.",
+      "unsupported": "Host {name} is not supported. Its machines are not known yet.",
+      "host-key-changed": "The key of host {name} changed. Its machines are not known yet.",
+      "disabled": "Host {name} is disabled."
+    },
+    "stale": {
+      "not-enrolled": "Host {name} is waiting for its agent. States are from {time}.",
+      "connecting": "Host {name} is reconnecting. States are from {time}.",
+      "unreachable": "Host {name} is unreachable. States are from {time}.",
+      "unsupported": "Host {name} is not supported. States are from {time}.",
+      "host-key-changed": "The key of host {name} changed. States are from {time}.",
+      "disabled": "Host {name} is disabled. States are from {time}."
+    }
+  },
+  "icon": {
+    "linux": "Linux",
+    "ubuntu": "Ubuntu",
+    "debian": "Debian",
+    "fedora": "Fedora",
+    "redhat": "Red Hat",
+    "arch": "Arch Linux",
+    "opensuse": "openSUSE",
+    "windows": "Windows",
+    "freebsd": "FreeBSD",
+    "android": "Android",
+    "server": "Server",
+    "desktop": "Desktop",
+    "terminal": "Terminal",
+    "picker": "Icon"
+  },
+  "admin": {
+    "machines": {
+      "page": {
+        "description": "Every libvirt machine on every host, owned or not.",
+        "loadFailureTitle": "Could not load the machines",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Libvirt machines",
+        "searchPlaceholder": "Search by name, owner or tag",
+        "rowOpen": "Open {name}",
+        "emptyTitle": "No machines",
+        "emptyDescription": "No host has reported a libvirt machine.",
+        "columns": {
+          "name": "Libvirt name",
+          "displayName": "Display name",
+          "host": "Host",
+          "state": "State",
+          "owner": "Owner",
+          "vcpus": "vCPUs",
+          "memory": "Memory",
+          "autostart": "Autostart",
+          "persistent": "Persistent",
+          "warning": "Warning",
+          "tags": "Tags",
+          "cpuUse": "CPU use",
+          "memoryUse": "Memory use"
+        },
+        "bulkName": "selected machines ({count, number})",
+        "startSelected": "Start ({count, number})",
+        "shutdownSelected": "Shut down ({count, number})",
+        "yes": "Yes",
+        "no": "No",
+        "filterTitle": "Filter machines",
+        "filters": {
+          "host": "Host",
+          "state": "State",
+          "owner": "Owner",
+          "tag": "Tag",
+          "anyHost": "Any host",
+          "anyState": "Any state",
+          "anyOwner": "Any owner",
+          "anyTag": "Any tag",
+          "unowned": "Unowned"
+        },
+        "warningLabel": "This machine's definition could not be read completely.",
+        "warningMessage": "Definition not fully read: {message}"
+      }
+    },
+    "menu": {
+      "hostUnavailable": "The host is not connected, so actions are unavailable until it answers.",
+      "stateUnknown": "The state of this machine is not known, so actions are unavailable.",
+      "adopt": "Adopt",
+      "changeOwner": "Change owner",
+      "release": "Release",
+      "openMachine": "Open machine page",
+      "openConsole": "Open console",
+      "quickLabel": "{action} {name}"
+    },
+    "owner": {
+      "unknownAccount": "Unknown account"
+    },
+    "adopt": {
+      "adoptTitle": "Adopt {name}",
+      "adoptDescription": "The machine appears in the owner's Machines under the name, icon and color below.",
+      "transferTitle": "Change owner of {name}",
+      "transferDescription": "The machine moves to the new owner's Machines.",
+      "owner": "Owner",
+      "ownerPlaceholder": "Choose an account",
+      "ownerDescription": "Accounts that can view virtual machines, and administrators.",
+      "ownerEmpty": "No account can own virtual machines.",
+      "displayName": "Display name",
+      "displayNameDescription": "Shown in place of the libvirt name. Up to 64 characters.",
+      "icon": "Icon",
+      "submitAdopt": "Adopt",
+      "pendingAdopt": "Adopting",
+      "submitTransfer": "Change owner",
+      "pendingTransfer": "Changing owner"
+    },
+    "release": {
+      "title": "Release {name}?",
+      "description": "The VM will no longer appear in {owner}'s machine list. Its name, icon, color, tags and note are kept.",
+      "confirm": "Release",
+      "pending": "Releasing"
+    },
+    "toast": {
+      "adopted": "{name} adopted",
+      "adoptedDescription": "It now appears in {owner}'s Machines.",
+      "adoptedPartial": "{name} adopted without its name and icon",
+      "adoptedPartialDescription": "It is owned by {owner} under its libvirt name. Saving the name and icon failed: {reason}",
+      "ownerChanged": "Owner of {name} changed",
+      "ownerChangedDescription": "It now appears in {owner}'s Machines.",
+      "released": "{name} released",
+      "releasedDescription": "It no longer appears in any Machines list."
+    },
+    "failure": {
+      "adopt": "Could not adopt the machine",
+      "assign": "Could not change the owner",
+      "release": "Could not release the machine",
+      "accounts": "Could not read the accounts"
+    },
+    "machine": {
+      "sections": {
+        "hardware": "Hardware",
+        "console": "Console readiness",
+        "xml": "XML"
+      },
+      "identity": {
+        "uuid": "UUID",
+        "name": "Libvirt name",
+        "displayName": "Display name",
+        "host": "Host",
+        "state": "State",
+        "persistent": "Persistent",
+        "autostart": "Autostart",
+        "owner": "Owner",
+        "firmware": "Firmware",
+        "vcpus": "vCPUs",
+        "memory": "Memory",
+        "tags": "Tags",
+        "note": "Note",
+        "yes": "Yes",
+        "no": "No",
+        "none": "None"
+      },
+      "firmware": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefiSecure": "UEFI with Secure Boot",
+        "unknown": "Not set"
+      },
+      "hardware": {
+        "hidden": "Hardware details need the permission to view backend details.",
+        "device": {
+          "disk": "Disk",
+          "cdrom": "CD-ROM",
+          "floppy": "Floppy",
+          "lun": "LUN"
+        },
+        "attachmentKind": {
+          "network": "Network",
+          "bridge": "Bridge",
+          "direct": "Direct",
+          "other": "Other"
+        },
+        "listenKind": {
+          "address": "Address",
+          "socket": "Socket",
+          "network": "Network",
+          "none": "Not listening",
+          "other": "Other"
+        }
+      },
+      "console": {
+        "vnc": "VNC",
+        "pointer": "Pointer",
+        "clipboard": "Clipboard",
+        "keyboardLayout": "Keyboard layout",
+        "automation": "Workflow",
+        "viewerInput": "Viewer input",
+        "vncState": {
+          "ready": "Ready",
+          "restart-required": "Applies after shutdown and start",
+          "setup-required": "Setup required",
+          "unreachable": "Unreachable"
+        },
+        "vncReason": {
+          "no-vnc": "The machine has no VNC graphics device.",
+          "tcp-listen": "VNC listens on TCP instead of a socket.",
+          "not-shared": "The VNC display is not set to be shared by several viewers.",
+          "outside-mounts": "The VNC socket is outside the paths Rebroid can reach."
+        },
+        "pointerState": {
+          "tablet": "Absolute (tablet)",
+          "relative-only": "Relative only"
+        },
+        "clipboardState": {
+          "agent-connected": "Guest agent connected",
+          "agent-disconnected": "Guest agent not connected",
+          "unavailable": "Unavailable"
+        },
+        "clipboardReason": {
+          "no-channel": "The machine has no clipboard channel.",
+          "spice-agent-channel": "The channel belongs to a SPICE agent.",
+          "host-too-old": "The host is too old.",
+          "copypaste-off": "Clipboard is off in the channel."
+        },
+        "automationState": {
+          "idle": "Does not use the console",
+          "active": "A workflow uses the console"
+        },
+        "viewerInputState": {
+          "allow": "Allowed",
+          "block": "Paused"
+        },
+        "openConsole": "Open console"
+      },
+      "xml": {
+        "title": "Domain XML",
+        "format": "XML",
+        "unavailableTitle": "The XML could not be loaded",
+        "unavailableDescription": "Reload the page to read it again.",
+        "needsPermission": "The XML needs the permission to view backend details."
+      },
+      "platform": {
+        "hypervisor": "Hypervisor",
+        "arch": "Architecture",
+        "machineType": "Machine type",
+        "cpuMode": "CPU mode",
+        "firmware": "Firmware",
+        "firmwareKind": {
+          "uefi": "UEFI",
+          "bios": "BIOS"
+        },
+        "clock": "Clock",
+        "emulator": "Emulator",
+        "loader": "Loader",
+        "nvram": "NVRAM",
+        "features": "Features",
+        "partition": "Resource partition",
+        "memory": "Maximum memory",
+        "domainId": "Domain ID",
+        "guestOs": "Guest OS"
+      },
+      "hardwarePage": {
+        "filter": "Filter devices",
+        "processor": "Processor and memory",
+        "categories": {
+          "storage": "Storage",
+          "network": "Network",
+          "display": "Display",
+          "input": "Input and audio",
+          "host": "Host devices",
+          "serial": "Serial and channels",
+          "controllers": "Controllers",
+          "system": "System"
+        }
+      }
+    },
+    "inventory": {
+      "readFailed": "Host {name} could not be read. Its list is not shown.",
+      "capacity": {
+        "percent": "{percent}% allocated",
+        "summary": "{percent}% · {allocated} of {capacity} · {free} free",
+        "title": "Capacity",
+        "unknown": "The capacity is not known.",
+        "allocated": "Allocated",
+        "free": "Free",
+        "meterLabel": "Allocated share of the storage",
+        "ofTotal": "{allocated} of {capacity} allocated",
+        "volumes": "Volumes",
+        "other": "Other data"
+      }
+    },
+    "networks": {
+      "page": {
+        "description": "Libvirt networks on every host.",
+        "loadFailureTitle": "Could not load the networks",
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "add": "Add network"
+      },
+      "grid": {
+        "label": "Libvirt networks",
+        "searchPlaceholder": "Search by name, host or address",
+        "emptyTitle": "No networks",
+        "emptyDescription": "No host has reported a libvirt network.",
+        "filterTitle": "Filter networks",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Any host"
+        },
+        "columns": {
+          "name": "Name",
+          "host": "Host",
+          "forward": "Forward mode",
+          "bridge": "Bridge",
+          "ranges": "IP ranges",
+          "dhcp": "DHCP range",
+          "state": "State",
+          "autostart": "Autostart"
+        },
+        "forward": {
+          "isolated": "Isolated",
+          "nat": "NAT",
+          "route": "Routed",
+          "open": "Open",
+          "bridge": "Bridge",
+          "private": "Private",
+          "vepa": "VEPA",
+          "passthrough": "Passthrough",
+          "hostdev": "Host device",
+          "other": "Other"
+        },
+        "state": {
+          "active": "Running",
+          "inactive": "Stopped"
+        },
+        "yes": "Yes",
+        "no": "No",
+        "rowOpen": "Open {name}",
+        "startSelected": "Start selected",
+        "stopSelected": "Stop selected",
+        "startSelectedCount": "Start {count, plural, one {# network} other {# networks}}",
+        "stopSelectedCount": "Stop {count, plural, one {# network} other {# networks}}",
+        "startNetwork": "Start {name}",
+        "stopNetwork": "Stop {name}",
+        "start": "Start",
+        "stop": "Stop",
+        "edit": "Edit configuration",
+        "autostartOn": "Turn on autostart",
+        "autostartOff": "Turn off autostart",
+        "deleteSelected": "Delete selected",
+        "deleteSelectedCount": "Delete {count, plural, one {# stopped network} other {# stopped networks}}",
+        "delete": "Delete"
+      },
+      "action": {
+        "failure": {
+          "start": "Could not start the network",
+          "stop": "Could not stop the network",
+          "autostart": "Could not change autostart",
+          "remove": "Could not delete the network",
+          "restart": "Could not restart the network"
+        },
+        "done": {
+          "start": "{name} started",
+          "stop": "{name} stopped",
+          "autostartOn": "Autostart turned on for {name}",
+          "autostartOff": "Autostart turned off for {name}",
+          "remove": "{name} deleted",
+          "restart": "{name} restarted"
+        },
+        "bulkDone": {
+          "start": "Networks started",
+          "stop": "Networks stopped",
+          "remove": "Networks deleted",
+          "restart": "Networks restarted"
+        },
+        "bulkFailed": {
+          "start": "Some networks could not be started",
+          "stop": "Some networks could not be stopped",
+          "remove": "Some networks could not be deleted",
+          "restart": "Some networks could not be restarted"
+        }
+      },
+      "stop": {
+        "title": "Stop {name}?",
+        "bulkTitle": "Stop {count, plural, one {# network} other {# networks}}?",
+        "description": "Machines attached to a stopped network lose their connection until the network starts again.",
+        "confirm": "Stop network",
+        "bulkConfirm": "Stop {count, plural, one {# network} other {# networks}}",
+        "stopping": "Stopping"
+      },
+      "detail": {
+        "section": "Networks",
+        "description": "Libvirt network on {host}.",
+        "overview": "Network",
+        "name": "Name",
+        "uuid": "UUID",
+        "autostartBadge": "Autostart",
+        "warningTitle": "Some details could not be read",
+        "addressing": "Addressing",
+        "address": "Address",
+        "addressNumbered": "Address {number}",
+        "ipRanges": "IP ranges",
+        "family": {
+          "ipv4": "IPv4",
+          "ipv6": "IPv6"
+        },
+        "dhcp": "DHCP range",
+        "noDhcp": "No DHCP",
+        "attached": "Attached machines",
+        "attachedCount": "{count, plural, one {# machine} other {# machines}} on this network",
+        "attachedUnavailable": "The attached machines could not be read.",
+        "attachedNone": "No machine has an interface on this network.",
+        "xml": {
+          "title": "Network XML",
+          "format": "XML",
+          "unavailableTitle": "The XML could not be loaded",
+          "unavailableDescription": "Reload the page to read it again."
+        },
+        "loadFailureTitle": "Could not load the network",
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "onHost": "Host {host}",
+        "mac": "Bridge MAC",
+        "natPorts": "NAT port range",
+        "dns": "DNS",
+        "machine": "Machine",
+        "vcpus": "vCPUs",
+        "memory": "Memory",
+        "sections": "Network sections",
+        "views": {
+          "overview": "Overview",
+          "configuration": "Configuration",
+          "leases": "Leases",
+          "machines": "Machines",
+          "xml": "XML"
+        },
+        "switch": {
+          "on": "On",
+          "off": "Off"
+        },
+        "editConfiguration": "Edit",
+        "addresses": "Addresses",
+        "noLease": "No lease"
+      },
+      "add": {
+        "title": "Add network",
+        "description": "Defines a NAT or isolated network on the host. The network can start now or later.",
+        "noHost": "No host is connected, so a network cannot be added.",
+        "host": "Host",
+        "name": "Name",
+        "forward": "Forward mode",
+        "forwardOptions": {
+          "nat": "NAT",
+          "isolated": "Isolated"
+        },
+        "forwardDescription": {
+          "nat": "Machines reach outside networks through the host.",
+          "isolated": "Machines on the network reach each other and the host only."
+        },
+        "bridge": "Bridge name",
+        "bridgeDescription": "Optional. Leave empty and libvirt picks one.",
+        "address": "Network address",
+        "addressDescription": "The address of the network on the host, such as 192.168.50.1.",
+        "prefix": "Prefix",
+        "dhcp": "DHCP range",
+        "dhcpDescription": "Optional. Leave both empty to run no DHCP.",
+        "dhcpStart": "First DHCP address",
+        "dhcpEnd": "Last DHCP address",
+        "autostart": "Autostart",
+        "autostartDescription": "Start the network when the host starts.",
+        "startNow": "Start now",
+        "startNowDescription": "Start the network after it is defined.",
+        "submit": "Add network",
+        "pending": "Adding",
+        "created": "{name} added",
+        "incomplete": "The network was added, but it could not be started or set to autostart. Open it to try again.",
+        "problems": {
+          "name": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "A network with this name already exists on the host."
+          },
+          "bridge": {
+            "invalid": "Use up to 15 letters, digits, dots, dashes or underscores, starting with a letter."
+          },
+          "address": {
+            "required": "Enter an address.",
+            "invalid": "Enter an IPv4 address.",
+            "outside": "Use a host address, not the network or broadcast address of the subnet."
+          },
+          "prefix": {
+            "invalid": "Enter a prefix from 8 to 30."
+          },
+          "dhcp": {
+            "invalid": "Enter both addresses, with the first before the last.",
+            "outside": "The range must lie inside the subnet and leave out the network address."
+          }
+        }
+      },
+      "delete": {
+        "section": "Delete network",
+        "sectionDescription": "Removes the definition of {name} from the host. Machines that use it lose their connection.",
+        "stopFirst": "Stop the network before deleting it.",
+        "action": "Delete network",
+        "title": "Delete {name}?",
+        "bulkTitle": "Delete {count, plural, one {# network} other {# networks}}?",
+        "description": "Only the network definition is removed. Machines attached to it keep their interface but lose their connection.",
+        "confirm": "Delete network",
+        "bulkConfirm": "Delete {count, plural, one {# network} other {# networks}}",
+        "deleting": "Deleting",
+        "attachedTitle": "{count, plural, one {# machine is attached} other {# machines are attached}}",
+        "attachedDescription": "{names}{more, plural, =0 {} other { and # more}}",
+        "attachedUnknown": "The machines attached to the network could not be checked."
+      },
+      "config": {
+        "unavailable": "The network's configuration could not be read",
+        "unavailableHint": "Refresh the page to try again. The overview still shows what the host reports.",
+        "removeValue": "Remove {value}",
+        "sections": {
+          "connection": "Connection",
+          "connectionHint": "How machines on this network reach the host and the world outside it.",
+          "bridge": "Virtual bridge",
+          "hostBridge": "Host bridge"
+        },
+        "kinds": {
+          "nat": {
+            "title": "NAT",
+            "description": "Machines share the host's address to reach outside. The usual choice."
+          },
+          "route": {
+            "title": "Routed",
+            "description": "Machines get their own subnet the outside can route to. Needs a route on your router."
+          },
+          "open": {
+            "title": "Open",
+            "description": "Routed without any firewall rules from libvirt. You manage the firewall yourself."
+          },
+          "isolated": {
+            "title": "Isolated",
+            "description": "Machines reach each other and the host, but nothing outside."
+          },
+          "bridge": {
+            "title": "Host bridge",
+            "description": "Machines join an existing bridge on the host, as if plugged into the LAN."
+          },
+          "direct": {
+            "title": "Direct (macvtap)",
+            "description": "Machines attach straight to host interfaces, without a bridge."
+          }
+        },
+        "directModeLabels": {
+          "bridge": "Bridge",
+          "private": "Private",
+          "vepa": "VEPA",
+          "passthrough": "Passthrough"
+        },
+        "directModes": {
+          "bridge": "Machines on the same interface talk to each other directly.",
+          "private": "Machines cannot talk to each other, only to the outside.",
+          "vepa": "Traffic between machines goes through the external switch, which must support it.",
+          "passthrough": "Each machine takes a whole host interface for itself."
+        },
+        "fields": {
+          "device": "Outbound interface",
+          "deviceHint": "Limit outside traffic to one host interface. Leave it empty to use any.",
+          "anyInterface": "Any interface",
+          "natPorts": "NAT source ports",
+          "natPortsHint": "The port range used for outgoing connections. Leave it empty for libvirt's default.",
+          "natPortsStart": "First port",
+          "natPortsEnd": "Last port",
+          "directMode": "Mode",
+          "interfaces": "Host interfaces",
+          "interfacesHint": "Interfaces machines attach to. Type a name and press Enter.",
+          "hostBridge": "Bridge",
+          "hostBridgeHint": "An existing bridge on the host, such as br0.",
+          "bridgeName": "Bridge name",
+          "bridgeNameHint": "The bridge libvirt creates for this network. Leave it empty to pick one.",
+          "stp": "Spanning tree",
+          "stpHint": "Prevents loops when the bridge is linked to other bridges.",
+          "delay": "Forward delay",
+          "delayHint": "How long a new port waits before it forwards traffic.",
+          "mtu": "MTU",
+          "mtuHint": "The largest packet on the network. Leave it empty for the default, usually 1500.",
+          "bytes": "bytes",
+          "interfacesPlaceholder": "eth0"
+        },
+        "addressing": {
+          "range": "Address range {number, number}",
+          "family": {
+            "ipv4": "IPv4",
+            "ipv6": "IPv6"
+          },
+          "removeRange": "Remove",
+          "address": "Gateway and subnet",
+          "addressHint": "The host's address on this network and the subnet size, such as 192.168.100.1/24.",
+          "addressHint6": "The host's address on this network and the prefix, such as fd00::1/64.",
+          "dhcp": "DHCP server",
+          "dhcpHint": "Hand out addresses to machines automatically.",
+          "dhcpHintMany": "Hand out addresses from this range. Only one range of each family can run DHCP.",
+          "pools": "Address pools",
+          "poolsHint": "Addresses the DHCP server hands out to any machine.",
+          "noPools": "No pools: only fixed leases get an address.",
+          "start": "First address",
+          "end": "Last address",
+          "addPool": "Add pool",
+          "removePool": "Remove pool {number, number}",
+          "reservations": "Fixed leases",
+          "reservationsHint": "Always give a machine the same address, matched by its MAC address or hostname.",
+          "reservationsHint6": "Always give a machine the same address, matched by its hostname.",
+          "noReservations": "No fixed leases.",
+          "mac": "MAC address",
+          "hostname": "Hostname",
+          "ip": "Address",
+          "optional": "Optional",
+          "addReservation": "Add fixed lease",
+          "removeReservation": "Remove fixed lease {number, number}",
+          "add": {
+            "ipv4": "Add IPv4 range",
+            "ipv6": "Add IPv6 range"
+          }
+        },
+        "subnet": {
+          "label": "{hosts, number} host addresses, {pool, number} handed out by DHCP, {fixed, number} fixed",
+          "pool": "DHCP pool {range}",
+          "fixed": "Fixed lease {ip} for {name}",
+          "gateway": "Host address {ip}",
+          "legendGateway": "Host address",
+          "legendPool": "DHCP pool",
+          "legendFixed": "Fixed leases",
+          "legendFree": "Unassigned"
+        },
+        "dns": {
+          "title": "DNS",
+          "hint": "The network's own DNS server answers machines' lookups and can name them.",
+          "enabled": "DNS server",
+          "enabledHint": "Turn it off to leave name lookups to the machines' own settings.",
+          "domain": "Domain",
+          "domainHint": "Machines are reachable as name.domain from each other.",
+          "localOnly": "Answer only locally",
+          "localOnlyHint": "Never forward lookups for the domain outside the network.",
+          "forwarders": "Upstream servers",
+          "forwardersHint": "Where other lookups go. Leave it empty to use the host's resolvers.",
+          "hosts": "Host records",
+          "hostsHint": "Names the DNS server answers for, like a hosts file.",
+          "noHosts": "No host records.",
+          "ip": "Address",
+          "hostnames": "Names",
+          "addHost": "Add record",
+          "removeHost": "Remove record {number, number}",
+          "domainPlaceholder": "lab.internal",
+          "hostnamePlaceholder": "db"
+        },
+        "limits": {
+          "title": "Bandwidth and port groups",
+          "hint": "Limit the traffic of the whole network, or of the machines in a port group.",
+          "inbound": "Inbound limit",
+          "outbound": "Outbound limit",
+          "rateHint": "Average and peak in KiB/s, burst in KiB. Leave the average empty for no limit.",
+          "average": "Average",
+          "peak": "Peak",
+          "burst": "Burst",
+          "portGroups": "Port groups",
+          "portGroupsHint": "Each port group defines a VLAN tag and separate limits that a VM's network interface can use.",
+          "noPortGroups": "No port groups.",
+          "groupName": "Name",
+          "vlan": "VLAN",
+          "groupInbound": "Inbound",
+          "groupOutbound": "Outbound",
+          "default": "Default",
+          "unlimited": "No limit",
+          "addPortGroup": "Add port group",
+          "removePortGroup": "Remove port group {number, number}"
+        },
+        "errors": {
+          "invalid": "This value is not valid.",
+          "required": "Enter a value.",
+          "duplicate": "This value is already used.",
+          "outside": "This address is outside the subnet.",
+          "not_allowed": "This network type does not allow it."
+        },
+        "save": {
+          "note": "Pools, fixed leases, host records and port groups apply at once; other changes after a restart.",
+          "failed": "Could not save the network",
+          "conflict": "The network changed since you opened it. Its current settings were loaded again.",
+          "done": {
+            "applied": "{name} saved and updated",
+            "restart": "{name} saved. Restart it to apply every change.",
+            "inactive": "{name} saved. It applies when the network starts."
+          }
+        },
+        "restart": {
+          "title": "Restart to apply the changes",
+          "description": "The network still runs with its previous settings. Some changes only apply when it restarts.",
+          "action": "Restart network",
+          "restarting": "Restarting…",
+          "confirmTitle": "Restart {name}?",
+          "confirmDescription": "{count, plural, =0 {No machine uses this network.} one {# machine loses its connection for a moment.} other {# machines lose their connection for a moment.}} Machines may need to renew their address.",
+          "confirmUnknown": "Machines using this network lose their connection for a moment and may need to renew their address."
+        },
+        "xmlOnly": {
+          "title": "This network is edited as XML",
+          "description": "It uses features the form does not cover, such as a pool of host devices. Edit its XML instead.",
+          "action": "Edit XML"
+        },
+        "xml": {
+          "title": "Stored definition",
+          "hint": "Edit the network's libvirt XML. Its name and UUID cannot be changed.",
+          "runningTitle": "Running definition",
+          "runningHint": "Current running configuration (read-only). Pending changes take effect after restart.",
+          "show": "Definition to show",
+          "stored": "Stored",
+          "running": "Running",
+          "notWellFormed": "The XML is not well-formed.",
+          "identity": "The name and UUID must stay the same. Create a new network to use another name.",
+          "invalid": "libvirt refused this XML.",
+          "note": "Changes that libvirt cannot apply live wait for a restart.",
+          "failed": "Could not save the XML",
+          "conflict": "The network changed since you opened it. Its current XML was loaded again.",
+          "done": {
+            "applied": "{name} saved and updated",
+            "restart": "{name} saved. Restart it to apply every change.",
+            "inactive": "{name} saved. It applies when the network starts."
+          }
+        },
+        "leases": {
+          "title": "DHCP leases",
+          "count": "{count, plural, one {# lease} other {# leases}}",
+          "none": "No machine holds an address from this network yet.",
+          "inactive": "The network is stopped, so it hands out no addresses.",
+          "unavailable": "The leases could not be read",
+          "unavailableHint": "Refresh the page to try again.",
+          "ip": "Address",
+          "machine": "Machine",
+          "mac": "MAC address",
+          "hostname": "Hostname",
+          "expires": "Expires",
+          "never": "Never",
+          "actions": "Actions",
+          "copyIp": "Copy address",
+          "unknownMachine": "Not a known machine",
+          "fixed": "Fixed",
+          "pin": "Make fixed",
+          "pinning": "Saving…",
+          "pinned": "{ip} is now a fixed lease",
+          "pinFailed": "Could not make the lease fixed"
+        }
+      }
+    },
+    "pools": {
+      "page": {
+        "description": "Where every libvirt host keeps disks and images.",
+        "loadFailureTitle": "Could not load the storage",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Libvirt storage",
+        "searchPlaceholder": "Search by name, host or path",
+        "rowOpen": "Open {name}",
+        "emptyTitle": "No storage",
+        "emptyDescription": "No host has reported storage.",
+        "filterTitle": "Filter storage",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Any host"
+        },
+        "columns": {
+          "name": "Name",
+          "host": "Host",
+          "type": "Type",
+          "path": "Path",
+          "state": "State",
+          "autostart": "Autostart",
+          "capacity": "Capacity"
+        },
+        "type": {
+          "dir": "Directory",
+          "fs": "Filesystem",
+          "netfs": "Network filesystem",
+          "logical": "LVM",
+          "disk": "Disk",
+          "iscsi": "iSCSI",
+          "iscsi-direct": "iSCSI direct",
+          "scsi": "SCSI",
+          "mpath": "Multipath",
+          "rbd": "RBD",
+          "gluster": "Gluster",
+          "zfs": "ZFS",
+          "vstorage": "Virtuozzo",
+          "other": "Other"
+        },
+        "state": {
+          "running": "Running",
+          "building": "Building",
+          "degraded": "Degraded",
+          "inaccessible": "Inaccessible",
+          "inactive": "Stopped"
+        },
+        "yes": "Yes",
+        "no": "No"
+      },
+      "actions": {
+        "activate": "Start",
+        "deactivate": "Stop",
+        "autostartOn": "Turn on autostart",
+        "autostartOff": "Turn off autostart",
+        "remove": "Remove",
+        "bulk": {
+          "activate": "Start {count} selected",
+          "deactivate": "Stop {count} selected",
+          "autostartOn": "Turn on autostart for {count} selected",
+          "autostartOff": "Turn off autostart for {count} selected"
+        },
+        "toasts": {
+          "activate": "{count, plural, one {Storage started} other {Storage started (#)}}",
+          "activateFailed": "{count, plural, one {Could not start the storage} other {Some storage could not be started}}",
+          "deactivate": "{count, plural, one {Storage stopped} other {Storage stopped (#)}}",
+          "deactivateFailed": "{count, plural, one {Could not stop the storage} other {Some storage could not be stopped}}",
+          "autostartOn": "{count, plural, one {Autostart turned on} other {Autostart turned on (#)}}",
+          "autostartOnFailed": "{count, plural, one {Could not turn on autostart} other {Could not turn on autostart for some storage}}",
+          "autostartOff": "{count, plural, one {Autostart turned off} other {Autostart turned off (#)}}",
+          "autostartOffFailed": "{count, plural, one {Could not turn off autostart} other {Could not turn off autostart for some storage}}"
+        }
+      },
+      "deactivate": {
+        "title": "{count, plural, one {Stop {name}?} other {Stop # selected?}}",
+        "description": "{count, plural, one {Its volumes are unavailable until it starts again. Machines that use them may fail to start.} other {Their volumes are unavailable until they start again. Machines that use them may fail to start.}}",
+        "confirm": "Stop",
+        "pending": "Stopping…"
+      },
+      "remove": {
+        "title": "Danger zone",
+        "action": "Remove storage",
+        "settingDescription": "Takes {name} out of libvirt and keeps its files on the host.",
+        "activeDescription": "Stop it before removing it.",
+        "confirmTitle": "Remove {name}?",
+        "description": "Takes {name} out of libvirt on {host} and keeps its files on the host.",
+        "confirm": "Remove storage",
+        "pending": "Removing…",
+        "removed": "{name} removed",
+        "failed": "Could not remove the storage."
+      },
+      "add": {
+        "action": "Add storage",
+        "title": "Add storage",
+        "description": "Adds a directory of the host to libvirt as storage. The directory is created if it does not exist.",
+        "host": "Host",
+        "noHosts": "No host is connected. Connect a host to add storage to it.",
+        "name": "Name",
+        "nameDescription": "Letters, digits, dots, underscores and hyphens, up to 64 characters.",
+        "type": "Type",
+        "typeDirectory": "Directory",
+        "path": "Target path",
+        "pathPlaceholder": "/var/lib/libvirt/images",
+        "pathDescription": "An absolute path on the host. Volumes are stored as files in this directory.",
+        "autostart": "Autostart",
+        "autostartDescription": "Start the storage when the host starts.",
+        "start": "Start now",
+        "startDescription": "Start the storage as soon as it is added.",
+        "submit": "Add storage",
+        "pending": "Adding…",
+        "created": "{name} added",
+        "errors": {
+          "nameRequired": "Enter a name.",
+          "nameInvalid": "Use letters, digits, dots, underscores and hyphens, starting with a letter or digit. 64 characters at most.",
+          "nameTaken": "This host already has storage with this name.",
+          "pathRequired": "Enter a path.",
+          "pathNotAbsolute": "The path must start with /.",
+          "pathInvalid": "The path cannot contain “..” segments or control characters."
+        }
+      }
+    },
+    "volumes": {
+      "poolTitle": "Overview",
+      "page": {
+        "title": "Volumes",
+        "loadFailureTitle": "Could not load the volumes",
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "sections": "Storage sections",
+        "views": {
+          "overview": "Overview",
+          "volumes": "Volumes"
+        },
+        "capacity": "Capacity",
+        "onHost": "Host {host}",
+        "volumeCount": "{count, plural, one {# volume} other {# volumes}}"
+      },
+      "grid": {
+        "label": "Volumes",
+        "searchPlaceholder": "Search by name or format",
+        "emptyTitle": "No volumes",
+        "emptyDescription": "This storage has no volumes.",
+        "unknownTitle": "Volumes unknown",
+        "unknownDescription": "Start the storage to see its volumes.",
+        "columns": {
+          "name": "Name",
+          "format": "Format",
+          "capacity": "Capacity",
+          "allocation": "Allocation"
+        },
+        "filterTitle": "Filter volumes",
+        "filters": {
+          "format": "Format",
+          "anyFormat": "Any format"
+        }
+      },
+      "uuid": "UUID",
+      "actions": {
+        "delete": "Delete",
+        "copyPath": "Copy path",
+        "copied": "Path copied",
+        "copyFailed": "Could not copy the path",
+        "bulkDelete": "Delete {count} selected",
+        "rowCopy": "Copy path of {name}",
+        "rowDelete": "Delete {name}",
+        "upload": "Upload"
+      },
+      "delete": {
+        "title": "{count, plural, one {Delete {name}?} other {Delete # volumes?}}",
+        "description": "{count, plural, one {Deletes the volume and the data it holds from {pool} on the host. This cannot be undone.} other {Deletes the volumes and the data they hold from {pool} on the host. This cannot be undone.}}",
+        "confirm": "Delete",
+        "pending": "Deleting…",
+        "inUseTitle": "{count, plural, one {A machine uses this volume} other {Machines use # of these volumes}}",
+        "inUseItem": "{volume} is used by {machines}. Those machines may fail to start.",
+        "done": "{count, plural, one {Volume deleted} other {# volumes deleted}}",
+        "failed": "{count, plural, one {Could not delete the volume} other {Some volumes could not be deleted}}"
+      },
+      "upload": {
+        "title": "Upload an image",
+        "description": "Adds an image file to {pool} as a new volume.",
+        "file": "Image file",
+        "fileDescription": "A qcow2, raw, img or iso file, up to {size}.",
+        "name": "Volume name",
+        "nameDescription": "Ends in .qcow2, .raw, .img or .iso. The volume takes its format from the extension.",
+        "uploading": "Uploading…",
+        "progress": "Image upload progress",
+        "pending": "Uploading…",
+        "submit": "Upload",
+        "cancelUpload": "Cancel upload",
+        "done": "{name} uploaded",
+        "canceled": "Upload canceled. The partial volume was removed.",
+        "errors": {
+          "nameRequired": "Enter a volume name.",
+          "nameInvalid": "Use letters, digits, dots, underscores and hyphens, starting with a letter or digit (128 at most).",
+          "extensionInvalid": "The name must end in .qcow2, .raw, .img or .iso.",
+          "tooLarge": "The file is larger than an upload allows.",
+          "empty": "The file is empty."
+        },
+        "failures": {
+          "forbidden": "You cannot upload images. Sign in again as a platform administrator.",
+          "exists": "A volume with this name already exists in the storage.",
+          "inactive": "The storage is stopped. Start it, then upload again.",
+          "noSpace": "The storage does not have enough free space for this image.",
+          "tooLarge": "The file is larger than an upload allows.",
+          "invalid": "The upload was refused. Check the name and the file.",
+          "notFound": "The storage no longer exists on the host.",
+          "unavailable": "The host is not reachable. Try again when it is connected.",
+          "failed": "Could not upload the image. The partial volume was removed."
+        }
+      }
+    }
+  },
+  "hosts": {
+    "title": "Hosts",
+    "description": "Libvirt hosts that Rebroid runs virtual machines on.",
+    "search": "Search hosts",
+    "gridLabel": "Hosts",
+    "add": "Add host",
+    "emptyTitle": "No hosts",
+    "emptyDescription": "Add a host to run virtual machines on it.",
+    "columns": {
+      "name": "Name",
+      "kind": "Kind",
+      "state": "State",
+      "libvirt": "Libvirt",
+      "qemu": "QEMU",
+      "kvm": "KVM",
+      "machines": "Machines",
+      "cpuUse": "CPU use",
+      "memoryUse": "Memory use"
+    },
+    "kind": {
+      "local": "Local",
+      "ssh": "SSH",
+      "agent": "Agent"
+    },
+    "kvm": {
+      "yes": "Yes",
+      "no": "No"
+    },
+    "console": {
+      "open": "Open",
+      "idle": "Idle",
+      "failure": {
+        "console_forwarding_refused": "The host refused the console channel."
+      }
+    },
+    "open": "Open {name}",
+    "copy": "Copy {what}",
+    "accessKey": {
+      "intro": "Rebroid uses SSH key authentication. Add its public key to the host user's ~{user}/.ssh/authorized_keys file.",
+      "command": "Run this on the host as {user}",
+      "commandDescription": "Creates ~/.ssh with the correct permissions and adds the key to authorized_keys if it isn't already there.",
+      "manual": "Add the line by hand",
+      "authorizedKey": "authorized_keys line",
+      "authorizedKeyDescription": "Add it as one line to ~{user}/.ssh/authorized_keys. It lets the key start only the libvirt helper.",
+      "publicKey": "Public key",
+      "from": "Restrict by address",
+      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas or spaces. Added to the line as from=.",
+      "restrict": "Restrict this account further (optional)",
+      "sshd": "sshd_config block",
+      "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",
+      "loadFailed": "Could not load the key",
+      "pendingTitle": "A new key is waiting",
+      "pending": "Add the new key to authorized_keys. Rebroid keeps using the old key until the new one works, checking on each reconnect (no more than 30 seconds apart). You can leave the old entry in place until then.",
+      "fromInvalid": "Use addresses, host patterns or CIDR blocks, separated by commas or spaces.",
+      "publicKeyDescription": "The key by itself. Use it where a tool asks for a public key instead of an authorized_keys line.",
+      "securing": {
+        "title": "How the connection is secured",
+        "intro": "What each part of this setup does.",
+        "restrict": {
+          "title": "Key restrictions",
+          "body": "The restrict option disables agent forwarding, X11 forwarding and PTY access. Port forwarding is enabled separately so VM consoles can connect."
+        },
+        "command": {
+          "title": "Forced command",
+          "body": "command= lets the key start only the libvirt helper. It does not open a shell for {user}."
+        },
+        "from": {
+          "title": "Source addresses",
+          "body": "Use from= to allow this key only from specified addresses. Enter the source addresses as seen by the host; Rebroid cannot detect them automatically."
+        },
+        "pin": {
+          "title": "Host identity",
+          "body": "Rebroid verifies the host's SSH fingerprint against the saved fingerprint (from setup or the first connection). It refuses connections if the fingerprint changes."
+        },
+        "sshd": {
+          "title": "sshd_config block",
+          "body": "This optional SSH configuration limits access for {user}. It disables remote forwarding, X11 and PTY access, but allows local forwarding for VM consoles."
+        },
+        "rekey": {
+          "title": "Replacing the key",
+          "body": "The new key replaces the old one after the first successful connection. Remove the old entry from authorized_keys afterwards. The private key remains encrypted and is never displayed."
+        }
+      }
+    },
+    "overview": {
+      "title": "Overview",
+      "since": "Since",
+      "hostname": "Hostname",
+      "libvirt": "Libvirt version",
+      "qemu": "QEMU version",
+      "kvm": "KVM",
+      "agentVersion": "Agent version",
+      "agentAddress": "Agent address",
+      "machines": "Machines",
+      "console": "Console channel",
+      "consoleFailure": "Last console failure",
+      "reason": "Reason"
+    },
+    "keyChanged": {
+      "title": "The host key changed",
+      "description": "The host presents a different key than the one Rebroid pinned.",
+      "missing": "The host did not present a key yet.",
+      "accept": "Accept new key",
+      "confirmTitle": "Accept the new key of {name}?",
+      "confirmDescription": "Rebroid trusts {presented} from now on and connects again.",
+      "confirmPending": "Accepting",
+      "pinned": "Pinned",
+      "presented": "Presented"
+    },
+    "keyUnavailable": {
+      "title": "The host's private key cannot be opened",
+      "description": "Generate a new key and authorize it on the host.",
+      "generate": "Generate new key",
+      "pending": "Generating"
+    },
+    "connection": {
+      "title": "Connection",
+      "description": "The host's name and whether Rebroid uses it.",
+      "sshDescription": "Where and how Rebroid reaches the host.",
+      "localTitle": "General",
+      "localDescription": "This host is turned on and off in your deployment configuration.",
+      "name": "Name",
+      "address": "Address",
+      "port": "Port",
+      "portInvalid": "Enter a port from 1 to 65535.",
+      "username": "User",
+      "enabled": "Enabled",
+      "enabledDescription": "The agent of a disabled host is not let in.",
+      "sshEnabledDescription": "A disabled host is not connected to.",
+      "save": "Save",
+      "saving": "Saving",
+      "usernameDescription": "The SSH user Rebroid signs in as.",
+      "applies": "Applies on the next connection"
+    },
+    "accessKeySection": {
+      "title": "Access key",
+      "rekey": "Re-key",
+      "rekeyTitle": "Re-key {name}?",
+      "rekeyPending": "Generating",
+      "summaryWaiting": "The host has not connected with this key yet. Show the steps to add it to the authorized_keys file of {user}.",
+      "summaryAuthorized": "The host has connected with its key. Rebroid does not show it again. Re-key generates a new one.",
+      "summaryRekeyed": "The new key is shown below until you leave this page.",
+      "show": "Show setup",
+      "hide": "Hide",
+      "rekeyedTitle": "Shown only on this page",
+      "rekeyedDescription": "Copy the new key before leaving this page. You won't be able to view it again.",
+      "rekeyDescription": "Generate a new key, available to copy until you leave the page. The old key remains active until the new one connects successfully.",
+      "rekeyDescriptionAuthorized": "Generate a new key and copy it before leaving this page. It won't be shown again. The old key remains active until the new one works."
+    },
+    "agent": {
+      "title": "Agent",
+      "description": "The agent connects to Rebroid from the host.",
+      "command": "Run this on the host",
+      "commandDescription": "Works once, until <time></time>.",
+      "composeDescription": "Save as compose.yaml and run docker compose up -d.",
+      "format": "Format",
+      "removeFirst": "First remove the agent that runs on the host: <command></command>",
+      "expired": "The command has expired.",
+      "waiting": "Waiting for the agent to connect. This updates by itself.",
+      "connected": "{hostname} is connected from {address}.",
+      "duplicate": "Another agent with the identity of this host was refused. Last attempt: <time></time>, from {address}.",
+      "refused": {
+        "incompatible": "The agent from {address} was refused. Its version does not work with this version of Rebroid.",
+        "not-ready": "The agent from {address} connected, but it does not reach libvirt.",
+        "other-host": "The agent from {address} was refused. It runs on another machine than this SSH host."
+      },
+      "renew": "New enrolment command",
+      "renewTitle": "Create a new command for {name}?",
+      "renewDescription": "The existing agent remains active until you run the new enrolment command on the host.",
+      "renewPending": "Creating",
+      "renewFailed": "Could not create the command"
+    },
+    "ssh": {
+      "title": "This host uses SSH",
+      "description": "Not recommended. Slower, and some features need an agent.",
+      "switch": "Switch to an agent",
+      "dialogTitle": "Switch {name} to an agent",
+      "dialogDescription": "SSH remains active until the agent connects. Machine ownership, tags and notes are preserved.",
+      "create": "Create command"
+    },
+    "resources": {
+      "title": "Live resources",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# CPU} other {# CPUs}} · peak {peak}",
+      "memory": "Memory",
+      "memoryDetail": "peak {peak} · {total} total",
+      "failed": "Could not read the host's live resources.",
+      "sampling": "Chart history is not saved."
+    },
+    "localSocket": "Local socket",
+    "remove": {
+      "title": "Remove host",
+      "description": "Removes {name} and closes its connections. Machines and apps that use it become unusable.",
+      "action": "Remove host",
+      "confirmTitle": "Remove {name}?",
+      "confirm": "Remove",
+      "pending": "Removing",
+      "section": "Danger zone",
+      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this host become unusable and are visible to administrators only. Their records are deleted after the grace period.",
+      "impact": {
+        "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
+        "none": "No machines were found on this host.",
+        "unknown": "The machines on this host cannot be listed while it is unreachable. Machines and apps that use it become unusable."
+      }
+    },
+    "toasts": {
+      "saved": "Host saved",
+      "accepted": "Host key accepted",
+      "rekeyed": "New key generated",
+      "removed": "Host removed",
+      "saveFailed": "Could not save the host"
+    },
+    "addDialog": {
+      "title": "Add host",
+      "description": "Add a libvirt host to run virtual machines on.",
+      "stepsLabel": "Add host steps",
+      "stepOf": "Step {current} of {total}: {name}",
+      "steps": {
+        "details": "Details",
+        "authorize": "Authorize",
+        "connect": "Connect",
+        "agent": "Agent"
+      },
+      "connection": "Connection",
+      "agentDescription": "A container on the host connects to Rebroid.",
+      "sshDescription": "Slower, and some features need an agent.",
+      "notRecommended": "Not recommended",
+      "commandPreview": "Adding the host fills in the token.",
+      "name": "Name",
+      "address": "Rebroid address",
+      "port": "Port",
+      "portInvalid": "Enter a port from 1 to 65535.",
+      "username": "User",
+      "advanced": "Advanced",
+      "fingerprint": "Expected host key fingerprint",
+      "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
+      "addressDescription": "The agent connects to this address, the same one a browser opens. It can lead through a reverse proxy.",
+      "docker": "Docker",
+      "dockerDescription": "Rebroid also shows and controls the containers, images, networks and volumes of this host.",
+      "sshAddress": "Address",
+      "submit": "Add host",
+      "submitAndCopy": "Add host and copy",
+      "toastCopied": "Copied to the clipboard.",
+      "pending": "Adding",
+      "authorizeTitle": "Authorize Rebroid on {name}",
+      "authorizeDescription": "Add Rebroid's SSH key to the host to allow it to connect.",
+      "keyAdded": "I added the key",
+      "agentTitle": "Start the agent on {name}",
+      "finishLater": "Close",
+      "back": "Back",
+      "connectTitle": "Connect to {name}",
+      "connectDescription": "Rebroid connects as soon as the key is accepted. This updates by itself.",
+      "connected": "Connected",
+      "connectedDescription": "Host {name} is connected.",
+      "done": "Done",
+      "toastCreated": "Host {name} added"
+    },
+    "connect": {
+      "checklist": "Connection progress",
+      "stage": {
+        "reach": "Reach the host over SSH",
+        "hostKey": "Check the host key",
+        "signIn": "Sign in with Rebroid's key",
+        "libvirt": "Open the libvirt connection"
+      },
+      "stageStatus": {
+        "done": "done",
+        "active": "in progress",
+        "pending": "waiting",
+        "failed": "failed"
+      },
+      "failure": {
+        "connection-refused": "Nothing accepted the connection on {address}:{port}. Rebroid could not reach an SSH service there.",
+        "connect-timeout": "{address}:{port} did not answer within 10 seconds.",
+        "connection-lost": "The host closed the connection. This also happens when libvirt or virt-ssh-helper is missing for {user}.",
+        "authentication-failed": "The host did not accept Rebroid's key for {user}. The key is not in that user's authorized_keys yet, or the line is not valid there.",
+        "key_unavailable": "Rebroid cannot open its private key for this host.",
+        "host-key-changed": "The host presents a different key than the one Rebroid pinned, so Rebroid does not sign in.",
+        "version-unsupported": "libvirt or QEMU on the host is older than Rebroid supports.",
+        "protocol-error": "The libvirt service on the host sent a response Rebroid does not understand.",
+        "unknown": "Rebroid could not reach the host."
+      },
+      "next": {
+        "connected": "Connected. Nothing more to do.",
+        "connecting": "Rebroid is connecting now.",
+        "authorize": "Add Rebroid's key to the host, then select Try now or wait.",
+        "retrying": "Rebroid keeps trying; select Try now to connect immediately.",
+        "hostKeyChanged": "Rebroid does not connect until the new host key is accepted.",
+        "keyUnavailable": "Generate a new key, then authorize it on the host.",
+        "disabled": "The host is disabled, so Rebroid does not connect. Turn on Enabled under Connection."
+      },
+      "autoRetry": "Rebroid also retries by itself, every few seconds and at most 30 seconds apart, and this view updates on its own.",
+      "tryNow": "Try now",
+      "trying": "Connecting",
+      "tryNowFailed": "Could not try the connection"
+    },
+    "filters": {
+      "title": "Filter hosts",
+      "kind": "Type",
+      "state": "State",
+      "anyKind": "Any type",
+      "anyState": "Any state"
+    },
+    "actions": {
+      "enable": "Enable",
+      "disable": "Disable",
+      "reconnect": "Reconnect",
+      "tryNow": "Try now",
+      "enableRow": "Enable {name}",
+      "disableRow": "Disable {name}",
+      "reconnectRow": "Reconnect {name}",
+      "tryNowRow": "Try {name} now",
+      "enableSelected": "Enable {count, number} selected",
+      "disableSelected": "Disable {count, number} selected",
+      "reconnectSelected": "Reconnect {count, number} selected",
+      "blocked": {
+        "local": "Deployment configuration defines the local host.",
+        "alreadyEnabled": "Already enabled.",
+        "alreadyDisabled": "Already disabled.",
+        "disabled": "Enable the host first."
+      }
+    },
+    "bulk": {
+      "enable": {
+        "done": "Hosts enabled",
+        "failed": "Could not enable the hosts"
+      },
+      "disable": {
+        "done": "Hosts disabled",
+        "failed": "Could not disable the hosts"
+      },
+      "reconnect": {
+        "done": "Connection attempted",
+        "failed": "Could not reach the hosts"
+      }
+    },
+    "disableConfirm": {
+      "title": "Disable {name}?",
+      "titleMany": "Disable {count, number} hosts?",
+      "description": "Rebroid closes its connection to the host and stops listing its machines until you enable it again. Machines already running on the host keep running.",
+      "descriptionMany": "Rebroid closes its connections to these hosts and stops listing their machines until you enable them again. Machines already running on them keep running.",
+      "confirm": "Disable",
+      "pending": "Disabling…",
+      "listLabel": "Hosts to disable"
+    },
+    "inventory": {
+      "title": "On this host",
+      "openList": "Open list",
+      "unavailable": "Could not be read.",
+      "ofTotal": "{count} of {total}",
+      "sizeOf": "{used} of {total}",
+      "machines": {
+        "title": "Machines",
+        "runningVcpus": "Running vCPUs",
+        "runningMemory": "Running memory",
+        "state": {
+          "running": "{count} running",
+          "paused": "{count} paused",
+          "off": "{count} shut off",
+          "crashed": "{count} crashed",
+          "other": "{count} unknown"
+        }
+      },
+      "networks": {
+        "title": "Networks",
+        "active": "{count} running",
+        "inactive": "{count} stopped",
+        "autostart": "Autostart",
+        "forward": "Forward modes"
+      },
+      "pools": {
+        "title": "Storage",
+        "allocated": "Allocated",
+        "free": "Free",
+        "state": {
+          "running": "{count} running",
+          "degraded": "{count} degraded",
+          "inactive": "{count} stopped"
+        }
+      },
+      "attention": {
+        "title": "Needs attention",
+        "resource": "Resource",
+        "kind": "Kind",
+        "problem": "Problem",
+        "more": "{count, plural, one {# more problem is} other {# more problems are}} in the lists above.",
+        "kinds": {
+          "machine": "Machine",
+          "network": "Network",
+          "pool": "Storage"
+        },
+        "problems": {
+          "crashed": "Crashed",
+          "warning": "Some details could not be read",
+          "degraded": "Degraded",
+          "inaccessible": "Inaccessible",
+          "inactiveAutostart": "Stopped with autostart on"
+        }
+      }
+    },
+    "views": {
+      "overview": "Overview",
+      "settings": "Settings"
+    },
+    "sections": "Host sections",
+    "problem": {
+      "unreachable": "Rebroid cannot reach {name}",
+      "connecting": "Connecting to {name}",
+      "since": "In this state since",
+      "not-enrolled": "{name} is waiting for its agent",
+      "unsupported": "{name} is not supported",
+      "disabled": "{name} is turned off"
+    },
+    "off": {
+      "description": "Rebroid does not connect to this host or list its machines. Machines already running on it keep running.",
+      "enabling": "Enabling…",
+      "enableFailed": "Could not enable the host"
+    }
+  },
+  "console": {
+    "label": "Virtual machine console",
+    "toolbar": {
+      "viewOnly": "View only",
+      "sendKeys": "Send keys",
+      "clipboard": "Clipboard",
+      "keyboard": "Keyboard",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "openFullPage": "Open full page",
+      "pin": "Show in mini-player",
+      "disconnect": "Disconnect",
+      "more": "More controls",
+      "streaming": "Picture and connection",
+      "floating": "Fullscreen console controls",
+      "controls": "Controls",
+      "moveControls": "Move the controls",
+      "showControls": "Show the controls",
+      "hideControls": "Hide the controls",
+      "tools": "Screen controls",
+      "backToTools": "Back to the controls",
+      "closePanel": "Close"
+    },
+    "streaming": {
+      "preset": "Quality",
+      "presets": {
+        "low-latency": "Low latency",
+        "balanced": "Balanced",
+        "bandwidth-saver": "Bandwidth saver"
+      },
+      "description": {
+        "low-latency": "As many updates as the machine draws, lightly compressed.",
+        "balanced": "Up to 20 updates a second, with more compression.",
+        "bandwidth-saver": "Up to 8 updates a second, with strong compression. For slow connections."
+      },
+      "connection": "Connection",
+      "updates": "Updates",
+      "updatesUnit": "/s",
+      "received": "Received",
+      "receivedUnit": "Mbit/s"
+    },
+    "scaling": {
+      "label": "Size on screen",
+      "fit": "Fit",
+      "native": "1:1",
+      "resize": "Resize guest",
+      "resizeUnavailable": "Resizing the guest is unavailable while a workflow uses the console or without control.",
+      "description": {
+        "fit": "The whole screen, scaled to the room it has.",
+        "native": "Every pixel as it is, with scrollbars.",
+        "resize": "The guest changes its resolution to the room it has."
+      }
+    },
+    "keys": {
+      "panel": "Keys for the machine",
+      "shortcuts": "Shortcuts",
+      "keyboard": "Any keys",
+      "hint": "Choose modifiers, then press a key here or on your keyboard.",
+      "nextKey": "press a key",
+      "modifier": {
+        "ctrl": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+        "super": "Super"
+      },
+      "arrow": {
+        "up": "Arrow up",
+        "down": "Arrow down",
+        "left": "Arrow left",
+        "right": "Arrow right"
+      },
+      "keyBar": "Keys for the machine"
+    },
+    "clipboard": {
+      "sync": "Sync clipboards",
+      "syncOn": "Copy on one side and paste on the other with the usual shortcuts.",
+      "syncOff": "Text moves only when you send or copy it here.",
+      "sendLabel": "Text to send to the guest",
+      "send": "Send to guest",
+      "needsControl": "Sending needs keyboard and pointer control.",
+      "receivedLabel": "Last text received from the guest",
+      "receivedNone": "Nothing received yet.",
+      "block": {
+        "permission": "This account cannot use the clipboard of virtual machines.",
+        "agent-disconnected": "No clipboard agent is connected in the guest.",
+        "no-channel": "This virtual machine has no clipboard channel.",
+        "spice-agent-channel": "This virtual machine uses the SPICE agent for its clipboard.",
+        "host-too-old": "The host's libvirt is older than 8.4, so the clipboard is unavailable.",
+        "copypaste-off": "The clipboard is switched off in this machine's agent channel. Console setup turns it on.",
+        "unavailable": "The clipboard is unavailable for this virtual machine."
+      }
+    },
+    "relativePointer": "This virtual machine reads only relative pointer movement, so its pointer can drift away from the one in the browser.",
+    "untyped": "Not typed, because the keyboard layout has no key for it: {characters}",
+    "automation": {
+      "active": "A workflow uses this virtual machine.",
+      "blocked": "A workflow uses this virtual machine. Keyboard and pointer input are paused until its run ends.",
+      "mini": "Input paused by a workflow",
+      "viewRuns": "View runs",
+      "stop": "Stop workflow",
+      "stopFailed": "The workflow was not stopped"
+    },
+    "state": {
+      "stopped": {
+        "title": "The virtual machine is stopped."
+      },
+      "setup-required": {
+        "title": "The console needs setup."
+      },
+      "restart-required": {
+        "title": "Console setup applies when the machine is shut down and started."
+      },
+      "unreachable": {
+        "title": "The console socket is outside the mounted directories."
+      },
+      "forwarding-refused": {
+        "title": "The host refused the console channel."
+      },
+      "session-limit": {
+        "title": "Too many open consoles."
+      },
+      "starting": {
+        "title": "Starting the virtual machine"
+      },
+      "waiting": {
+        "title": "Waiting for the first picture"
+      },
+      "connecting": {
+        "title": "Connecting to the console"
+      },
+      "reconnecting": {
+        "title": "Reconnecting to the console"
+      },
+      "failed": {
+        "title": "The console could not be opened."
+      },
+      "disconnected": {
+        "title": "The console is disconnected."
+      }
+    },
+    "setupReason": {
+      "no-vnc": "The machine has no VNC graphics.",
+      "tcp-listen": "The VNC server listens on TCP.",
+      "not-shared": "The VNC display is not set to be shared by several viewers.",
+      "outside-mounts": "The VNC socket is outside the mounted directories."
+    },
+    "pinned": {
+      "title": "The console is in the mini-player",
+      "action": "Show here"
+    },
+    "closed": {
+      "machine_stopped": "The virtual machine stopped.",
+      "idle": "The console closed after being idle.",
+      "expired": "The console session reached its time limit.",
+      "closed": "The console was closed.",
+      "revoked": "Access to this console was withdrawn.",
+      "denied": "Rebroid refused this console connection.",
+      "upstream_failed": "The console of the virtual machine could not be reached.",
+      "console_auth_unsupported": "The console of the virtual machine uses an authentication Rebroid does not support.",
+      "protocol_error": "The console connection ended after a protocol error.",
+      "limit": "Too many consoles are open.",
+      "slow_client": "The console closed because the browser did not keep up with the screen.",
+      "unverified": "Rebroid could not check the access to this console.",
+      "lost": "The console connection was lost.",
+      "workflow": "The connection closed because a workflow uses this virtual machine.",
+      "sign_in_refused": "The guest did not accept the user name or password.",
+      "sign_in_not_allowed": "The guest does not let this account use Remote Desktop.",
+      "guest_ended": "The guest ended the session.",
+      "identity_changed": "The guest presents another certificate than the one Rebroid remembers.",
+      "remote_target_not_allowed": "Rebroid does not connect to this address.",
+      "remote_target_unreachable": "Nothing answered at this address."
+    },
+    "remote": {
+      "choose": "Screen",
+      "chooseFrom": "Screen: {name}. Choose another",
+      "console": "Console",
+      "rdp": "RDP",
+      "openConsole": "Open console",
+      "clipboardFailed": "The clipboard was not sent",
+      "toolbar": {
+        "ctrlAltDel": "Ctrl+Alt+Del",
+        "windowsKey": "Windows key",
+        "sendClipboard": "Send clipboard to the guest",
+        "sound": "Sound",
+        "scaling": "Scaling",
+        "leave": "moves the keyboard to these controls",
+        "keyboard": "Keyboard",
+        "clipboard": "Clipboard",
+        "text": "Text",
+        "textOnClick": "This browser sends its clipboard only when you ask it to.",
+        "textFollows": "Text you copy here or on the computer is on both clipboards."
+      },
+      "signIn": {
+        "ask": "Rebroid asks when you connect. Save a sign-in there, or in your account settings.",
+        "saved": "Used when you connect. Rebroid asks again if the computer rejects it.",
+        "failed": "The sign-in was not changed"
+      },
+      "workflow": {
+        "waiting": "A workflow uses this virtual machine.",
+        "open": "Connect",
+        "title": "Connect while a workflow runs?",
+        "description": "A workflow uses this virtual machine's own screen. In Windows, an RDP sign-in locks that screen, which can make the workflow fail.",
+        "sharedDescription": "A workflow uses this virtual machine. Changes made over this connection can make the workflow fail.",
+        "connect": "Connect"
+      },
+      "address": {
+        "missing": "The address of the guest is not known.",
+        "missingDetail": "The host reports no IP address for this virtual machine.",
+        "open": "Enter address",
+        "title": "Address of the guest",
+        "description": "RDP connects to this IP address instead of the ones the host finds.",
+        "label": "IP address",
+        "useFound": "Use what the host finds",
+        "save": "Save",
+        "stored": "{address}, entered by an administrator.",
+        "found": "{address}, found by the host.",
+        "none": "The host reports no address.",
+        "change": "Change"
+      },
+      "sectionDescription": "How Rebroid connects to the RDP server of this virtual machine."
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "More ways to see the guest. They are tabs above the screen, beside the console.",
+      "add": "Add",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "Its open screens close. The virtual machine does not change.",
+      "foundAddress": "Found by the host",
+      "readFailed": "The connections could not be read",
+      "emptyTitle": "No connections",
+      "emptyDescription": "Add one to use the guest over SSH, VNC or RDP.",
+      "columns": {
+        "name": "Name",
+        "protocol": "Protocol",
+        "address": "Address",
+        "port": "Port"
+      },
+      "form": {
+        "addTitle": "Add a connection",
+        "addDescription": "Shows the guest over SSH, VNC or RDP, beside its own console. Everyone who may control the console and use its clipboard can use it, with a sign-in of their own.",
+        "editTitle": "Edit connection",
+        "editDescription": "Another protocol, address or port closes the open screens and forgets the remembered certificate or host key.",
+        "protocol": "Protocol",
+        "port": "Port",
+        "portInvalid": "Enter a port from 1 to 65535.",
+        "address": "Address",
+        "addressOptional": "Address (optional)",
+        "addressInvalid": "Enter a host name or an IP address, without a port.",
+        "addressFound": "Empty uses the address the host finds.",
+        "addressAgentOutdated": "The agent of this host is from an older version that cannot connect to an address it finds, so an address is needed.",
+        "addressSshHost": "On a host over SSH an address is always needed.",
+        "addressNotFound": "Rebroid cannot connect to an address that this host finds.",
+        "addressNoRelay": "None can be entered, because the stream-relay service is not available.",
+        "addressNoPermission": "Entering one needs the Add remote desktops permission.",
+        "name": "Name",
+        "nameTooShort": "Enter at least {min} characters.",
+        "ownRdp": "A tab above the screen already offers RDP on port 3389 at the address the host finds.",
+        "addFailed": "The connection was not added",
+        "changeFailed": "The connection was not saved",
+        "save": "Save",
+        "saving": "Saving…"
+      }
+    },
+    "actions": {
+      "start": "Start",
+      "setUp": "Set up console",
+      "host": "Open host",
+      "retry": "Retry",
+      "reconnect": "Reconnect",
+      "reconnectNow": "Reconnect now",
+      "connect": "Connect",
+      "showScreen": "Show the screen",
+      "cancel": "Cancel"
+    },
+    "page": {
+      "title": "{name} console"
+    }
+  },
+  "machine": {
+    "header": {
+      "host": "Host {name}"
+    },
+    "layout": {
+      "sections": "Machine sections",
+      "console": "Console",
+      "openConsole": "Open the console",
+      "backTo": "Back to {view}",
+      "machine": "Machine"
+    },
+    "views": {
+      "overview": "Overview",
+      "files": "Files",
+      "console": "Console",
+      "xml": "XML",
+      "hardware": "Hardware",
+      "activity": "Activity",
+      "recovery": "Recovery",
+      "health": "Health",
+      "snapshots": "Snapshots",
+      "workflows": "Workflows"
+    },
+    "recovery": {
+      "definition": "Domain definition",
+      "definitionHint": "Save a copy of the VM configuration for recovery.",
+      "export": "Export configuration",
+      "exportHint": "Contains the VM definition and excludes guest disk contents.",
+      "download": "Download XML",
+      "unavailable": "Configuration unavailable",
+      "snapshots": {
+        "title": "Snapshots",
+        "description": "Restore points for the VM, including its disks and, if running, its memory.",
+        "empty": "No snapshots yet. Take one before making changes you may want to undo.",
+        "unavailable": "Snapshots could not be read",
+        "current": "Current",
+        "createdUnknown": "Time not recorded",
+        "disks": "Disks: {disks}",
+        "branchedFrom": "Taken after reverting to {name}",
+        "kinds": {
+          "live": "Running, with memory",
+          "off": "Powered off",
+          "disks": "Disks only"
+        },
+        "create": {
+          "action": "Take snapshot",
+          "title": "Take a snapshot",
+          "descriptionRunning": "The snapshot includes memory because the VM is running. It will pause while the snapshot is written.",
+          "descriptionOff": "The VM is off. Only its disks are included in the snapshot.",
+          "name": "Name",
+          "nameDescription": "Letters, digits, dots, dashes and underscores.",
+          "description": "Description",
+          "descriptionPlaceholder": "What the machine is like at this point",
+          "requirements": "Snapshots require qcow2 disks. Some hosts also do not support snapshots of UEFI machines.",
+          "submit": "Take snapshot",
+          "pending": "Taking snapshot…",
+          "failed": "Could not take the snapshot.",
+          "created": "Snapshot {name} taken",
+          "problems": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "This machine already has a snapshot with this name."
+          }
+        },
+        "revert": {
+          "action": "Revert to snapshot",
+          "title": "Revert to {name}?",
+          "description": {
+            "live": "The machine returns to this point and runs from there. Its disks and memory since then are lost.",
+            "off": "The machine is turned off and its disks return to this point. What was written since then is lost.",
+            "disks": "The machine's disks return to this point. What was written since then is lost."
+          },
+          "confirm": "Revert",
+          "pending": "Reverting…",
+          "done": "Reverted to {name}"
+        },
+        "delete": {
+          "action": "Delete snapshot",
+          "title": "Delete {name}?",
+          "description": "The snapshot is removed from the disk images. Snapshots taken after it are kept.",
+          "descriptionCurrent": "This is the current snapshot. Deleting it leaves the VM unchanged but removes this restore point. Later snapshots are kept.",
+          "confirm": "Delete",
+          "pending": "Deleting…",
+          "done": "Snapshot {name} deleted"
+        }
+      }
+    },
+    "noConsole": {
+      "title": "No console access",
+      "description": "Your account cannot open this machine's console."
+    },
+    "consoleClosed": {
+      "title": "Console closed",
+      "description": "This machine belongs to someone else or has no owner. Opening the console starts a session, which its activity records."
+    },
+    "shutdownStuck": {
+      "title": "The shutdown has not finished",
+      "description": "The guest did not stop within two minutes. The machine is still running."
+    },
+    "loadFailureTitle": "Could not load the machine",
+    "loadFailureDescription": "The orchestrator did not answer. Try again.",
+    "backToMachines": "Back to Machines",
+    "overview": {
+      "resources": "Resources",
+      "disks": "Disks",
+      "networkInterfaces": "Network interfaces",
+      "technicalDetails": "Technical details",
+      "technicalHint": "Machine identity and platform configuration",
+      "title": "Overview",
+      "edit": "Edit",
+      "changeOwner": "Change owner",
+      "unowned": "Unowned",
+      "adopt": "Adopt"
+    },
+    "details": {
+      "title": "Edit machine",
+      "description": "The name, icon, color, tags and note are stored in Rebroid. The machine's libvirt definition is not changed.",
+      "name": "Name",
+      "nameDescription": "Leave it empty to show the libvirt name, {name}.",
+      "nameTooLong": "The name can be at most {max} characters.",
+      "icon": "Icon",
+      "tags": "Tags",
+      "tagsDescription": "Up to {count} tags of up to {length} characters. Press Enter or a comma to add one.",
+      "tagsPlaceholder": "Add a tag",
+      "tagsMore": "Add another",
+      "removeTag": "Remove tag {tag}",
+      "tagProblem": {
+        "tooLong": "A tag can be at most 32 characters.",
+        "tooMany": "A machine can have at most 20 tags."
+      },
+      "note": "Note",
+      "noteTooLong": "The note can be at most {max} characters.",
+      "noteCount": "{count} of {max}",
+      "submit": "Save",
+      "pending": "Saving",
+      "failed": "The details were not saved"
+    },
+    "console": {
+      "setupSaved": "Console setup saved",
+      "setupAppliesAtNextStart": "It applies when the machine is shut down and started.",
+      "settingUp": "Setting up",
+      "keyboardLayoutTitle": "Keyboard",
+      "keyboardLayoutDescription": "The layout the console uses to type into the guest.",
+      "keyboardLayout": "Keyboard layout",
+      "keyboardLayoutHint": "Applies to keys typed in the console.",
+      "layouts": {
+        "us": "English (US)",
+        "gb": "English (UK)",
+        "de": "German",
+        "fr": "French",
+        "es": "Spanish",
+        "it": "Italian",
+        "pl": "Polish",
+        "se": "Swedish",
+        "ch-de": "Swiss German"
+      }
+    },
+    "devices": {
+      "loadFailed": "Could not load the definition",
+      "transient": {
+        "title": "This machine cannot be edited",
+        "description": "It is transient and has no stored definition."
+      },
+      "list": {
+        "resources": "CPU and memory",
+        "add": "Add device",
+        "modified": "Modified",
+        "removed": "Removed",
+        "undo": "Undo",
+        "invalid": "Needs attention",
+        "newDevice": "New device",
+        "added": "New",
+        "copy": "Copy {name}",
+        "open": "Open {name}",
+        "openAction": "Open",
+        "pending": "Applies at the next start",
+        "unsupported": "Not supported by this host"
+      },
+      "kinds": {
+        "disk": "Disk",
+        "interface": "Network interface",
+        "graphics": "Graphics",
+        "controller": "Controller",
+        "filesystem": "Shared filesystem",
+        "input": "Input device",
+        "sound": "Sound card",
+        "serial": "Serial port",
+        "parallel": "Parallel port",
+        "console": "Console",
+        "channel": "Channel",
+        "hostdev": "Host device",
+        "video": "Video adapter",
+        "watchdog": "Watchdog",
+        "smartcard": "Smart card",
+        "redirdev": "USB redirection",
+        "tpm": "Trusted Platform Module",
+        "rng": "Random number generator",
+        "panic": "Panic notifier",
+        "vsock": "VirtIO VSOCK",
+        "audio": "Audio backend",
+        "hub": "USB hub",
+        "redirfilter": "USB redirection filter",
+        "shmem": "Shared memory",
+        "memory": "Memory module",
+        "crypto": "VirtIO crypto",
+        "memballoon": "Memory balloon",
+        "nvram": "NVRAM device",
+        "iommu": "IOMMU",
+        "pstore": "Persistent crash log",
+        "lease": "Storage lease",
+        "pci": "PCI host device",
+        "mdev": "Mediated host device",
+        "usb": "USB host device"
+      },
+      "addDialog": {
+        "title": "Add a device",
+        "description": "The device is added to your draft. Apply the changes to save it."
+      },
+      "xmlFields": {
+        "other": "Other",
+        "customValue": "Custom value for {field}",
+        "address": "Device address",
+        "generalHint": "Choose a suggested value or enter your own. Supported values depend on the host. Use XML to add or remove attributes and elements.",
+        "hostReported": "Reported as supported by this host.",
+        "hostNone": "This host reports no supported values. You can still enter a custom value.",
+        "chooseOrType": "Choose or type a value",
+        "useCustom": "Use custom value",
+        "videoModel": "Video model",
+        "videoRam": "Primary BAR memory",
+        "videoVram": "Video RAM",
+        "videoVgamem": "VGA framebuffer memory",
+        "videoVram64": "64-bit video RAM",
+        "videoHeads": "Display heads",
+        "videoPrimary": "Primary adapter",
+        "memoryHint": "Choose a suggested size or enter a value in KiB.",
+        "memoryOption": "{size} MiB",
+        "type": "Type",
+        "bus": "Bus",
+        "addressType": "Address type",
+        "addressDomain": "Domain",
+        "addressBus": "Bus",
+        "addressSlot": "Slot",
+        "addressFunction": "Function"
+      },
+      "detail": {
+        "settings": "Settings",
+        "xml": "XML",
+        "tabs": "Device view",
+        "revert": "Revert",
+        "remove": "Remove",
+        "removedTitle": "This device is removed when you apply",
+        "removedDescription": "Undo to keep it.",
+        "xmlManaged": "Edited as XML. Changing a setting discards the XML edit.",
+        "xmlReplacesFields": "Editing the XML discards this device’s pending setting changes.",
+        "xmlLabel": "Device XML",
+        "xmlHint": "Edit this device only. Its type and identity cannot be changed.",
+        "identityLocked": "Cannot be changed after the device is added.",
+        "macAuto": "Generated when empty",
+        "portAuto": "Automatic when empty",
+        "advanced": "Set the values for this host. Use XML to add or remove attributes and elements.",
+        "noFields": "This device has no settings. Use XML for advanced options.",
+        "passthrough": "Assigning a physical device can make it unavailable to the host. Check the identifiers before applying.",
+        "general": "General",
+        "storageSource": "Storage source",
+        "connection": "Connection",
+        "browseStorage": "Browse storage",
+        "browseStorageHint": "Select a managed volume to replace this file.",
+        "diskCapacity": "Image capacity",
+        "diskAllocated": "Allocated on storage",
+        "addressDefault": "Leave empty to use the host’s default listen address.",
+        "manualBridge": "Enter bridge manually",
+        "selectNetwork": "Select network",
+        "selectStorage": "Select storage",
+        "newDisk": "New disk",
+        "newDiskHint": "Creates a volume immediately in this storage. Save changes to attach it to the machine.",
+        "diskNameExample": "disk.qcow2",
+        "diskName": "Disk name",
+        "diskNameInvalid": "Use letters without accents (a-z), digits, underscores, hyphens and single dots. Start with a letter or digit and end in .qcow2 or .raw, with up to {max} characters before the ending.",
+        "diskSize": "Disk size",
+        "diskSizeInvalid": "Enter a whole number from 1 to {max}.",
+        "createDisk": "Create disk",
+        "cancelCreate": "Cancel",
+        "createFailed": "Could not create the disk.",
+        "chooseHostDevice": "Choose a host device",
+        "discoveryFailed": "Could not list devices. Enter the identifiers manually.",
+        "noDevices": "No matching devices found.",
+        "discovering": "Reading host devices…",
+        "limits": "I/O limits",
+        "limitsHint": "Caps on this disk's throughput and operations per second. Set a total, or read and write limits. Empty means no limit. They apply at the next start.",
+        "limitsReadOnly": "Caps on this disk's throughput and operations per second. An administrator sets them.",
+        "connectionReadOnly": "An administrator sets what this device connects to.",
+        "noLimit": "No limit",
+        "unitMebibytes": "MiB/s",
+        "unitOperations": "IOPS"
+      },
+      "resources": {
+        "title": "CPU and memory",
+        "description": "The virtual CPU count and the memory of the machine.",
+        "vcpus": "Virtual CPUs",
+        "vcpusHint": "From 1 to 512.",
+        "memoryMiB": "Memory"
+      },
+      "fields": {
+        "disk": {
+          "device": "Type",
+          "target": "Target",
+          "bus": "Bus",
+          "format": "Image format",
+          "sourceType": "Source",
+          "file": "File path",
+          "pool": "Storage",
+          "volume": "Volume",
+          "readOnly": "Read only",
+          "totalBytesSec": "Total throughput",
+          "readBytesSec": "Read throughput",
+          "writeBytesSec": "Write throughput",
+          "totalIopsSec": "Total operations",
+          "readIopsSec": "Read operations",
+          "writeIopsSec": "Write operations"
+        },
+        "interface": {
+          "mac": "MAC address",
+          "sourceType": "Connected to",
+          "network": "Network",
+          "bridge": "Bridge",
+          "model": "Model"
+        },
+        "graphics": {
+          "type": "Type",
+          "listen": "Listen on",
+          "address": "Address",
+          "port": "Port"
+        }
+      },
+      "options": {
+        "device": {
+          "disk": "Disk",
+          "cdrom": "CD-ROM"
+        },
+        "bus": {
+          "virtio": "VirtIO",
+          "sata": "SATA",
+          "scsi": "SCSI",
+          "ide": "IDE",
+          "usb": "USB"
+        },
+        "format": {
+          "qcow2": "qcow2",
+          "raw": "raw"
+        },
+        "sourceType": {
+          "file": "File",
+          "volume": "Volume",
+          "none": "None",
+          "network": "Network",
+          "bridge": "Bridge",
+          "other": "Other, read only"
+        },
+        "model": {
+          "virtio": "VirtIO",
+          "e1000e": "e1000e",
+          "e1000": "e1000",
+          "rtl8139": "rtl8139"
+        },
+        "type": {
+          "vnc": "VNC",
+          "spice": "SPICE"
+        },
+        "listen": {
+          "address": "An address",
+          "socket": "A socket",
+          "none": "Nothing",
+          "other": "Other, read only"
+        }
+      },
+      "errors": {
+        "required": "Required.",
+        "invalid": "Not a valid value.",
+        "duplicate": "Already used by another device.",
+        "immutable": "Cannot be changed.",
+        "unsupported": "Not supported.",
+        "not_found": "The device no longer exists.",
+        "limit": "Too large or too many changes.",
+        "too_long": "Too long.",
+        "xml_too_large": "The XML is too large.",
+        "xml_invalid": "The XML is not valid.",
+        "kind_changed": "The kind of the device cannot change.",
+        "id_changed": "The identity of the device cannot change.",
+        "rejected": "The host refused this definition.",
+        "limit_conflict": "Set a total limit, or read and write limits, not both."
+      },
+      "failed": {
+        "title": "Could not apply the changes"
+      },
+      "conflict": {
+        "title": "The definition changed",
+        "description": "This device has changed since you opened it. Reload to see the latest configuration and discard your unsaved edits.",
+        "reload": "Reload"
+      },
+      "appliedNextStart": {
+        "title": "Hardware saved",
+        "description": "The machine is running and gets the change at its next start."
+      },
+      "note": "Applies at next start",
+      "groups": {
+        "resources": "Resources",
+        "disk": "Disks",
+        "interface": "Network interfaces",
+        "graphics": "Graphics"
+      },
+      "empty": "No devices.",
+      "review": {
+        "view": "Review view",
+        "settings": "Visual",
+        "changeCount": "{count, plural, one {# change} other {# changes}}",
+        "filter": "Filter changes",
+        "noMatches": "No matching changes.",
+        "description": "Check the previous and proposed values before saving.",
+        "before": "Before",
+        "after": "After",
+        "add": "Added",
+        "remove": "Removed",
+        "update": "Modified",
+        "emptyValue": "—",
+        "yes": "Yes",
+        "no": "No",
+        "xmlOnly": "No field changes detected. Inspect the XML comparison for structural or formatting changes.",
+        "loading": "Preparing XML comparison…",
+        "previewUnavailable": "The XML comparison could not be prepared.",
+        "previewPartial": "The complete comparison is unavailable. Showing edits from this XML session.",
+        "diffUnavailable": "The diff editor could not load. The original and proposed XML are available below.",
+        "back": "Back to editing",
+        "nextStart": "At the next start",
+        "definition": "Hardware",
+        "now": "Applies now",
+        "tuning": "Tuning"
+      },
+      "editor": {
+        "cpu": "Processor",
+        "ram": "Memory",
+        "boot": "Boot options",
+        "review": "Review changes",
+        "apply": "Save changes",
+        "browse": "All settings",
+        "model": "CPU model",
+        "sockets": "Sockets",
+        "threads": "Threads per core",
+        "cpuset": "Allowed host CPUs",
+        "shares": "CPU shares",
+        "menu": "Boot menu",
+        "pages": "Huge pages",
+        "advanced": "Advanced options",
+        "now": "Current allocation",
+        "host": "Host capacity",
+        "free": "Free memory",
+        "invalid": "Check topology and settings before saving.",
+        "manual": "Per-device boot order is configured in device XML.",
+        "allocation": "Allocation",
+        "grid": "Quick selection",
+        "startup": "Startup",
+        "menuHint": "Show the firmware boot menu when the machine starts.",
+        "pagesHint": "The host must have enough huge pages available before starting the machine.",
+        "allocated": "{count} allocated",
+        "available": "{count} available to add",
+        "openRelated": "Open related resource",
+        "memoryRange": "Up to {max} GiB.",
+        "bootOrderHint": "Enable boot devices and arrange them in priority order.",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "xmlShort": "XML",
+        "openStorage": "Open storage volume",
+        "openNetwork": "Open virtual network",
+        "hardwareMode": "Hardware",
+        "domainXml": "Domain XML",
+        "domainXmlHint": "Review changes to the complete domain XML before applying. The machine name and UUID must remain the same.",
+        "gridHint": "Choose a square to set the total number of virtual CPUs.",
+        "modelHint": "Controls which processor features the guest can use.",
+        "topology": "Topology",
+        "topologyHint": "The vCPU count must divide evenly by sockets × threads per core.",
+        "sharesHint": "Relative CPU weight when guests compete for time. Leave blank for the default.",
+        "affinity": "Leave blank for default placement. Existing individual vCPU pins take precedence.",
+        "memory": "Memory backing",
+        "bootOrder": "First boot device",
+        "remove": "Remove",
+        "add": "Add",
+        "tuningApplied": "Tuning applied",
+        "invalidElsewhere": "Invalid values in: {places}"
+      },
+      "pending": {
+        "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
+        "description": "Hardware changes take effect after a full shutdown and start. Restarting from inside the VM is not enough.",
+        "show": "{count, plural, one {Show change} other {Show changes}}",
+        "platform": "Machine platform",
+        "listDescription": "Current hardware compared with the configuration for the next start.",
+        "running": "Running",
+        "next": "Next start",
+        "close": "Close",
+        "xmlOnly": "Changed in parts of the XML the editor does not list.",
+        "discard": "Discard changes",
+        "discarding": "Discarding…",
+        "discardTitle": "{count, plural, one {Discard the waiting change?} other {Discard # waiting changes?}}",
+        "discardDescription": "Discard pending hardware changes and keep the VM's current hardware configuration for its next start.",
+        "discardEdits": "Your unsaved edits are dropped too.",
+        "discardFailed": "The waiting changes were not discarded",
+        "discarded": "Waiting changes discarded"
+      },
+      "host": {
+        "title": "Host support",
+        "description": "Hardware and options supported by this host for the selected emulator and machine type. Support does not guarantee a successful boot.",
+        "loadFailed": "Host support could not be read",
+        "notReported": "Not reported",
+        "status": {
+          "supported": "Supported",
+          "unsupported": "Not supported",
+          "unknown": "Unknown"
+        },
+        "unsupportedTitle": "{count, plural, one {# value is not supported by this host} other {# values are not supported by this host}}",
+        "unsupportedDescription": "The machine may fail to start here. Choose a supported value or move the machine to a host that offers it.",
+        "target": "Target",
+        "targetHint": "The combination the host was asked about.",
+        "emulator": "Emulator",
+        "arch": "Architecture",
+        "machine": "Machine type",
+        "virtType": "Virtualization",
+        "maxVcpus": "Most virtual CPUs",
+        "cpuModes": "CPU modes",
+        "resolvesTo": "On this host: {model}",
+        "firmware": "Firmware",
+        "firmwareAuto": "Automatic firmware",
+        "secureBoot": "Secure Boot",
+        "features": "Features",
+        "featuresHint": "Optional platform features such as memory encryption.",
+        "launchSecurity": "Launch security",
+        "checks": "Machine's values",
+        "checksHint": "Each value of the machine the host reports on, the ones it does not support first.",
+        "noChecks": "The host reports nothing to check for this machine."
+      }
+    },
+    "capabilities": {
+      "title": "Capabilities",
+      "description": "What the console can do for this machine right now.",
+      "names": {
+        "vnc": "VNC",
+        "keyboard": "Keyboard",
+        "pointer": "Pointer",
+        "clipboard": "Clipboard",
+        "automation": "Workflow",
+        "viewerInput": "Viewer input"
+      },
+      "about": {
+        "vnc": "Shows the screen and sends keys and clicks to the guest.",
+        "keyboard": "Keys typed in the console are sent in this layout.",
+        "pointer": "A tablet pointer follows the cursor exactly; a relative pointer moves by offsets.",
+        "clipboard": "Copies text between the browser and the guest through the guest agent.",
+        "automation": "Whether a workflow uses the console.",
+        "viewerInput": "Whether people can type and click in the console. A workflow that uses it pauses their input."
+      }
+    },
+    "performance": {
+      "title": "Performance",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# virtual CPU} other {# virtual CPUs}} · peak {peak}",
+      "memory": "Memory",
+      "memoryDetail": "peak {peak} · {total} visible to the machine",
+      "memoryDetailNoTotal": "peak {peak}",
+      "disk": "Disk I/O",
+      "read": "Read",
+      "write": "Write",
+      "receive": "Receive",
+      "send": "Send",
+      "diskDetail": "peak read {read} · write {write}",
+      "network": "Network I/O",
+      "networkDetail": "peak received {received} · sent {sent}",
+      "failed": "Could not read the machine's live performance.",
+      "empty": {
+        "unreachable": "The host is not reachable, so live performance is unavailable.",
+        "noStats": "The host returned no statistics for this machine."
+      },
+      "sampling": "Memory usage is measured inside the VM when a balloon driver is available. Otherwise, it shows the memory used on the host. Chart history is not saved."
+    },
+    "health": {
+      "title": "Health",
+      "description": "Host-reported health checks, updated every 30 seconds.",
+      "loadFailed": "Health could not be read",
+      "findings": {
+        "stopped": {
+          "title": "Stopped",
+          "description": "Start the VM to check its disks, memory and guest system."
+        },
+        "healthy": {
+          "title": "Nothing needs attention",
+          "description": "No disk errors, memory pressure or hypervisor warnings."
+        },
+        "ioPaused": {
+          "title": "Paused after a disk error",
+          "description": "The hypervisor paused the machine when a disk failed to read or write. Free space or fix the storage, then resume it."
+        },
+        "crashed": {
+          "title": "The guest crashed",
+          "description": "The guest stopped with a crash or kernel panic. Check its logs before starting it again."
+        },
+        "watchdog": {
+          "title": "Paused by the watchdog",
+          "description": "The guest stopped answering its watchdog device. Check the guest before resuming it."
+        },
+        "diskError": {
+          "title": "Disk {disk} reported an I/O error",
+          "description": "A read or write to this disk failed since the machine started. Check the image and its storage."
+        },
+        "diskFull": {
+          "title": "Disk {disk} ran out of space",
+          "description": "The storage that holds this disk is full. Free space on the host, then resume the machine."
+        },
+        "memoryLow": {
+          "title": "Low memory in the guest",
+          "description": "The guest can still use {percent}% of its memory. Give it more memory or reduce its load."
+        },
+        "pending": {
+          "title": "{count, plural, one {# hardware change waits for the next start} other {# hardware changes wait for the next start}}",
+          "description": "Shut the machine down and start it again to apply them."
+        },
+        "tainted": {
+          "title": "The hypervisor marked this machine as tainted",
+          "description": "It runs with settings the hypervisor does not support, such as custom arguments. Problems may not be reproducible."
+        },
+        "deprecated": {
+          "title": "{count, plural, one {# deprecated setting} other {# deprecated settings}}",
+          "description": "A future hypervisor version may refuse them. The messages below name them."
+        }
+      },
+      "disks": {
+        "title": "Disks",
+        "description": "The size each disk has in the guest, and the space its image takes on the host.",
+        "empty": "No disks.",
+        "unknown": "Size not reported",
+        "meter": "Space allocated on the host for {disk}",
+        "noSpace": "Out of space",
+        "ioError": "I/O error",
+        "capacity": "{capacity} disk",
+        "allocated": "{allocated} allocated",
+        "onHost": "{size} on the host",
+        "overgrown": "more than the disk size, from snapshots or image metadata"
+      },
+      "memory": {
+        "title": "Memory",
+        "description": "As the guest balloon driver reports it.",
+        "stopped": "Known while the machine runs.",
+        "notReported": "The guest reports no memory figures. Its balloon driver may be missing.",
+        "inUse": "In use by the guest",
+        "ofTotal": "{used} of {total}",
+        "actual": "Assigned",
+        "available": "Visible to the guest",
+        "usable": "Usable",
+        "unused": "Unused",
+        "diskCaches": "Disk caches",
+        "resident": "Used on the host",
+        "swapIn": "Swapped in",
+        "swapOut": "Swapped out",
+        "majorFaults": "Major page faults"
+      },
+      "messages": {
+        "title": "Hypervisor messages",
+        "description": "Warnings the hypervisor recorded for this machine.",
+        "kind": {
+          "tainting": "Tainted",
+          "deprecation": "Deprecated",
+          "io-error": "I/O error"
+        }
+      },
+      "guest": {
+        "title": "Guest agent",
+        "description": "What the QEMU guest agent reports from inside the guest.",
+        "hint": "Guest agent details are loaded on request because the agent can be slow or unresponsive.",
+        "stopped": "Start the machine to ask its guest agent.",
+        "ask": "Ask the guest",
+        "asking": "Asking",
+        "refresh": "Ask again",
+        "connected": "Agent connected",
+        "loadFailed": "The guest could not be asked",
+        "unavailable": {
+          "title": "The guest agent does not answer",
+          "description": "Install and start qemu-guest-agent in the guest, with a guest agent channel on the machine. Addresses from DHCP leases and the host still show."
+        },
+        "hostname": "Host name",
+        "os": "Operating system",
+        "kernel": "Kernel",
+        "arch": "Architecture",
+        "timezone": "Time zone",
+        "readAt": "Asked",
+        "filesystems": "Filesystems",
+        "used": "{used} of {total}",
+        "meter": "Space used on {mountpoint}",
+        "addresses": "Network addresses",
+        "source": {
+          "agent": "Guest agent",
+          "lease": "DHCP lease",
+          "arp": "Host neighbors"
+        },
+        "sourceUnavailable": "Not available",
+        "noAddresses": "No addresses"
+      }
+    },
+    "tuning": {
+      "unavailable": "Tuning could not be read.",
+      "failed": "The tuning was not applied",
+      "refused": "Part of the change was refused",
+      "outOfRange": "Enter a whole number from {min, number} to {max, number}.",
+      "noNodes": "Choose at least one node.",
+      "refusals": {
+        "value_out_of_range": "A value is not valid or outside its range.",
+        "cpus_out_of_range": "The host does not have one of the chosen CPUs or nodes.",
+        "unknown_device": "The machine no longer has this device."
+      },
+      "noLimit": "No limit",
+      "notSet": "Not set",
+      "sections": {
+        "scheduling": "CPU time",
+        "schedulingHint": "How much host CPU time the machine gets when the host is busy.",
+        "memory": "Memory",
+        "memoryHint": "Memory the guest has now, and limits on what the host gives it.",
+        "shaping": "Network shaping",
+        "shapingHint": "Rate limits per network interface. Leave the average empty for no limit.",
+        "events": "Guest events",
+        "eventsHint": "What happens when the guest powers off, reboots or crashes.",
+        "pinning": "CPU pinning"
+      },
+      "pinning": {
+        "label": "CPU pinning",
+        "thread": "Thread",
+        "allowed": "Allowed",
+        "cell": "{row} on host CPU {cpu, number}",
+        "runningOn": "{row} last ran on CPU {cpu, number}",
+        "any": "Any CPU",
+        "vcpu": "vCPU {number, number}",
+        "emulator": "Emulator",
+        "iothread": "I/O thread {number, number}",
+        "hint": "Select which host CPUs each vCPU or QEMU thread can use. Leave a row empty to allow any host CPU. Click or drag to select cells.",
+        "hintLive": "Select which host CPUs each vCPU or QEMU thread can use. Leave a row empty to allow any host CPU. Click or drag to select cells.",
+        "spread": "One CPU each",
+        "release": "Unpin all",
+        "host": "{cpus, plural, one {# host CPU} other {# host CPUs}}, {online, number} online",
+        "emulatorHint": "QEMU's own threads, which emulate devices and do the machine's housekeeping.",
+        "iothreadHint": "A thread that handles disk I/O for the disks assigned to it.",
+        "legend": {
+          "label": "Legend",
+          "pinned": "May run on this CPU",
+          "any": "Not pinned: runs on any CPU",
+          "running": "Where the vCPU ran last",
+          "offline": "Host CPU offline"
+        }
+      },
+      "fields": {
+        "iothreads": "I/O threads",
+        "iothreadsHint": "Separate threads for disk I/O, which you can pin above.",
+        "removeIothread": "Remove I/O thread {number, number}",
+        "addIothread": "Add thread",
+        "cpuShares": "CPU weight",
+        "cpuSharesHint": "Relative to other machines; 1024 is the usual default.",
+        "cpuCap": "CPU cap per vCPU",
+        "cpuCapHint": "The most of one host CPU each vCPU may use.",
+        "balloon": "Current memory",
+        "balloonHint": "Memory the guest sees now, through the balloon driver, up to its maximum.",
+        "statsPeriod": "Memory statistics",
+        "statsPeriodHint": "How often the guest reports memory use. 0 turns it off.",
+        "limits": {
+          "hardLimitKib": "Hard limit",
+          "hardLimitKibHint": "The most memory the host gives the machine, including QEMU itself.",
+          "softLimitKib": "Soft limit",
+          "softLimitKibHint": "Preferred memory limit when the host is under memory pressure.",
+          "swapHardLimitKib": "Memory and swap limit",
+          "swapHardLimitKibHint": "The most memory plus swap the machine may use."
+        },
+        "numaMode": "NUMA placement",
+        "numaNodes": "NUMA nodes",
+        "numaNodesHint": "Host NUMA nodes used to allocate the VM's memory.",
+        "numaNode": "Node {number, number}",
+        "numaFree": "{free} free",
+        "weightUnit": "weight",
+        "vcpus": "Virtual CPUs"
+      },
+      "numaModeLabels": {
+        "strict": "Strict",
+        "preferred": "Preferred",
+        "interleave": "Interleave",
+        "restrictive": "Restrictive"
+      },
+      "numaModes": {
+        "strict": "Memory comes only from the chosen nodes.",
+        "preferred": "Memory comes from the chosen node first, then any other.",
+        "interleave": "Memory is spread across the chosen nodes.",
+        "restrictive": "Like strict, but the host may move memory between the chosen nodes."
+      },
+      "shaping": {
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "average": "Average",
+        "peak": "Peak",
+        "burst": "Burst",
+        "unlimited": "Unlimited",
+        "limited": "Limited",
+        "notFound": "The running machine has no interface with this address yet."
+      },
+      "events": {
+        "poweroff": "On power off",
+        "reboot": "On reboot",
+        "crash": "On crash"
+      },
+      "actions": {
+        "destroy": "Stop the machine",
+        "restart": "Restart it",
+        "rename-restart": "Keep it and start a renamed copy",
+        "preserve": "Keep it for inspection",
+        "coredump-destroy": "Save a memory dump, then stop",
+        "coredump-restart": "Save a memory dump, then restart"
+      },
+      "appliesNow": "Applies now",
+      "off": "Off",
+      "appliesNextStart": "At next start"
+    },
+    "storage": {
+      "speedInvalid": "Enter a whole number from 0 to {max, number}.",
+      "disks": {
+        "title": "Storage",
+        "description": "How large the disk is, the files it reads through and any job running on it.",
+        "unavailable": "The disk's storage could not be read.",
+        "guestSize": "Size",
+        "guestSizeHint": "What the guest sees",
+        "fileSize": "On the host",
+        "fileSizeHint": "Space its files take now",
+        "layers": "Images",
+        "layersHint": "{count, plural, one {Reads through # backing image} other {Reads through # backing images}}",
+        "layersSingle": "One self-contained file",
+        "chain": "Image chain",
+        "writable": "Active image",
+        "backing": "Backing image {number, number}",
+        "unknownSource": "Unknown source",
+        "stoppedHint": "Start the machine to grow the disk or run a job on it.",
+        "resize": "Grow",
+        "startJob": "Disk job"
+      },
+      "jobs": {
+        "kinds": {
+          "pull": "Flattening",
+          "copy": "Copying",
+          "commit": "Committing",
+          "active-commit": "Committing the active image",
+          "backup": "Backing up",
+          "unknown": "Disk job"
+        },
+        "ready": "Ready",
+        "starting": "Starting…",
+        "progress": "{done} of {total}",
+        "readyHint": "The images are synchronized. Switch to the new image or keep the original.",
+        "speed": "Speed limit",
+        "unlimited": "Unlimited",
+        "setSpeed": "Set",
+        "pivot": "Switch over",
+        "keepOriginal": "Keep original",
+        "cancel": "Cancel",
+        "pivoted": "{disk} now uses the new image",
+        "ended": "The job on {disk} ended",
+        "speedSet": "Changed the speed of the job on {disk}"
+      },
+      "resize": {
+        "title": "Resize {disk}",
+        "description": "Grows the disk while the machine runs. The guest then has to grow its partition and filesystem.",
+        "submit": "Resize",
+        "pending": "Resizing…",
+        "failed": "The disk was not resized.",
+        "size": "New size",
+        "current": "Now {size}. Disks can only grow.",
+        "problems": {
+          "invalid": "Enter a size in GiB.",
+          "notLarger": "Enter a size larger than the current one."
+        },
+        "done": "{disk} is now {size}"
+      },
+      "job": {
+        "title": "Disk job on {disk}",
+        "submit": "Start",
+        "pending": "Starting…",
+        "failed": "The job did not start.",
+        "done": "Started a job on {disk}",
+        "kind": "Job",
+        "backing": "Backing image {index, number}",
+        "kinds": {
+          "flatten": {
+            "label": "Flatten",
+            "description": "Copies data from the backing images into the active image, so the disk depends on fewer files."
+          },
+          "commit": {
+            "label": "Commit",
+            "description": "Merges an image down into a backing image below it. Committing the active image waits for a switch-over."
+          },
+          "copy": {
+            "label": "Copy",
+            "description": "Mirrors the disk to a new file. Once synchronized, switch to the copy or keep the original."
+          }
+        },
+        "keepBelow": "Keep images from",
+        "keepBelowHint": "Flatten down to this image and keep it and those below.",
+        "wholeChain": "Flatten the whole chain",
+        "from": "Merge from",
+        "fromActiveHint": "The guest keeps writing while it merges; switch over when it is ready.",
+        "fromBackingHint": "Merges a backing image while the active one stays as it is.",
+        "activeImage": "The active image",
+        "into": "Into",
+        "nextBelow": "The image directly below: {image}",
+        "chooseBase": "Choose an image to merge into.",
+        "noBase": "There is no image below to merge into.",
+        "destination": "Destination file",
+        "destinationHint": "An absolute path on the machine's host.",
+        "destinationInvalid": "Enter the absolute path of a file, without “..” or control characters.",
+        "format": "Format",
+        "shallow": "Copy only the top image",
+        "reuse": "Write into an existing file",
+        "speed": "Speed limit",
+        "speedHint": "Empty runs as fast as the host allows.",
+        "unlimited": "Unlimited",
+        "destinationPlaceholder": "/var/lib/libvirt/images/copy.qcow2"
+      },
+      "checkpoints": {
+        "title": "Backup points",
+        "description": "Checkpoints track changed disk blocks for incremental backups. They are not snapshots.",
+        "empty": "No backup points yet.",
+        "createdUnknown": "Time unknown",
+        "create": {
+          "action": "Add backup point",
+          "title": "Add a backup point",
+          "description": "Starts tracking which blocks change on the chosen disks, for an incremental backup later.",
+          "submit": "Create",
+          "pending": "Creating…",
+          "failed": "The backup point was not added.",
+          "done": "Added backup point {name}",
+          "name": "Name",
+          "problems": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "A backup point with this name exists."
+          },
+          "notes": "Notes",
+          "disks": "Disks",
+          "noDisks": "Choose at least one disk.",
+          "quiesce": "Freeze the guest's filesystems while it is taken",
+          "quiesceHint": "Needs the guest agent."
+        },
+        "delete": {
+          "action": "Delete",
+          "title": "Delete {name}?",
+          "description": "Existing disk data is kept, but future incremental backups cannot start from this checkpoint.",
+          "confirm": "Delete",
+          "pending": "Deleting…",
+          "done": "Deleted backup point {name}",
+          "childrenQuestion": "Later backup points depend on it.",
+          "children": {
+            "none": "Only this one",
+            "children": "With later ones",
+            "children-only": "Only later ones"
+          }
+        },
+        "latest": "Latest"
+      },
+      "backup": {
+        "title": "Backups",
+        "description": "Create full or incremental disk backups while the VM runs. Backup files are stored on its host.",
+        "cancelled": "The backup was cancelled",
+        "incremental": "Incremental since {name}",
+        "full": "Full backup",
+        "modes": {
+          "push": "To the host",
+          "pull": "Pulled by a client",
+          "unknown": "Unknown"
+        },
+        "cancel": "Cancel",
+        "starting": "Starting…",
+        "progress": "{done} of {total}",
+        "create": {
+          "action": "Back up",
+          "title": "Back up the disks",
+          "description": "Each disk is written as its own file, such as vda.qcow2, while the machine keeps running.",
+          "submit": "Start backup",
+          "pending": "Starting…",
+          "failed": "The backup did not start.",
+          "started": "The backup started",
+          "directory": "Directory",
+          "directoryHint": "An existing directory on the machine's host.",
+          "directoryInvalid": "Enter an absolute path below /, without “..” or control characters.",
+          "disks": "Disks",
+          "noDisks": "Choose at least one disk.",
+          "kind": "Copy",
+          "fullHint": "Copies every block of each disk.",
+          "incrementalHint": "Copies only what changed since {name}.",
+          "full": "Everything",
+          "since": "Changes since {name}",
+          "mark": "Add a backup point with it",
+          "markHint": "Save a checkpoint named {name} for the next incremental backup.",
+          "directoryPlaceholder": "/var/backups/machines"
+        },
+        "descriptionStopped": "Copies a running machine's disks into a directory on its host. Start the machine to back it up.",
+        "unavailable": "Backups could not be read.",
+        "running": "Backup running",
+        "fullOnly": "This host only takes full backups: it does not track changed blocks.",
+        "emptyTitle": "No backups yet",
+        "emptyDescription": "Back up now, or add a backup point first so later backups copy only what changed.",
+        "emptyStopped": "Start the machine to back it up.",
+        "addPoint": "Add backup point"
+      },
+      "guest": {
+        "title": "Guest filesystems",
+        "hint": "Freezing pauses disk writes inside the VM so an external backup is consistent. Thaw the filesystems as soon as the copy is complete.",
+        "freeze": "Freeze",
+        "thaw": "Thaw",
+        "frozen": "{count, plural, one {Froze # filesystem} other {Froze # filesystems}}",
+        "thawed": "{count, plural, one {Thawed # filesystem} other {Thawed # filesystems}}",
+        "confirm": {
+          "title": "Freeze the guest's filesystems?",
+          "description": "Applications that write to disk will wait until you thaw the filesystems.",
+          "pending": "Freezing…"
+        }
+      }
+    },
+    "workflows": {
+      "run": "Run workflow",
+      "description": "Runs one of your workflows for virtual machines on this machine.",
+      "workflow": "Workflow",
+      "search": "Search workflows",
+      "loading": "Loading workflows…",
+      "loadFailed": "Could not load workflows.",
+      "retry": "Retry",
+      "empty": "You have no workflows for virtual machines.",
+      "unavailable": "The requested workflow is unavailable. Choose another workflow.",
+      "queuing": "Queuing…",
+      "failed": "Could not run workflow",
+      "failedFallback": "Check run history before starting the workflow again.",
+      "noOwner": {
+        "title": "This machine has no owner",
+        "description": "Workflows run only on machines that belong to the owner of the workflow."
+      },
+      "otherOwner": {
+        "title": "This machine belongs to another account",
+        "description": "Workflows run only on machines that belong to the owner of the workflow."
+      }
+    },
+    "files": {
+      "source": "Source of the files",
+      "home": "Home folder",
+      "shared": "Shared folder",
+      "empty": {
+        "title": "No SSH connection",
+        "description": "Rebroid browses the files in this machine over SSH. Install an SSH server in it, such as openssh-server on Ubuntu, then add a connection.",
+        "askOwner": "Rebroid browses the files of this machine over SSH. Someone who may set up its console can add a connection.",
+        "add": "Add SSH connection"
+      }
+    }
+  },
+  "provisioning": {
+    "title": "New virtual machine",
+    "description": "Pick a system and a size. Everything else starts from what that system needs.",
+    "host": "Host",
+    "hostDescription": "Where the machine runs.",
+    "loadFailed": "The host's storage and networks could not be read.",
+    "noPools": "The host has no running storage for the machine's disk.",
+    "system": {
+      "title": "System",
+      "description": "Sets the recommended hardware and the machine's icon.",
+      "families": {
+        "linux": "Linux",
+        "windows": "Windows",
+        "bsd": "BSD",
+        "other": "Other"
+      }
+    },
+    "presets": {
+      "ubuntu": "Ubuntu",
+      "debian": "Debian",
+      "fedora": "Fedora",
+      "rhel": "Red Hat Enterprise Linux",
+      "arch": "Arch Linux",
+      "opensuse": "openSUSE",
+      "linux": "Other Linux",
+      "windows-11": "Windows 11",
+      "windows-10": "Windows 10",
+      "windows-server": "Windows Server",
+      "freebsd": "FreeBSD",
+      "other": "Other system"
+    },
+    "name": {
+      "title": "Name",
+      "label": "Name",
+      "placeholder": "Web server",
+      "hostName": "Name on the host",
+      "hostNameInvalid": "Use up to 64 letters, digits, dots, underscores and hyphens, starting with a letter or digit."
+    },
+    "size": {
+      "title": "Size",
+      "description": "Processors and memory. You can change them later in Hardware.",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "custom": "Custom",
+      "customDetail": "Your own CPUs and memory",
+      "spec": "{vcpus, plural, one {# vCPU} other {# vCPUs}} · {memory}",
+      "recommended": "Recommended",
+      "vcpus": "Virtual CPUs",
+      "vcpusDescription": "The host has {count, plural, one {# CPU} other {# CPUs}}.",
+      "memory": "Memory",
+      "memoryDescription": "The host has {memory}."
+    },
+    "disk": {
+      "title": "Disk",
+      "description": "Where the machine's system lives.",
+      "source": {
+        "new": "New disk",
+        "clone": "Copy of an image",
+        "existing": "Existing disk",
+        "none": "No disk"
+      },
+      "size": "Size",
+      "pool": "Storage",
+      "poolSpace": "{name} · {free} free",
+      "image": "Disk image",
+      "imagePlaceholder": "Choose a disk image",
+      "imagesEmpty": "The host's running storage has no disk images.",
+      "volume": "Disk",
+      "mode": {
+        "linked": "Linked",
+        "linkedDescription": "Ready at once and takes space only for changes. The image must stay, unchanged, while the machine exists.",
+        "copy": "Full copy",
+        "copyDescription": "An independent disk. Copying takes as long as the image is large."
+      },
+      "grow": "Grow to",
+      "growDescription": "Leave off to keep the image's size.",
+      "none": "The machine starts from its installation image and has nowhere to install to until you add a disk."
+    },
+    "install": {
+      "title": "Installation image",
+      "description": "The machine starts from it first.",
+      "label": "Image",
+      "none": "None",
+      "empty": "The host's running storage has no ISO images. Upload one in Storage."
+    },
+    "network": {
+      "title": "Network",
+      "none": "No network",
+      "bridge": "Host bridge",
+      "bridgeName": "Bridge name",
+      "change": "Change",
+      "changeLabel": "Change network",
+      "add": "New network",
+      "manage": "Manage networks",
+      "states": {
+        "active": "Active",
+        "inactive": "Stopped"
+      },
+      "forward": {
+        "isolated": "Isolated",
+        "nat": "NAT",
+        "route": "Routed",
+        "open": "Open",
+        "bridge": "Bridged",
+        "private": "Private",
+        "vepa": "VEPA",
+        "passthrough": "Passthrough",
+        "hostdev": "Host device",
+        "other": "Other"
+      },
+      "dhcp": "DHCP {span}",
+      "noFacts": "A libvirt network on this host.",
+      "inactiveDescription": "Stopped. It starts with the machine when libvirt can start it.",
+      "noneDescription": "The machine starts without a network card.",
+      "bridgeDescription": "Connects straight to the host bridge {name}.",
+      "fixedIp": "Fixed IP address",
+      "fixedIpDescription": "The network always hands this machine the same address.",
+      "fixedIpUnavailable": "This network hands out no addresses.",
+      "address": "Address",
+      "mac": "MAC address",
+      "macPlaceholder": "Generated",
+      "dialog": {
+        "title": "Choose a network",
+        "description": "Networks on {host}, and the host’s own bridge.",
+        "autostart": "{mode} · Starts with the host",
+        "subnet": "Subnet",
+        "dhcp": "Addresses handed out",
+        "noDhcp": "None",
+        "device": "Bridge device",
+        "bridgeDetail": "Connects straight to a bridge on the host, outside libvirt’s networks.",
+        "bridgeNameInvalid": "Use up to 15 letters, digits, dots, dashes or underscores.",
+        "submit": "Use this network"
+      }
+    },
+    "advanced": {
+      "title": "Advanced",
+      "description": "Firmware, devices and other hardware details.",
+      "firmware": "Firmware",
+      "firmwareOptions": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefi-secure": "UEFI + Secure Boot"
+      },
+      "tpm": "TPM 2.0",
+      "tpmDescription": "An emulated security chip.",
+      "cpuMode": "CPU model",
+      "cpuModes": {
+        "host-passthrough": "Host passthrough",
+        "host-model": "Host model"
+      },
+      "diskBus": "Disk bus",
+      "nicModel": "Network card",
+      "video": "Graphics",
+      "clock": "Clock",
+      "clocks": {
+        "utc": "UTC",
+        "localtime": "Local time"
+      },
+      "hyperv": "Hyper-V enlightenments",
+      "hypervDescription": "Paravirtual features Windows guests use.",
+      "guestAgent": "Guest agent channel",
+      "guestAgentDescription": "Allows Rebroid to read guest IP addresses and freeze guest filesystems when an agent is available.",
+      "sound": "Sound card",
+      "autostart": "Start with the host"
+    },
+    "summary": {
+      "title": "Summary",
+      "untitled": "New machine",
+      "system": "System",
+      "hardware": "Hardware",
+      "disk": "Disk",
+      "image": "Starts from",
+      "network": "Network",
+      "diskNew": "{size} new disk",
+      "diskClone": "Copy of {name}",
+      "diskLinked": "Linked to {name}",
+      "diskExisting": "{name}",
+      "diskNone": "None",
+      "imageNone": "Its disk",
+      "start": "Start after creating",
+      "create": "Create machine",
+      "creating": "Creating…",
+      "reviewXml": "Review XML",
+      "saveTemplate": "Save as template",
+      "createShort": "Create",
+      "fixFields": "Fix the marked fields"
+    },
+    "problems": {
+      "diskImageMissing": "Choose the disk image.",
+      "diskOrImageMissing": "A machine needs a disk or an installation image.",
+      "poolMissing": "Choose the storage.",
+      "diskTooSmall": "The disk needs at least 1 GiB.",
+      "memoryTooLow": "{system} needs at least {memory}.",
+      "tooManyCpus": "The host allows at most {count} vCPUs per machine.",
+      "tooMuchMemory": "The host has {memory} of memory.",
+      "templateExistingDisk": "A template cannot hand out one existing disk. Use a copy of it instead.",
+      "fixedIpInvalid": "Enter an IPv4 address such as 192.168.122.50.",
+      "fixedIpOutside": "Use an address inside the network, other than its own.",
+      "macInvalid": "Enter a unicast MAC address such as 52:54:00:12:34:56."
+    },
+    "xml": {
+      "title": "Review XML",
+      "description": "Review or edit the libvirt XML before creating the VM. Once edited, the XML replaces the form settings.",
+      "label": "Domain XML",
+      "edited": "Edited",
+      "reset": "Use the form again",
+      "loading": "Building the XML…",
+      "create": "Create from XML",
+      "empty": "The XML is empty.",
+      "tooLong": "The XML is longer than {max, number} characters."
+    },
+    "created": "{name} was created.",
+    "createdStarting": "{name} was created and is starting.",
+    "autostartFailed": "Autostart could not be turned on.",
+    "shortcuts": {
+      "newPool": "New storage",
+      "upload": "Upload to {pool}"
+    }
+  },
+  "templates": {
+    "title": "Templates",
+    "description": "Preconfigured virtual machines that users can create themselves.",
+    "browseDescription": "Virtual machines to start from a template.",
+    "new": "New template",
+    "edit": "Edit template",
+    "empty": "No templates yet",
+    "emptyDescription": "Create a template to let users with permission provision VMs with predefined hardware.",
+    "columns": {
+      "name": "Name",
+      "system": "System",
+      "hardware": "Hardware",
+      "limit": "Limit per person",
+      "state": "State",
+      "host": "Host",
+      "yours": "Yours"
+    },
+    "enabled": "Available",
+    "disabled": "Hidden",
+    "unlimited": "No limit",
+    "limit": "{count, plural, one {# machine} other {# machines}}",
+    "editAction": "Edit",
+    "deleteAction": "Delete",
+    "delete": {
+      "title": "Delete {name}?",
+      "description": "Machines already made from it stay.",
+      "confirm": "Delete template",
+      "pending": "Deleting…",
+      "done": "{name} was deleted."
+    },
+    "form": {
+      "details": "Template",
+      "name": "Name",
+      "namePlaceholder": "Ubuntu workstation",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What the machine is for",
+      "limit": "Limit per person",
+      "limitNone": "No limit",
+      "limitSet": "At most",
+      "enabled": "Available to people",
+      "enabledDescription": "Disabled templates are visible only to administrators.",
+      "save": "Save template",
+      "saving": "Saving…",
+      "saved": "{name} was saved.",
+      "nameMissing": "Enter a name."
+    },
+    "summary": {
+      "disk": {
+        "new": "{size} new disk",
+        "clone": "Copy of an image",
+        "existing": "Existing disk",
+        "none": "No disk"
+      }
+    },
+    "ownedUnlimited": "{used} made",
+    "owned": "{used} of {limit}",
+    "limitReached": "Limit reached",
+    "hiddenReason": "The template is hidden.",
+    "searchPlaceholder": "Search templates",
+    "editTemplate": "Edit {name}",
+    "createFrom": "Create a machine from {name}",
+    "createMachine": "Create machine",
+    "browseEmpty": "No templates to use",
+    "browseEmptyDescription": "An administrator can add templates you may create machines from."
+  },
+  "newMachine": {
+    "templatesDescription": "Each template sets the machine's system and hardware.",
+    "scratch": "From scratch",
+    "scratchDescription": "Choose the system, size, disk and network yourself.",
+    "manageTemplates": "Manage templates",
+    "empty": "No templates are available",
+    "emptyDescription": "An administrator makes templates available for creating machines.",
+    "used": "{used} of {limit} used",
+    "limitReached": "Limit reached",
+    "hidden": "Hidden",
+    "dialog": {
+      "title": "Create from {name}",
+      "description": "The machine is yours. You can rename it later.",
+      "name": "Name",
+      "start": "Start after creating",
+      "create": "Create machine",
+      "creating": "Creating…"
+    }
+  },
+  "delete": {
+    "action": "Delete",
+    "title": "Delete {name}?",
+    "description": "The machine's definition, snapshots and saved state are removed from the host. This cannot be undone.",
+    "loading": "Reading the machine's disks…",
+    "disks": "Disks",
+    "disksDescription": "Selected disks will be deleted with the VM. Unselected disks stay in their storage.",
+    "noDisks": "The machine has no disks.",
+    "sharedWith": "Also used by {names}",
+    "notDeletable": "Not yours to delete",
+    "noVolume": "Not in libvirt storage",
+    "cdrom": "Installation image",
+    "running": "The machine is running.",
+    "forceOff": "Turn it off first",
+    "forceOffDescription": "Like pulling the power: unsaved work in the guest is lost.",
+    "forceOffPending": "Turning off…",
+    "confirm": "Delete machine",
+    "pending": "Deleting…",
+    "done": "{name} was deleted.",
+    "partial": "{name} was deleted, but {count, plural, one {a disk} other {# disks}} could not be: {names}."
+  }
+}

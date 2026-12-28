@@ -1,5 +1,9 @@
+import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
+import { isConsoleSocketDirList } from '@rebroid/libvirt-adapter/contracts';
+import { redroidContainerProfiles } from './redroid-container-profile';
+import { parseWorkspaceSubnets } from './workspace-subnets';
 
 const optionalInteger = (minimum: number, maximum: number) =>
   z.coerce.number().int().min(minimum).max(maximum).optional();
@@ -8,6 +12,14 @@ const optionalNumber = (minimum: number, maximum: number) =>
   z.coerce.number().min(minimum).max(maximum).optional();
 
 export const orchestratorEnvironmentSchema = z.object({
+  // Every process in the container inherits the environment, web included.
+  WORKFLOW_INPUT_ENCRYPTION_KEYS: z
+    .string()
+    .refine((value) => value.trim() === '', {
+      message:
+        'is not supported. Put the keyring in a file and name it with WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
+    })
+    .optional(),
   WEB_INTERNAL_URL: z.url({ protocol: /^https?$/ }).optional(),
   EXTERNAL_ADB_BROKER_URL: z.url({ protocol: /^https?$/ }).optional(),
   EXTERNAL_ADB_BROKER_SECRET: z.string().trim().min(32).optional(),
@@ -23,10 +35,18 @@ export const orchestratorEnvironmentSchema = z.object({
   MAX_CONCURRENT_LIFECYCLE_JOBS: optionalInteger(1, 32),
   REDROID_ADB_PORT: optionalInteger(1, 65_535),
   REDROID_BOOT_TIMEOUT_SECONDS: optionalInteger(1, 3_600),
+  REDROID_CONTAINER_PROFILE: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.enum(redroidContainerProfiles))
+    .optional(),
   REDROID_COLLECT_BOOT_EVENTS: z.enum(['true', 'false']).optional(),
   REDROID_ADB_TIMEOUT_SECONDS: optionalInteger(1, 3_600),
   REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS: optionalInteger(1, 86_400),
   DEFAULT_INACTIVITY_TIMEOUT_SECONDS: optionalInteger(-1, 86_400),
+  // Zero turns the minimum off.
+  HOST_DISK_MIN_FREE_GB: optionalInteger(0, 10_000),
   MAX_APK_UPLOAD_SIZE_MB: optionalInteger(1, 512),
   DISPLAY_SIDECAR_PORT: optionalInteger(1, 65_535),
   DISPLAY_SIDECAR_PUBLISHED_HOST_PORT: optionalInteger(0, 65_535),
@@ -36,6 +56,54 @@ export const orchestratorEnvironmentSchema = z.object({
   OCR_MIN_CONFIDENCE: optionalNumber(0, 1),
   OCR_LANGUAGE: z.string().trim().min(1).max(16).optional(),
   ENABLE_API_DOCS: z.enum(['true', 'false']).optional(),
+  LIBVIRT_LOCAL_HOST_ENABLED: z.enum(['true', 'false']).optional(),
+  LIBVIRT_SOCKET_DIR: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isAbsolute(value), {
+      message: 'must be an absolute path',
+    })
+    .refine((value) => !value.includes('\0'), {
+      message: 'must not contain a null byte',
+    })
+    .optional(),
+  LIBVIRT_CONSOLE_SOCKET_DIRS: z
+    .string()
+    .refine(isConsoleSocketDirList, {
+      message:
+        'must be a comma-separated list of absolute directories other than /',
+    })
+    .optional(),
+  VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
+  VM_CONSOLE_MAX_PER_VM: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_PER_USER: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_SESSIONS: optionalInteger(1, 10_000),
+  VM_CONSOLE_IDLE_MINUTES: optionalInteger(1, 10_080),
+  // A timer cannot hold more than 596 hours.
+  VM_CONSOLE_MAX_HOURS: optionalInteger(1, 596),
+  VM_CONSOLE_MAX_AUTOMATION: optionalInteger(1, 1_000),
+  VM_CONSOLE_KEY_PACING_MS: optionalInteger(0, 1_000),
+  STREAM_RELAY_SOCKET: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isAbsolute(value), {
+      message: 'must be an absolute path',
+    })
+    .optional(),
+  CONTAINER_WORKSPACE_SUBNETS: z
+    .string()
+    .refine((value) => value.trim() === '' || parseWorkspaceSubnets(value), {
+      message:
+        'must be private IPv4 ranges from /16 to /24, separated by commas',
+    })
+    .optional(),
+  // As many as the networks in a /16.
+  CONTAINER_WORKSPACE_MAX_PER_USER: optionalInteger(1, 4_096),
+  CONTAINER_WORKSPACE_MAX_OPEN: optionalInteger(1, 1_000),
+  CONTAINER_WORKSPACE_MAX_CPUS: optionalInteger(1, 1_024),
+  CONTAINER_WORKSPACE_MAX_MEMORY_MB: optionalInteger(512, 16_777_216),
+  CONTAINER_WORKSPACE_IDLE_MINUTES: optionalInteger(0, 10_080),
+  CONTAINER_WORKSPACE_ALLOW_LAN: z.enum(['true', 'false']).optional(),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

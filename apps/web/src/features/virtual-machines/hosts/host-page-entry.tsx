@@ -1,0 +1,77 @@
+import { notFound, unstable_rethrow } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import {
+  readHostConsoleStates,
+  readHosts,
+  readNetworks,
+  readStoragePools
+} from '@/server/orchestrator/virtual-machines/reads'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { pagePath } from '@/shared/navigation/path'
+import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
+import { HostPageClient, type HostView } from './host-page-client'
+
+/** A list the summary counts, or null when it could not be read: a failed read never fails the page. */
+const settled = async <Value,>(read: () => Promise<Value>) => {
+  try {
+    return await read()
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
+
+export const HostPageEntry = async ({
+  params,
+  view = 'overview'
+}: {
+  params: Promise<{ hostId: string }>
+  view?: HostView
+}) => {
+  const { hostId } = await params
+  // Started with the host reads, not after them; a failed read stays inside its own result.
+  const inventoryRead =
+    view === 'overview'
+      ? Promise.all([settled(() => readNetworks(hostId)), settled(() => readStoragePools(hostId))]).then(
+          ([networks, pools]) => ({ networks, pools })
+        )
+      : undefined
+  // An early return never awaits it; the page's own reads report the same failure.
+  inventoryRead?.catch(() => undefined)
+  const result = await readOrchestratorPage(async () => {
+    const [hosts, features] = await Promise.all([readHosts(), loadFeatureFlags()])
+    const ssh = hosts.some(host => host.id === hostId && host.kind === 'ssh')
+    return {
+      hosts,
+      consoles: ssh ? await readHostConsoleStates() : undefined,
+      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines'),
+      dockerEnabled: isFeatureEffective(features, 'feature.docker')
+    }
+  })
+  if (!result.ok) {
+    const t = await getTranslations('virtualMachines.hosts')
+    return (
+      <PlatformRouteUnavailable
+        page='/admin/virtual-machines/hosts/[hostId]'
+        description={t('description')}
+        requestId={result.failure.requestId}
+        backAction={{ label: t('title'), href: pagePath('/admin/virtual-machines/hosts') }}
+      />
+    )
+  }
+  if (!result.data.hosts.some(host => host.id === hostId)) notFound()
+  const inventory = result.data.featureEnabled ? await inventoryRead : undefined
+  return (
+    <HostPageClient
+      hostId={hostId}
+      initialHosts={result.data.hosts}
+      initialConsoles={result.data.consoles}
+      featureEnabled={result.data.featureEnabled}
+      dockerEnabled={result.data.dockerEnabled}
+      view={view}
+      inventory={inventory}
+    />
+  )
+}

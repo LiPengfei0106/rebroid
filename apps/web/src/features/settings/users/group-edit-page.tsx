@@ -1,14 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
-import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -16,8 +13,8 @@ import { administratorsGroupId, resolveEffectiveAccess } from '@/shared/permissi
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { StateView } from '@/shared/ui/state-view'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupDetailsSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
@@ -27,13 +24,14 @@ import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupEditPage = ({ group }: { group: UserGroup }) => {
   const t = useTranslations('settingsUsers')
-  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toGroupDraft(group))
   const [savedDraft, setSavedDraft] = useState(() => toGroupDraft(group))
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
   const resourceLimits = useResourceLimitBounds(true)
+
+  const changeCount = countFieldChanges(draft, savedDraft)
 
   const updateDraft = (patch: Partial<GroupDraft>) => {
     setDraft(current => ({ ...current, ...patch }))
@@ -41,23 +39,17 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
 
   const saveGroup = async () => {
     saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
-      const next = toGroupDraft(saved)
-      setDraft(next)
-      setSavedDraft(next)
-      saveFeedback.confirmSaved(JSON.stringify(next))
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: t('groupEditor.saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+    await run(
+      async () => {
+        const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
+        const next = toGroupDraft(saved)
+        setDraft(next)
+        setSavedDraft(next)
+        saveFeedback.confirmSaved(JSON.stringify(next))
+        router.refresh()
+      },
+      { failed: t('groupEditor.saveFailed') }
+    )
   }
 
   return (
@@ -67,23 +59,11 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
     >
       <EditorPage className='gap-2'>
         <CompactPageHeader
+          page='/admin/security/groups/[id]'
+          resource={group.name}
           inlineActions
-          section={{ label: t('page.section') }}
-          trail={[{ label: t('page.groups'), href: '/security/groups' }]}
-          breadcrumbLabel={group.name}
           title={draft.name || group.name}
           description={t('groupEditor.description')}
-          actions={
-            <MutationButton
-              pending={isSaving}
-              pendingLabel={t('groupEditor.saving')}
-              success={saveFeedback.saved}
-              onClick={() => void saveGroup()}
-            >
-              <IconDeviceFloppy className='size-4' />
-              {t('groupEditor.save')}
-            </MutationButton>
-          }
         />
         <PageContent>
           <fieldset
@@ -133,12 +113,15 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
               }
             />
           </fieldset>
+          <UnsavedChanges
+            changeCount={changeCount}
+            saving={isSaving}
+            saved={saveFeedback.saved}
+            onSave={() => void saveGroup()}
+            onDiscard={() => setDraft(savedDraft)}
+          />
         </PageContent>
       </EditorPage>
-      <UnsavedChangesGuard
-        dirty={!fieldValuesEqual(draft, savedDraft)}
-        onDiscard={() => setDraft(savedDraft)}
-      />
     </FieldChangesProvider>
   )
 }

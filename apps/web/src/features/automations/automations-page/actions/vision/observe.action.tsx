@@ -29,7 +29,6 @@ function ObserveEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 
 
 export const visionObserveAction: AutomationActionDefinition = {
   uses: 'vision.observe',
-  category: 'Vision',
   iconKey: 'search',
   defaultInput: () => ({ maxDetections: 40 }),
   normalizeInput: input => ({
@@ -37,10 +36,5 @@ export const visionObserveAction: AutomationActionDefinition = {
     maxDetections: Math.min(100, Math.max(1, numberInputValue(input, 'maxDetections', 40)))
   }),
   summary: (_input, t) => t('vision.observeSummary'),
-  renderEditor: ({ input, patchInput }) => (
-    <ObserveEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: ObserveEditor
 }

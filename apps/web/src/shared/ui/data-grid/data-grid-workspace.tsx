@@ -14,6 +14,12 @@ import {
   type LocalSearchItem,
   type SearchCategory
 } from '@/shared/ui/workspace-search/search-context'
+import {
+  DataGridBulkActionsContext,
+  DataGridBulkButtons,
+  noBulkActions,
+  type DataGridBulkAction
+} from './data-grid-bulk-actions'
 import { DataGridClearSelectionContext, useClearSelectionHandle } from './data-grid-clear-selection'
 import { DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-filter-controls'
@@ -42,11 +48,12 @@ const searchScopes = {
   containers: 'containers',
   deviceActivity: undefined,
   deviceRunHistory: undefined,
-  devices: 'devices',
   folder: undefined,
   gateways: undefined,
   groups: 'groups',
+  hosts: undefined,
   images: 'images',
+  machines: 'devices',
   models: undefined,
   networks: 'networks',
   permissions: undefined,
@@ -65,7 +72,7 @@ const searchScopes = {
   webhooks: undefined,
   workflows: 'workflows'
 } as const satisfies Record<string, SearchCategory | undefined>
-export type DataGridSearchScope = keyof typeof searchScopes
+type DataGridSearchScope = keyof typeof searchScopes
 
 /** The grid's text search: the draft in the field, the applied query, and how the workspace search finds rows. */
 type DataGridWorkspaceSearch = {
@@ -97,6 +104,9 @@ type DataGridWorkspaceSelection = {
   count?: number
   mode?: boolean
   stickyMobile?: boolean
+  /** The actions on the selected rows. The menus of these rows offer them too. */
+  bulkActions?: readonly DataGridBulkAction[]
+  /** Controls that are no plain actions, instead of `bulkActions`. The menus of the rows do not show them. */
   actions?: ReactNode
 }
 
@@ -180,8 +190,10 @@ export const DataGridWorkspace = ({
     count: selectedCount = 0,
     mode: selectionMode = false,
     stickyMobile: stickyMobileSelection = false,
-    actions: bulkActions
+    bulkActions,
+    actions: selectionControls
   } = selection
+  const barContent = bulkActions?.length ? <DataGridBulkButtons actions={bulkActions} /> : selectionControls
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const pendingText = useRef(false)
@@ -287,7 +299,7 @@ export const DataGridWorkspace = ({
           </div>
           <div className={styles.gridSectionActions}>
             {searchActions}
-            {hasSelection && bulkActions ? bulkActions : actions}
+            {hasSelection && barContent ? barContent : actions}
             {refresh}
           </div>
         </div>
@@ -308,7 +320,7 @@ export const DataGridWorkspace = ({
       >
         <DataGridSelectionContext.Provider
           value={
-            !sectionTitle && (bulkActions || hasSelection) ? (
+            !sectionTitle && (barContent || hasSelection) ? (
               <DataGridSelectionBar
                 active={hasSelection}
                 count={selectedCount}
@@ -316,14 +328,17 @@ export const DataGridWorkspace = ({
                 floating
                 onClear={clearSelection.clear}
               >
-                {bulkActions}
+                {barContent}
               </DataGridSelectionBar>
             ) : null
           }
         >
           <DataGridClearSelectionContext.Provider value={clearSelection}>
             <SearchGridContext.Provider value={anchorRef}>
-              <div className='relative grid min-w-0 gap-3'>
+              <div
+                data-slot='data-grid-body'
+                className='relative grid min-w-0 gap-3'
+              >
                 {updating && !disabled ? (
                   <div
                     role='status'
@@ -332,7 +347,7 @@ export const DataGridWorkspace = ({
                     <span className='sr-only'>{t('updating')}</span>
                   </div>
                 ) : null}
-                {children}
+                <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>{children}</DataGridBulkActionsContext>
               </div>
             </SearchGridContext.Provider>
           </DataGridClearSelectionContext.Provider>

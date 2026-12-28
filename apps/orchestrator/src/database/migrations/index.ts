@@ -1,5 +1,31 @@
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AddV080Schema1800000010000 } from './1800000010000-add-v0-8-0-schema';
+import { AddLibvirtHosts1800000011000 } from './1800000011000-add-libvirt-hosts';
+import { AddRemoteLibvirtHosts1800000012000 } from './1800000012000-add-remote-libvirt-hosts';
+import { AddVirtualMachineMetadata1800000013000 } from './1800000013000-add-virtual-machine-metadata';
+import { AddVirtualMachineClaims1800000014000 } from './1800000014000-add-virtual-machine-claims';
+import { AddVirtualMachineActivityOutbox1800000015000 } from './1800000015000-add-virtual-machine-activity-outbox';
+import { AddVirtualMachineKeyboardLayout1800000016000 } from './1800000016000-add-virtual-machine-keyboard-layout';
+import { AddVirtualMachineDisplayNameAndIcon1800000017000 } from './1800000017000-add-virtual-machine-display-name-and-icon';
+import { AddVirtualMachineHostRemoved1800000018000 } from './1800000018000-add-virtual-machine-host-removed';
+import { AddLibvirtHostKeyAuthorized1800000019000 } from './1800000019000-add-libvirt-host-key-authorized';
+import { AddVirtualMachineTemplates1800000020000 } from './1800000020000-add-virtual-machine-templates';
+import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
+import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
+import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
+import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
+import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
+import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-machine-rdp';
+import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
+import { AddContainerWorkspaceTemplates1800000028000 } from './1800000028000-add-container-workspace-templates';
+import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-desktops';
+import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
+import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
+import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add-container-workspace-downloads';
+import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
+import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
+import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
+import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -8,6 +34,32 @@ import { AddV080Schema1800000010000 } from './1800000010000-add-v0-8-0-schema';
 export const orchestratorMigrations = [
   InitializeSqliteSchema1800000009000,
   AddV080Schema1800000010000,
+  AddLibvirtHosts1800000011000,
+  AddRemoteLibvirtHosts1800000012000,
+  AddVirtualMachineMetadata1800000013000,
+  AddVirtualMachineClaims1800000014000,
+  AddVirtualMachineActivityOutbox1800000015000,
+  AddVirtualMachineKeyboardLayout1800000016000,
+  AddVirtualMachineDisplayNameAndIcon1800000017000,
+  AddVirtualMachineHostRemoved1800000018000,
+  AddLibvirtHostKeyAuthorized1800000019000,
+  AddVirtualMachineTemplates1800000020000,
+  AddHostAgents1800000021000,
+  AddWorkflowRunTargetHost1800000022000,
+  AddWorkflowTriggerTargetHost1800000023000,
+  AddWorkflowWebhookListenerTarget1800000024000,
+  AddHostAgentServices1800000025000,
+  AddVirtualMachineRdp1800000026000,
+  AddContainerWorkspaces1800000027000,
+  AddContainerWorkspaceTemplates1800000028000,
+  AddRemoteDesktops1800000029000,
+  AddVirtualMachineConnections1800000030000,
+  AddContainerWorkspaceOverrides1800000031000,
+  AddContainerWorkspaceDownloads1800000032000,
+  AddSavedSignIns1800000033000,
+  AddWorkspaceRegistries1800000034000,
+  AddMachineColors1800000035000,
+  AddWorkflowRunHistoryIndex1800000036000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

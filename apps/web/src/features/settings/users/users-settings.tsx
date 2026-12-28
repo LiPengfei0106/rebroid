@@ -3,17 +3,19 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
+import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
 import { UsersGrid } from './components/users-grid'
-import { runAccountBulkAction } from './model/run-account-bulk-action'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
@@ -29,12 +31,14 @@ export const UsersSettings = ({
   newUserPolicy: NewUserPolicy
 }) => {
   const t = useTranslations('settingsUsers')
+  const sessionsText = useTranslations('settingsSecurity.sessions')
   const failureText = useFailureText()
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
-  const [busyUserId, setBusyUserId] = useState<string | null>(null)
+  const { run, pendingKey: busyUserId = null } = useAction<string>()
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
   const lastUserActionRef = useRef<HTMLElement | null>(null)
+  const [pendingSignOutUser, setPendingSignOutUser] = useState<UserListEntry | null>(null)
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserListEntry | null>(null)
   const [pendingDeleteUsers, setPendingDeleteUsers] = useState<UserListEntry[]>([])
 
@@ -52,61 +56,76 @@ export const UsersSettings = ({
     setPendingDisableUsers(targets.filter(user => !user.disabled))
   }
 
-  const deleteUser = async (id: string) => {
-    setBusyUserId(id)
-    try {
-      unwrapActionResult(await deleteUserAction(id))
-      setUsers(current => current.filter(user => user.id !== id))
-      setPendingDeleteUser(null)
-      toast({ title: t('users.deleted'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('users.deleteFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setBusyUserId(null)
-    }
-  }
+  const deleteUser = (id: string) =>
+    run(
+      async () => {
+        unwrapActionResult(await deleteUserAction(id))
+        setUsers(current => current.filter(user => user.id !== id))
+        setPendingDeleteUser(null)
+        toast({ title: t('users.deleted'), variant: 'success' })
+      },
+      { key: id, failed: t('users.deleteFailed') }
+    )
+
+  const signOutUser = (id: string) =>
+    run(
+      async () => {
+        const count = unwrapActionResult(await revokeAccountSessionsAction({ userId: id, sessionId: null }))
+        setPendingSignOutUser(null)
+        toast({
+          title: count ? sessionsText('signedOut', { count }) : sessionsText('empty.title'),
+          variant: count ? 'success' : 'info'
+        })
+      },
+      { key: id, failed: sessionsText('someFailed') }
+    )
 
   const setUsersDisabled = async (targets: UserListEntry[], disabled: boolean) => {
     const changedUsers = targets.filter(user => user.disabled !== disabled)
     if (changedUsers.length === 0) return
-    setBusyUserId(changedUsers.length === 1 ? changedUsers[0].id : 'bulk')
-    try {
-      let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
-      if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
-      const { values: updatedUsers, succeededIds } = await runAccountBulkAction(
-        failureText,
-        changedUsers,
-        ids => setUsersDisabledAction(ids, disabled),
-        { successTitle, failureTitle: t('users.updateFailed') }
-      )
-      setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
-      deselect(succeededIds)
-      if (disabled) {
-        setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
-      }
-    } finally {
-      setBusyUserId(null)
-    }
+    await run(
+      async () => {
+        let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
+        if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
+        const { values: updatedUsers, succeededIds } = await runBulkAction(
+          failureText,
+          changedUsers,
+          items =>
+            setUsersDisabledAction(
+              items.map(user => user.id),
+              disabled
+            ),
+          { successTitle, failureTitle: t('users.updateFailed') }
+        )
+        setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
+        deselect(succeededIds)
+        if (disabled) {
+          setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
+        }
+      },
+      { key: changedUsers.length === 1 ? changedUsers[0].id : 'bulk' }
+    )
   }
 
   const deleteUsers = async (targets: UserListEntry[]) => {
     if (targets.length === 0) return
-    setBusyUserId('bulk')
-    try {
-      const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUsersAction, {
-        successTitle: t('users.selectedDeleted'),
-        failureTitle: t('users.selectedDeleteFailed')
-      })
-      setUsers(current => current.filter(user => !deletedIds.has(user.id)))
-      deselect(deletedIds)
-      setPendingDeleteUsers([])
-    } finally {
-      setBusyUserId(null)
-    }
+    await run(
+      async () => {
+        const { succeededIds: deletedIds } = await runBulkAction(
+          failureText,
+          targets,
+          items => deleteUsersAction(items.map(user => user.id)),
+          {
+            successTitle: t('users.selectedDeleted'),
+            failureTitle: t('users.selectedDeleteFailed')
+          }
+        )
+        setUsers(current => current.filter(user => !deletedIds.has(user.id)))
+        deselect(deletedIds)
+        setPendingDeleteUsers([])
+      },
+      { key: 'bulk' }
+    )
   }
 
   return (
@@ -115,8 +134,7 @@ export const UsersSettings = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: t('page.section') }}
-        title={t('page.users')}
+        page='/admin/security/users'
         actions={
           <CreateUserDialog
             disabled={loading}
@@ -144,6 +162,7 @@ export const UsersSettings = ({
           onDeleteSelected={setPendingDeleteUsers}
           onDisable={requestDisableUsers}
           onEnable={targets => void setUsersDisabled(targets, false)}
+          onSignOut={setPendingSignOutUser}
         />
       </section>
       <ConfirmMutationDialog
@@ -171,6 +190,21 @@ export const UsersSettings = ({
         onConfirm={() => void setUsersDisabled(pendingDisableUsers, true)}
         onOpenChange={isOpen => {
           if (!isOpen) setPendingDisableUsers([])
+        }}
+      />
+      <ConfirmMutationDialog
+        open={Boolean(pendingSignOutUser)}
+        finalFocus={lastUserActionRef}
+        title={t('users.signOutTitle', { name: pendingSignOutUser?.username ?? '' })}
+        description={sessionsText('confirm.allDescription')}
+        confirmLabel={sessionsText('signOutAll')}
+        pending={busyUserId !== null}
+        pendingLabel={sessionsText('signingOut')}
+        onConfirm={() => {
+          if (pendingSignOutUser) void signOutUser(pendingSignOutUser.id)
+        }}
+        onOpenChange={isOpen => {
+          if (!isOpen) setPendingSignOutUser(null)
         }}
       />
       <ConfirmMutationDialog

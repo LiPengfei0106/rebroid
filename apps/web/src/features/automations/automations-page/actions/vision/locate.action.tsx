@@ -85,7 +85,6 @@ function LocateEditor({ input, patchInput }: Pick<AutomationActionEditorProps, '
 
 export const visionLocateAction: AutomationActionDefinition = {
   uses: 'vision.locate',
-  category: 'Vision',
   iconKey: 'search',
   defaultInput: () => ({ query: '', threshold: 0.5, maxResults: 5 }),
   normalizeInput: input => ({
@@ -96,10 +95,5 @@ export const visionLocateAction: AutomationActionDefinition = {
     maxResults: Math.min(50, Math.max(1, numberInputValue(input, 'maxResults', 5)))
   }),
   summary: (input, t) => stringInputValue(input, 'query') || t('vision.queryEmpty'),
-  renderEditor: ({ input, patchInput }) => (
-    <LocateEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: LocateEditor
 }

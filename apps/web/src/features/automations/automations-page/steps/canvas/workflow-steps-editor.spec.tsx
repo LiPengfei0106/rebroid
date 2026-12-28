@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultConditionStep, defaultStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultConditionStep, defaultStep } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { WorkflowStepsEditor } from './workflow-steps-editor'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const commands: AutomationCommand[] = [
@@ -11,6 +13,7 @@ const commands: AutomationCommand[] = [
   ...command,
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
@@ -56,6 +59,43 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('workflow canvas editor', () => {
+  it('names the steps that do not work on the type of the workflow', () => {
+    render(
+      <WorkflowStepsEditor
+        steps={[first]}
+        unsupported={{ type: 'virtual-machine', steps: [{ uses: 'android.launchPackage' }, { uses: 'android.tap' }] }}
+        commands={commands}
+        selectedStepKey={null}
+        yamlStepKey={null}
+        onSelectStep={() => undefined}
+        onYamlStepKeyChange={() => undefined}
+        onChange={() => undefined}
+        onStepChange={() => undefined}
+      />
+    )
+    expect(screen.getByText('These steps do not work on virtual machines')).toBeVisible()
+    expect(screen.getByText('Launch app, Tap by pixels')).toBeVisible()
+  })
+
+  it('names a state that the type does not have, and does not say that the step fails', () => {
+    render(
+      <WorkflowStepsEditor
+        steps={[first]}
+        unsupported={{ type: 'docker', steps: [{ uses: 'machine.waitForState', state: 'guest-agent' }] }}
+        commands={commands}
+        selectedStepKey={null}
+        yamlStepKey={null}
+        onSelectStep={() => undefined}
+        onYamlStepKeyChange={() => undefined}
+        onChange={() => undefined}
+        onStepChange={() => undefined}
+      />
+    )
+    expect(screen.getByText('The awaited state does not exist on Docker containers')).toBeVisible()
+    expect(screen.getByText('Wait for machine state: Has a guest agent that answers')).toBeVisible()
+    expect(screen.queryByText(/These steps do not work/)).toBeNull()
+  })
+
   it('adds a library step right after the selected step', () => {
     const { onChange, onSelectStep } = renderList('first')
     fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))
@@ -85,6 +125,26 @@ describe('workflow canvas editor', () => {
         .slice(1)
         .map(step => step.clientKey)
     ).toEqual(['first', 'second'])
+  })
+
+  it('shows the machine on the Start node as the input it is', () => {
+    render(
+      <WorkflowMachineTypeContext.Provider value='virtual-machine'>
+        <WorkflowStepsEditor
+          steps={[]}
+          commands={commands}
+          selectedStepKey={null}
+          yamlStepKey={null}
+          onSelectStep={() => undefined}
+          onYamlStepKeyChange={() => undefined}
+          onChange={() => undefined}
+          onStepChange={() => undefined}
+        />
+      </WorkflowMachineTypeContext.Provider>
+    )
+    const start = screen.getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
+    expect(start).toHaveTextContent('Virtual machine')
+    expect(start).not.toHaveTextContent('No inputs')
   })
 
   it('opens the starts and inputs from the Start node', () => {

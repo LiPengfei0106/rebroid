@@ -25,7 +25,8 @@ export class DockerHealthService
    */
   async dockerHealth(options?: DockerOperationOptions): Promise<ServiceHealth> {
     try {
-      await this.engine.ping(options);
+      // Health is polled and guards every page, so it does not wait again for an engine that is known to be silent.
+      await this.engine.readForPage(() => this.engine.ping(options));
       return {
         ok: true,
         status: 'healthy',
@@ -45,6 +46,19 @@ export class DockerHealthService
       });
     } catch (error) {
       return this.failedProbe(error);
+    }
+  }
+
+  async runtimeSuitabilityNote(
+    options?: DockerOperationOptions,
+  ): Promise<string | null> {
+    try {
+      const health = assessRuntimeSuitability(await this.engine.info(options), {
+        adbAppRule: this.adbAppRule,
+      });
+      return health.ok ? null : health.message;
+    } catch {
+      return null;
     }
   }
 

@@ -1,10 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../database/migrations';
 import type { FeatureDisableBlocker } from '../feature-flags/contracts/feature-disable-blocker';
 import { EgressGatewaysFeatureBlocker } from './egress-gateways-feature-blocker';
 import { EgressGateway } from './persistence/egress-gateway.entity';
 import { EgressGatewayDevicesService } from './services/egress-gateway-devices.service';
+import { openTestDatabase } from '../database/testing/open-test-database';
 
 describe('EgressGatewaysFeatureBlocker', () => {
   let db: DataSource;
@@ -27,13 +27,7 @@ describe('EgressGatewaysFeatureBlocker', () => {
     );
 
   beforeEach(async () => {
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [EgressGateway],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([EgressGateway]);
     await db.getRepository(EgressGateway).save({
       id: 'gateway',
       name: 'Office VPN',
@@ -52,6 +46,7 @@ describe('EgressGatewaysFeatureBlocker', () => {
     devices.registerRoutedDevices({
       listRouted: () => deviceRows('egressGatewayId IS NOT NULL'),
       countRouted: async () => new Map(),
+      routeChanged: async () => {},
       findDevices: (ids) =>
         deviceRows(`id IN (${ids.map(() => '?').join(', ')})`, [...ids]),
     });
@@ -89,7 +84,8 @@ describe('EgressGatewaysFeatureBlocker', () => {
     expect((refusal as ConflictException).getResponse()).toEqual({
       statusCode: 409,
       code: 'egress_gateways_in_use',
-      message: 'Set these devices to Direct first: Banking, Shopping.',
+      message:
+        'These still use an egress gateway. Set devices to Direct and stop containers first: Banking, Shopping.',
       details: {
         devices: [
           { id: 'b', name: 'Banking' },

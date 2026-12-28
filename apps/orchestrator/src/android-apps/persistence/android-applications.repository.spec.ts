@@ -1,5 +1,4 @@
 import { DataSource, type Repository } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -8,22 +7,19 @@ import {
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsStateWriter } from '../common/services/android-apps-state-writer.service';
 import { viewerActivityRuntimeKey } from './android-runtime-identity';
-import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidApplicationsRepository } from './android-applications.repository';
+import { AndroidAppsPersistenceModule } from './android-apps-persistence.module';
+import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 describe('Android application runtime observations', () => {
   let database: DataSource;
   let apps: Repository<AndroidApplication>;
   let repository: AndroidApplicationsRepository;
+  const publish = jest.fn();
 
   beforeEach(async () => {
-    database = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    database = await openTestDatabase([AndroidApplication]);
     apps = database.getRepository(AndroidApplication);
     repository = new AndroidApplicationsRepository(apps);
   });
@@ -46,6 +42,30 @@ describe('Android application runtime observations', () => {
         lastStartedAt: new Date('2026-01-01T00:00:00Z'),
       }),
     );
+
+  it('names the untagged images of its devices to the image clean-up, also without a container', async () => {
+    const digest = (character: string) => `sha256:${character.repeat(64)}`;
+    for (const [index, containerImage] of [
+      `redroid/redroid@${digest('a')}`,
+      `localhost:5000/redroid:16@${digest('b')}`,
+      digest('c'),
+      'local/redroid-gapps:16',
+    ].entries()) {
+      const { id } = await makeApp();
+      await apps.update(id, {
+        containerImage,
+        containerId: index === 0 ? 'container-1' : null,
+        status: AndroidApplicationStatus.Stopped,
+      });
+    }
+    const owners: ManagedRuntimeOwner[] = [];
+    new AndroidAppsPersistenceModule([], owners, repository);
+
+    expect(owners).toHaveLength(1);
+    await expect(owners[0].imagesInUse?.()).resolves.toEqual(
+      new Set([digest('a'), digest('b'), digest('c')]),
+    );
+  });
 
   it('projects gallery rows and ranks running navigation after ownership and dismissal filters', async () => {
     const rows = await apps.save(
@@ -75,7 +95,6 @@ describe('Android application runtime observations', () => {
           }),
       ),
     );
-    const status = new AndroidAppsStatusService();
     const displayLabels = jest.fn(
       async (ids: string[]) =>
         new Map(
@@ -84,12 +103,9 @@ describe('Android application runtime observations', () => {
             .map((id) => [id, 'Warehouse scanner'] as const),
         ),
     );
-    const queries = new AndroidAppsQueryService(
-      repository,
-      status,
-      { displayLabels },
-      { describeGateways: async () => new Map() } as never,
-    );
+    const queries = new AndroidAppsQueryService(repository, { displayLabels }, {
+      describeGateways: async () => new Map(),
+    } as never);
     const gallery = await queries.listGallery({ ownerUserId: 'owner' });
     expect(gallery).toHaveLength(5);
     expect(displayLabels).toHaveBeenCalledWith(['owned-upload']);
@@ -123,15 +139,52 @@ describe('Android application runtime observations', () => {
     expect(navigation[0].statusMessage).toBeUndefined();
   });
 
+  it('announces a gateway change once to each owner of a device routed through it', async () => {
+    for (const id of ['vpn', 'other'])
+      await database.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES (?, ?, ?, ?, ?)`,
+        [id, id, id, id, id === 'vpn' ? 0 : 1],
+      );
+    const routes: [string | null, string | null][] = [
+      ['alice', 'vpn'],
+      ['alice', 'vpn'],
+      [null, 'vpn'],
+      ['bob', 'other'],
+      ['carol', null],
+    ];
+    for (const [index, [ownerUserId, egressGatewayId]] of routes.entries())
+      await apps.save(
+        apps.create({
+          name: `App ${index}`,
+          containerImage: 'fixture',
+          containerName: `app-${index}`,
+          networkName: `app-${index}`,
+          volumeName: `app-${index}`,
+          networkPolicyAllowCidrs: '[]',
+          ownerUserId,
+          egressGatewayId,
+        }),
+      );
+    const announced = jest.fn();
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish: announced,
+    });
+
+    await writer.announceEgressGateway('vpn');
+
+    expect(announced).toHaveBeenCalledTimes(2);
+    for (const ownerUserId of ['alice', null])
+      expect(announced).toHaveBeenCalledWith('devices', { ownerUserId });
+  });
+
   it('records viewer activity only for the owner and the current runtime version', async () => {
     const app = await makeApp();
     await apps.update(app.id, { ownerUserId: 'owner' });
     const expected = { ...app, ownerUserId: 'owner' };
-    const writer = new AndroidAppsStateWriter(
-      repository,
-      new AndroidAppsStatusService(),
-      {} as never,
-    );
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish,
+    });
     const key = viewerActivityRuntimeKey(expected);
     await expect(
       writer.recordOwnedViewerActivity(app.id, 'another-owner', key),
@@ -143,6 +196,7 @@ describe('Android application runtime observations', () => {
     await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
       lastScrcpyActivityAt: first,
     });
+    expect(publish).not.toHaveBeenCalled();
 
     const next = {
       lastStartedAt: new Date(first.getTime() + 1),
@@ -169,11 +223,9 @@ describe('Android application runtime observations', () => {
         await apps.update(app.id, { containerId: 'new-runtime' });
         return updateViewerActivity(...args);
       });
-    const writer = new AndroidAppsStateWriter(
-      repository,
-      new AndroidAppsStatusService(),
-      {} as never,
-    );
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish,
+    });
     await expect(
       writer.recordOwnedViewerActivity(
         app.id,
@@ -211,7 +263,6 @@ describe('Android application runtime observations', () => {
     );
     const query = new AndroidAppsQueryService(
       repository,
-      new AndroidAppsStatusService(),
       { displayLabels: async () => new Map<string, string>() },
       { describeGateways: async () => new Map() } as never,
     );

@@ -128,7 +128,7 @@ describe('RestoreBackupDialog', () => {
     expect(await screen.findByText(/Checking every file in the backup · 25%/)).toBeInTheDocument()
     expect(screen.getByText(/1 GB of 4 GB checked/)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Check progress' })).toHaveAttribute('aria-valuenow', '25')
-    expect(screen.getByText(/Nothing changes until you confirm/)).toBeInTheDocument()
+    expect(screen.getByText(/Your current installation is unchanged until you confirm/)).toBeInTheDocument()
   })
 
   it('checks the backup, shows what the restore changes, then restores after re-verification', async () => {
@@ -183,6 +183,20 @@ describe('RestoreBackupDialog', () => {
         'Signal will stay on egress gateway Netherlands and has no internet until container gluetun-nl runs on this host.'
       )
     ).toBeInTheDocument()
+  })
+
+  it('names the hosts whose agent may need a new command, before restoring', async () => {
+    const withAgents: RestorePreflight = {
+      ...passed,
+      report: { ...report, warnings: { ...report.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] } }
+    }
+    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(withAgents) }))
+    await checkBackup()
+    expect(
+      await screen.findByText(
+        'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
+      )
+    ).toBeVisible()
   })
 
   it('asks for the passphrase again when it is wrong', async () => {

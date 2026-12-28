@@ -1,30 +1,19 @@
+import type { ReactNode } from 'react'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeImageDetail } from '../../details/runtime-image-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
 import { loadRuntimeImageDetailPageData } from './page-data.server'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 
-export async function RuntimeImageDetailPageEntry({
-  params,
-  searchParams
-}: {
-  params: Promise<{ id: string }>
-  searchParams: Promise<{ view?: string | string[] }>
-}) {
-  const [{ id }, search] = await Promise.all([params, searchParams])
-  const view = readPlatformResourceView(search.view)
-
-  const result = await readOrchestratorPage(() => loadRuntimeImageDetailPageData(id), { allowMissing: true })
+/** The image's page around its sections, read once and kept while they change. */
+export async function RuntimeImageFrameEntry({ children, ...image }: DockerResourceRef & { children: ReactNode }) {
+  const result = await readOrchestratorPage(() => loadRuntimeImageDetailPageData(image), { allowMissing: true })
   if (result.ok) {
-    const { details } = result.data
-
     return (
       <StandardPage className='gap-2'>
-        <RuntimeImageDetail
-          details={details}
-          view={view}
-        />
+        <RuntimeImageDetail {...result.data} />
+        {children}
       </StandardPage>
     )
   }
@@ -32,6 +21,7 @@ export async function RuntimeImageDetailPageEntry({
   return (
     <RuntimeDetailUnavailable
       failure={result.failure}
+      page='/admin/docker/images/[hostId]/[id]'
       resource='image'
     />
   )

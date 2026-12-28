@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Stan systemu",
     "description": "Zasoby hosta, pojemność kontenerów i usługi, od których zależy Rebroid."
   },
   "section": {
@@ -25,7 +23,7 @@
     },
     "firewall": {
       "title": "Agent zapory",
-      "description": "Egzekwowanie zasad dostępu do sieci.",
+      "description": "Egzekwowanie zasad dostępu do sieci. Obejmuje wyłącznie urządzenia wirtualne, nie maszyny wirtualne.",
       "summary": "Uzgadnianie zasad sieciowych"
     }
   },
@@ -43,7 +41,6 @@
   },
   "docker": {
     "title": "Docker",
-    "breadcrumb": "Przegląd",
     "description": "Silnik kontenerów, środowisko uruchomieniowe i diagnostyka operacji.",
     "endpoint": "Zarządzane przez wdrożenie",
     "summary": "Diagnostyka infrastruktury i limity operacji"
@@ -53,6 +50,22 @@
     "description": "Strumieniowanie na żywo i sesje podglądu.",
     "endpoint": "Zarządzane wewnętrznie",
     "summary": "Zarządzanie sesjami podglądu"
+  },
+  "streamRelay": {
+    "title": "Przekaźnik strumieni",
+    "description": "Przekazuje do przeglądarki ekrany kontenerów i pulpitów zdalnych oraz RDP maszyn wirtualnych.",
+    "endpoint": "Zarządzany przez wdrożenie",
+    "summary": "Strumienie do przeglądarki"
+  },
+  "disk": {
+    "low": {
+      "title": "Mało miejsca na dysku serwera",
+      "description": "Wolne: {free}. Minimum to {minimum}."
+    },
+    "short": {
+      "title": "Na dysku serwera jest mniej miejsca niż minimum",
+      "description": "Wolne: {free}. Minimum to {minimum}. Nowe urządzenia, kontenery, obrazy, pliki APK i kopie zapasowe są odrzucane. Działające maszyny nie są zatrzymywane."
+    }
   },
   "unavailable": {
     "title": "Usługi są niedostępne",
@@ -76,8 +89,16 @@
     "connectionPrefix": "Połączenie · ",
     "timeout": "limit czasu {timeout} ms",
     "searchPlaceholder": "Szukaj usług",
-    "emptyTitle": "Brak dostępnych usług",
-    "emptyDescription": "Usługi pojawią się tutaj, gdy będą dostępne."
+    "emptyTitle": "Brak dostępnych usług"
+  },
+  "libvirt": {
+    "listTitle": "Hosty maszyn wirtualnych",
+    "listDescription": "Hosty, na których działają maszyny wirtualne.",
+    "local": "Host lokalny",
+    "remote": "Host zdalny",
+    "consoleOpen": "Konsola: sesja SSH otwarta",
+    "consoleIdle": "Konsola: sesja SSH bezczynna",
+    "consoleRefused": "Konsola: ostatni kanał został odrzucony"
   },
   "containerLinks": {
     "loading": "Wyszukiwanie linków do logów Dockera…",

@@ -3,7 +3,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
+
+const operationsIntervalMs = 30_000
 
 export const platformOperationsQueryKey = ['platform', 'operations'] as const
 
@@ -13,7 +16,7 @@ export const usePlatformOperations = (enabled: boolean) => {
     queryKey: platformOperationsQueryKey,
     queryFn: ({ signal }) => getBff<PlatformOperationsSnapshot>('/api/bff/platform/operations', signal),
     enabled,
-    refetchInterval: 30_000
+    ...useLiveQueryOptions(['devices', 'runs'], operationsIntervalMs)
   })
   const failure = query.error instanceof ActionResultError ? query.error.failure : undefined
   return {

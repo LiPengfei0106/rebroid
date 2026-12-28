@@ -1,3 +1,5 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
+
 import {
   Column,
   CreateDateColumn,
@@ -6,14 +8,18 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum AutomationTriggerType {
-  Schedule = 'schedule',
-}
+export const AutomationTriggerType = {
+  Schedule: 'schedule',
+} as const;
+export type AutomationTriggerType =
+  (typeof AutomationTriggerType)[keyof typeof AutomationTriggerType];
 
-export enum AutomationStartPolicy {
-  RequireRunning = 'require-running',
-  StartIfNeeded = 'start-if-needed',
-}
+export const AutomationStartPolicy = {
+  RequireRunning: 'require-running',
+  StartIfNeeded: 'start-if-needed',
+} as const;
+export type AutomationStartPolicy =
+  (typeof AutomationStartPolicy)[keyof typeof AutomationStartPolicy];
 
 @Entity({ name: 'automation_triggers' })
 export class AutomationTrigger {
@@ -32,8 +38,17 @@ export class AutomationTrigger {
   @Column()
   automationId!: string;
 
+  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. */
   @Column()
   targetDeviceId!: string;
+
+  /** Null for a device: whether it is managed or external is read when the trigger runs. */
+  @Column({ type: 'varchar', nullable: true })
+  targetKind!: 'virtual-machine' | 'container' | null;
+
+  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
+  @Column({ type: 'varchar', default: '' })
+  targetHostId!: string;
 
   @Column({ type: 'varchar', nullable: true })
   profileMode!: string | null;

@@ -4,15 +4,20 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { ConnectDeviceProvider } from '@/features/applications/connect-device/connect-device-dialog'
 import { SessionStatusMonitor } from '@/features/auth/session-status-monitor'
+import { FeatureChangeRefresh } from '@/features/shell/feature-change-refresh'
 import { WorkspaceSearchProvider } from '@/features/shell/search/workspace-search-provider'
 import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { mfaSetupRequired } from '@/server/auth/account-policy'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
 import { passwordChangeRedirectPath } from '@/server/auth/password-change-routing'
 import { toShellUser } from '@/server/auth/shell-user'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
-import { mfaSetupPath } from '@/shared/model/auth-return-path'
+import { usageSetupRedirectPath } from '@/server/auth/usage-setup-routing'
+import { findSetupAdministrator } from '@/server/backups/setup-administrator'
+import { loadFeatureFlags, loadUsageSetupPending } from '@/server/orchestrator/features'
+import { mfaSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
+import { ShellUserProvider } from '@/shared/model/shell-user-context'
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
   await connection()
@@ -27,9 +32,23 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   if (redirectPath) {
     redirect(redirectPath)
   }
-  if (!user.passwordChangeRequired && mfaSetupRequired(user)) {
+  const mfaRequired = !user.passwordChangeRequired && mfaSetupRequired(user)
+  if (mfaRequired) {
     redirect(mfaSetupPath)
   }
+  // Only the initial administrator ever sees the usage setup, so nobody else waits on the setup check.
+  const setupAdministrator = user.isPlatformAdmin && !user.passwordChangeRequired && (await findSetupAdministrator())
+  const usageSetupRedirect = usageSetupRedirectPath({
+    passwordChangeRequired: user.passwordChangeRequired,
+    mfaSetupRequired: mfaRequired,
+    setupAdministrator: Boolean(setupAdministrator),
+    usageSetupPending: setupAdministrator ? await loadUsageSetupPending() : false,
+    pathname
+  })
+  if (usageSetupRedirect) {
+    redirect(usageSetupRedirect)
+  }
+  const setupScreen = user.passwordChangeRequired || pathname === usageSetupPath
 
   // Flag-gated navigation and controls belong in the first paint, or they push the layout around when the flags
   // arrive. A slow orchestrator must not hold the page, though: past the budget the manifest streams in instead.
@@ -41,17 +60,22 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
       manifest={settled?.value ?? null}
       pendingManifest={settled ? undefined : pendingManifest}
     >
-      <SessionStatusMonitor />
-      {user.passwordChangeRequired ? (
-        children
-      ) : (
-        <WorkspaceSearchProvider
-          key={user.id + '-' + user.sessionVersion}
-          user={toShellUser(user)}
-        >
-          <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
-        </WorkspaceSearchProvider>
-      )}
+      <LiveEventsProvider enabled={!setupScreen}>
+        <SessionStatusMonitor />
+        <FeatureChangeRefresh />
+        {setupScreen ? (
+          children
+        ) : (
+          <WorkspaceSearchProvider
+            key={user.id + '-' + user.sessionVersion}
+            user={toShellUser(user)}
+          >
+            <ShellUserProvider user={toShellUser(user)}>
+              <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
+            </ShellUserProvider>
+          </WorkspaceSearchProvider>
+        )}
+      </LiveEventsProvider>
     </FeatureFlagsProvider>
   )
 }

@@ -1,13 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { cutText } from '@rebroid/core/text/cut-text'
+import { IconLogout, IconPencil, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -17,35 +19,18 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
-import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 type GroupNames = ReadonlyMap<string, string>
+/** The names of the groups are part of the row, so the grid sorts again when a group is renamed. */
+type UserRow = UserListEntry & { membership: string }
 
 const membershipLabel = (user: UserListEntry, names: GroupNames) =>
   user.groupIds.map(id => names.get(id) ?? id).join(', ')
+
 const defaultSorting = [{ id: 'name', desc: false }]
 
-const sortUsers = (users: UserListEntry[], names: GroupNames, sorting: SortingState) => {
-  const activeSorting = sorting.length ? sorting : defaultSorting
-  const groupLabels = new Map<UserListEntry, string>()
-  if (activeSorting.some(item => item.id === 'groups')) {
-    for (const user of users) groupLabels.set(user, membershipLabel(user, names))
-  }
-  return users.toSorted((left, right) => {
-    for (const { id, desc } of activeSorting) {
-      let result = 0
-      if (id === 'name') result = left.name.localeCompare(right.name)
-      if (id === 'groups') result = (groupLabels.get(left) ?? '').localeCompare(groupLabels.get(right) ?? '')
-      if (id === 'status') result = Number(left.disabled) - Number(right.disabled)
-      if (result) return desc ? -result : result
-    }
-    return left.id.localeCompare(right.id)
-  })
-}
-
 const UserIdentity = ({ user }: { user: UserListEntry }) => (
-  <ResourceLink href={`/security/users/${user.id}`}>
+  <ResourceLink href={pagePath('/admin/security/users/[id]', { id: user.id })}>
     <div className='flex min-w-0 items-center gap-3'>
       <Avatar className='size-9'>
         <AvatarImage src={user.avatarDataUrl ?? ''} />
@@ -55,7 +40,7 @@ const UserIdentity = ({ user }: { user: UserListEntry }) => (
             color: getHslColorFromCharCodeForeground(user.name)
           }}
         >
-          {user.name.slice(0, 2).toUpperCase()}
+          {cutText(user.name, 2).toUpperCase()}
         </AvatarFallback>
       </Avatar>
       <div className='min-w-0'>
@@ -74,7 +59,7 @@ const GroupBadges = ({ user, names }: { user: UserListEntry; names: GroupNames }
         key: groupId,
         label,
         node: (
-          <ResourceLink href={`/security/groups/${groupId}`}>
+          <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: groupId })}>
             <Badge
               variant='neutral'
               className='max-w-full truncate text-primary hover:underline'
@@ -93,7 +78,7 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
   return (
     <div
       aria-busy={busy}
-      className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
+      className='flex min-w-0 items-center gap-2'
     >
       {busy ? (
         <DataGridStatus pulse>{t('updating')}</DataGridStatus>
@@ -102,7 +87,14 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
           {user.disabled ? t('status.disabled') : t('status.active')}
         </DataGridStatus>
       )}
-      {user.passwordChangeRequired ? <Badge variant='warning'>{t('passwordChange')}</Badge> : null}
+      {user.passwordChangeRequired ? (
+        <Badge
+          variant='warning'
+          className='truncate'
+        >
+          {t('passwordChange')}
+        </Badge>
+      ) : null}
     </div>
   )
 }
@@ -116,6 +108,7 @@ export const UsersGrid = ({
   setSelectedIds,
   onDisable,
   onEnable,
+  onSignOut,
   onDelete,
   onDeleteSelected
 }: {
@@ -127,35 +120,44 @@ export const UsersGrid = ({
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>
   onDisable: (users: UserListEntry[]) => void
   onEnable: (users: UserListEntry[]) => void
+  onSignOut: (user: UserListEntry) => void
   onDelete: (user: UserListEntry) => void
   onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
   const t = useTranslations('settingsUsers.userList')
-  const [sorting, setSorting] = useState<SortingState>(defaultSorting)
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
+  const sessionsText = useTranslations('settingsSecurity.sessions')
   const [statusFilter, setStatusFilter] = useState('all')
   const [mfaFilter, setMfaFilter] = useState('all')
+  const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
+  // Users that sort alike keep this order by ID.
+  const rows = useMemo(
+    () =>
+      users
+        .map((user): UserRow => ({ ...user, membership: membershipLabel(user, names) }))
+        .sort((left, right) => left.id.localeCompare(right.id)),
+    [names, users]
+  )
   const candidates = useMemo(() => {
-    return users.filter(user => {
+    return rows.filter(user => {
       if (statusFilter === 'active' && user.disabled) return false
       if (statusFilter === 'disabled' && !user.disabled) return false
       if (mfaFilter === 'enabled' && !user.mfaEnabled) return false
       if (mfaFilter === 'disabled' && user.mfaEnabled) return false
       return true
     })
-  }, [mfaFilter, statusFilter, users])
-  const { rows: filteredUsers, searchItems } = useLocalGridSearch(candidates, search, user => ({
+  }, [mfaFilter, rows, statusFilter])
+  const { rows: visibleUsers, search } = useLocalGridSearch(candidates, user => ({
     key: user.id,
     title: user.name,
     detail: user.username,
-    href: `/security/users/${encodeURIComponent(user.id)}`
+    href: pagePath('/admin/security/users/[id]', { id: user.id })
   }))
-  const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
-  const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])
-  const selectedUsers = sortedUsers.filter(user => selectedIds.has(user.id))
+  // By name, as the dialogs list them.
+  const selectedUsers = visibleUsers
+    .filter(user => selectedIds.has(user.id))
+    .toSorted((left, right) => left.name.localeCompare(right.name))
 
-  const columns = useMemo<DataGridColumnDef<UserListEntry>[]>(
+  const columns = useMemo<DataGridColumnDef<UserRow>[]>(
     () => [
       {
         id: 'name',
@@ -168,7 +170,7 @@ export const UsersGrid = ({
       },
       {
         id: 'groups',
-        accessorFn: user => membershipLabel(user, names),
+        accessorFn: user => user.membership,
         header: t('columns.groups'),
         size: 288,
         meta: { compactSlot: 'details', label: t('columns.groups'), skeleton: { kind: 'text', width: 'w-36' } },
@@ -200,13 +202,9 @@ export const UsersGrid = ({
     <div className='grid gap-3'>
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'users',
-          placeholder: t('search'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('search')
         }}
         filter={{
           content: (
@@ -244,50 +242,47 @@ export const UsersGrid = ({
         }}
         selection={{
           count: selectedUsers.length,
-          actions: (
-            <>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
-                onClick={() => onEnable(selectedUsers)}
-              >
-                {t('enableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
-                onClick={() => onDisable(selectedUsers)}
-              >
-                {t('disableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                disabled={busyUserId !== null}
-                onClick={() => onDeleteSelected(selectedUsers)}
-              >
-                <IconTrash className='size-4' />
-                {t('deleteSelected')}
-              </Button>
-            </>
-          )
+          bulkActions: [
+            {
+              id: 'enable',
+              icon: IconUserCheck,
+              label: t('enableSelected'),
+              menuLabel: t('enableSelectedCount', { count: selectedUsers.length }),
+              disabled: busyUserId !== null || !selectedUsers.some(user => user.disabled),
+              onSelect: () => onEnable(selectedUsers)
+            },
+            {
+              id: 'disable',
+              icon: IconUserOff,
+              label: t('disableSelected'),
+              menuLabel: t('disableSelectedCount', { count: selectedUsers.length }),
+              disabled: busyUserId !== null || !selectedUsers.some(user => !user.disabled),
+              onSelect: () => onDisable(selectedUsers)
+            },
+            {
+              id: 'delete',
+              icon: IconTrash,
+              label: t('deleteSelected'),
+              menuLabel: t('deleteSelectedCount', { count: selectedUsers.length }),
+              tone: 'danger',
+              disabled: busyUserId !== null,
+              onSelect: () => onDeleteSelected(selectedUsers)
+            }
+          ]
         }}
         disabled={loading}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sortedUsers}
+          data={visibleUsers}
           virtualized={{
             fillPage: true,
             label: t('gridLabel'),
-            resetKey: JSON.stringify([search, statusFilter, mfaFilter])
+            resetKey: JSON.stringify([search.applied, statusFilter, mfaFilter])
           }}
           getRowId={user => user.id}
-          sorting={sorting}
-          onSortingChange={setSorting}
+          sorting={defaultSorting}
           selection={{
             disabled: loading,
             selectedIds,
@@ -302,54 +297,42 @@ export const UsersGrid = ({
               description={t('emptyDescription')}
             />
           }
-          rowContextMenu={row => {
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedUsers.length > 1
-            return (
-              <>
-                {hasBulkSelection ? (
-                  <>
-                    <ContextMenuItem
-                      disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
-                      onSelect={() => onEnable(selectedUsers)}
-                    >
-                      {t('enableSelectedCount', { count: selectedUsers.length })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
-                      onSelect={() => onDisable(selectedUsers)}
-                    >
-                      {t('disableSelectedCount', { count: selectedUsers.length })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={busyUserId !== null}
-                      onSelect={() => onDeleteSelected(selectedUsers)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('deleteSelectedCount', { count: selectedUsers.length })}
-                    </ContextMenuItem>
-                  </>
-                ) : null}
-                <ContextMenuItem
-                  disabled={busyUserId !== null}
-                  onSelect={() => {
-                    if (row.original.disabled) onEnable([row.original])
-                    else onDisable([row.original])
-                  }}
-                >
-                  {row.original.disabled ? t('enable') : t('disable')}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  className='text-danger focus:text-danger'
-                  disabled={busyUserId !== null}
-                  onSelect={() => onDelete(row.original)}
-                >
-                  <IconTrash className='size-4' />
-                  {t('delete')}
-                </ContextMenuItem>
-              </>
-            )
-          }}
+          rowContextMenu={row => (
+            <>
+              <ContextMenuItem asChild>
+                <Link href={pagePath('/admin/security/users/[id]', { id: row.original.id })}>
+                  <IconPencil className='size-4' />
+                  {t('edit')}
+                </Link>
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={busyUserId !== null}
+                onSelect={() => {
+                  if (row.original.disabled) onEnable([row.original])
+                  else onDisable([row.original])
+                }}
+              >
+                {row.original.disabled ? <IconUserCheck className='size-4' /> : <IconUserOff className='size-4' />}
+                {row.original.disabled ? t('enable') : t('disable')}
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={busyUserId !== null}
+                onSelect={() => onSignOut(row.original)}
+              >
+                <IconLogout className='size-4' />
+                {sessionsText('signOutAll')}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                variant='danger'
+                disabled={busyUserId !== null}
+                onSelect={() => onDelete(row.original)}
+              >
+                <IconTrash className='size-4' />
+                {t('delete')}
+              </ContextMenuItem>
+            </>
+          )}
         />
       </DataGridWorkspace>
     </div>

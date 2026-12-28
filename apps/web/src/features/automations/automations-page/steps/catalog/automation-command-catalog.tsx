@@ -3,6 +3,7 @@ import {
   IconAlertTriangle,
   IconArrowBackUp,
   IconBug,
+  IconCameraPlus,
   IconCheck,
   IconClick,
   IconClock,
@@ -14,7 +15,11 @@ import {
   IconFiles,
   IconKeyboard,
   IconMessage,
+  IconMouse,
   IconNetwork,
+  IconPlayerPlay,
+  IconPower,
+  IconRestore,
   IconRotateClockwise,
   IconRoute,
   IconSearch,
@@ -29,10 +34,11 @@ import {
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
 import type { AutomationActionIconKey } from '../../actions/automation-action-definition'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 const commandIcons = {
   alert: IconAlertTriangle,
+  camera: IconCameraPlus,
   check: IconCheck,
   click: IconClick,
   clock: IconClock,
@@ -45,7 +51,11 @@ const commandIcons = {
   files: IconFiles,
   keyboard: IconKeyboard,
   message: IconMessage,
+  mouse: IconMouse,
   network: IconNetwork,
+  play: IconPlayerPlay,
+  power: IconPower,
+  restore: IconRestore,
   rotate: IconRotateClockwise,
   route: IconRoute,
   screenshot: IconScreenshot,

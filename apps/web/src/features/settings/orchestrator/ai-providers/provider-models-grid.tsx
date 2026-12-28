@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { IconDownload, IconPlus, IconSettings, IconTrash } from '@tabler/icons-react'
+import { IconDownload, IconPlus, IconSettings, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
@@ -84,8 +84,6 @@ export const ProviderModelsGrid = ({
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(selectableRows)
   const [settingsRowId, setSettingsRowId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const selectedIndexes = selectedProviderModelIndexes(modelRows, selectedIds)
   const settingsRow = findProviderModelSettingsRow(modelRows, settingsRowId)
   const setSelectedEnabled = (enabled: boolean) => {
@@ -103,13 +101,19 @@ export const ProviderModelsGrid = ({
         header: t('models.columns.model'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('models.columns.model'), skeleton: { kind: 'stacked' } },
+        meta: {
+          compactSlot: 'title',
+          label: t('models.columns.model'),
+          // Room for the mark of an unsaved change before the name.
+          cellContentClassName: 'lg:ps-3',
+          skeleton: { kind: 'stacked' }
+        },
         cell: ({ row: { original: model } }) => (
           <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
             <Button
               type='button'
               variant='link'
-              className='h-auto justify-start whitespace-normal p-0 text-left'
+              className='h-auto justify-start p-0 text-left'
               disabled={disabled}
               onClick={() => setSettingsRowId(model.rowId)}
             >
@@ -121,15 +125,10 @@ export const ProviderModelsGrid = ({
                   )
                 }
               >
-                {model.label || model.id}
+                <span className='block truncate'>{model.label || model.id}</span>
               </DraftFieldLabel>
             </Button>
-            <span
-              className='truncate font-mono text-xs text-foreground-muted'
-              title={model.id}
-            >
-              {model.id}
-            </span>
+            <span className='truncate font-mono text-xs text-foreground-muted'>{model.id}</span>
           </div>
         )
       },
@@ -142,7 +141,9 @@ export const ProviderModelsGrid = ({
           label: t('models.columns.purposes'),
           skeleton: { kind: 'text', width: 'w-44' }
         },
-        cell: ({ row }) => <span className='text-sm'>{modelPurposeText(row.original.roles, purposeLabels)}</span>
+        cell: ({ row }) => (
+          <span className='truncate text-sm'>{modelPurposeText(row.original.roles, purposeLabels)}</span>
+        )
       },
       {
         accessorKey: 'enabled',
@@ -181,22 +182,14 @@ export const ProviderModelsGrid = ({
   )
   const {
     rows: visibleRows,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    modelRows,
-    search,
-    model => ({
-      key: model.rowId,
-      title: model.label || model.id,
-      detail: [model.id, modelPurposeText(model.roles, purposeLabels)].filter(Boolean).join(' · '),
-      keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles, purposeLabels)}`
-    }),
-    () => {
-      setSearch('')
-      setSearchDraft('')
-    }
-  )
+    focusRow,
+    search
+  } = useLocalGridSearch(modelRows, model => ({
+    key: model.rowId,
+    title: model.label || model.id,
+    detail: [model.id, modelPurposeText(model.roles, purposeLabels)].filter(Boolean).join(' · '),
+    keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles, purposeLabels)}`
+  }))
 
   const unconfiguredDownloads = Object.values(modelDownloads).filter(
     download => !modelRows.some(model => model.id === download.modelId)
@@ -257,51 +250,46 @@ export const ProviderModelsGrid = ({
           </Button>
         }
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'models',
-          placeholder: t('models.search'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('models.search')
         }}
         selection={{
           count: selectedIndexes.length,
-          actions: (
-            <>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={disabled}
-                onClick={() => setSelectedEnabled(true)}
-              >
-                {t('models.enableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={disabled}
-                onClick={() => setSelectedEnabled(false)}
-              >
-                {t('models.disableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                disabled={disabled}
-                onClick={removeSelected}
-              >
-                {t('models.removeSelected')}
-              </Button>
-            </>
-          )
+          bulkActions: [
+            {
+              id: 'enable',
+              icon: IconToggleRight,
+              label: t('models.enableSelected'),
+              menuLabel: t('models.enableSelectedCount', { count: selectedIndexes.length }),
+              disabled,
+              onSelect: () => setSelectedEnabled(true)
+            },
+            {
+              id: 'disable',
+              icon: IconToggleLeft,
+              label: t('models.disableSelected'),
+              menuLabel: t('models.disableSelectedCount', { count: selectedIndexes.length }),
+              disabled,
+              onSelect: () => setSelectedEnabled(false)
+            },
+            {
+              id: 'remove',
+              icon: IconTrash,
+              label: t('models.removeSelected'),
+              menuLabel: t('models.removeSelectedCount', { count: selectedIndexes.length }),
+              tone: 'danger',
+              disabled,
+              onSelect: removeSelected
+            }
+          ]
         }}
         disabled={loading}
       >
         <DataGrid
           columns={columns}
           data={visibleRows}
-          virtualized={{ label: t('models.gridLabel'), resetKey: search }}
+          virtualized={{ label: t('models.gridLabel'), resetKey: search.applied }}
           focusRow={focusRow}
           getRowId={model => model.rowId}
           selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
@@ -316,35 +304,18 @@ export const ProviderModelsGrid = ({
           }
           rowContextMenu={row => (
             <>
-              {selectedIds.has(row.original.rowId) && selectedIndexes.length > 1 ? (
-                <>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => setSelectedEnabled(true)}
-                  >
-                    {t('models.enableSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => setSelectedEnabled(false)}
-                  >
-                    {t('models.disableSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    className='text-danger focus:text-danger'
-                    disabled={disabled}
-                    onSelect={removeSelected}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('models.removeSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                </>
-              ) : null}
               <ContextMenuItem
                 disabled={disabled}
                 onSelect={() => setSettingsRowId(row.original.rowId)}
               >
                 <IconSettings className='size-4' /> {t('models.edit')}
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={disabled}
+                onSelect={() => onUpdateModel(row.original.index, { enabled: !row.original.enabled })}
+              >
+                {row.original.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+                {row.original.enabled ? t('models.disableAction') : t('models.enableAction')}
               </ContextMenuItem>
               {initialProvider.kind === 'ollama' ? (
                 <ContextMenuItem
@@ -364,7 +335,9 @@ export const ProviderModelsGrid = ({
                     : t('models.download')}
                 </ContextMenuItem>
               ) : null}
+              <ContextMenuSeparator />
               <ContextMenuItem
+                variant='danger'
                 disabled={disabled}
                 onSelect={() => onRemoveModel(row.original.index)}
               >

@@ -4,19 +4,19 @@ import { toast } from '@/hooks/use-toast'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
   measurePlatformVolumeSizesAction,
-  removePlatformVolumeAction
+  removePlatformVolumesAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
 import type { PlatformVolume, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => router }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
   measurePlatformVolumeSizesAction: vi.fn(),
-  removePlatformVolumeAction: vi.fn()
+  removePlatformVolumesAction: vi.fn()
 }))
 
 const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
@@ -39,7 +39,9 @@ const grid = (
   items: PlatformVolume[],
   summary: Partial<PlatformVolumesGridResult['summary']> = {}
 ): PlatformVolumesGridResult => ({
-  items,
+  items: items.map(item => ({ ...item, hostId: 'local', hostName: 'This host' })),
+  hosts: [{ id: 'local', name: 'This host' }],
+  unavailableHosts: [],
   summary: {
     orphanedCount: items.filter(item => item.orphaned).length,
     orphanedBytes: 0,
@@ -80,7 +82,7 @@ describe('RuntimeVolumesSection', () => {
     vi.unstubAllGlobals()
     vi.mocked(measurePlatformVolumeSizesAction).mockReset()
     vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockReset()
-    vi.mocked(removePlatformVolumeAction).mockReset()
+    vi.mocked(removePlatformVolumesAction).mockReset()
   })
 
   it('shows each volume with its device, mounting containers and size estimate', () => {
@@ -90,22 +92,22 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending, untracked])}
+        grid={grid([pending, untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
 
-    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/devices/app-1')
+    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/machines/android/app-1')
     expect(screen.getByText('Profile work')).toBeVisible()
     expect(screen.getByRole('link', { name: 'pixel-runtime' })).toHaveAttribute(
       'href',
-      '/runtime/containers/container-1'
+      '/admin/docker/containers/local/container-1'
     )
     expect(screen.getByText('Measuring…')).toBeVisible()
     expect(screen.getByText('Untracked')).toBeVisible()
     expect(screen.getByText('3.00 MB')).toBeVisible()
     expect(screen.getByText('Measured')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/runtime/volumes/scratch')
+    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/admin/docker/volumes/local/scratch')
   })
 
   it('shows how many sizes are left while they are measured, and holds new measurements until they are', () => {
@@ -115,7 +117,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending], { measuringCount: 3 })}
+        grid={grid([pending], { measuringCount: 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -132,7 +134,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending], { measuringCount: 3 })}
+        grid={grid([pending], { measuringCount: 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -151,7 +153,7 @@ describe('RuntimeVolumesSection', () => {
     vi.stubGlobal('fetch', fetch)
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([volume({})])}
+        grid={grid([volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -159,7 +161,10 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Not measured')).toBeVisible()
     const notice = statusWith('1 volume has not been measured')
     expect(notice).toHaveTextContent('Measure Docker volume sizes')
-    expect(screen.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute('href', '/platform/scheduler')
+    expect(screen.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
+      'href',
+      '/admin/system/maintenance-tasks'
+    )
     expect(measurePlatformVolumeSizesAction).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -183,7 +188,7 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([broken, untracked])}
+        grid={grid([broken, untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -213,18 +218,18 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([removed, untracked], { orphanedBytes: 5 * 1024 ** 3 })}
+        grid={grid([removed, untracked], { orphanedBytes: 5 * 1024 ** 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
 
-    const notice = statusWith('1 volume belongs to a removed device')
+    const notice = statusWith('1 volume belongs to a removed machine')
     expect(notice).toHaveTextContent('(5.00 GB)')
-    expect(screen.getByText('Removed device')).toBeVisible()
+    expect(screen.getByText('Removed machine')).toBeVisible()
     expect(screen.queryByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only these' }))
-    expect(router.replace).toHaveBeenCalledWith('/runtime/volumes?ownership=all&deviceStatus=removed', {
+    expect(router.replace).toHaveBeenCalledWith('/admin/docker/volumes?ownership=all&deviceStatus=removed', {
       scroll: false
     })
   })
@@ -236,7 +241,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([
+        grid={grid([
           volume({
             size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unavailable', failure: null }
           })
@@ -265,7 +270,7 @@ describe('RuntimeVolumesSection', () => {
     vi.stubGlobal('fetch', fetch)
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending])}
+        grid={grid([pending])}
         gridQuery={{ ownership: 'managed', q: 'data' }}
       />
     )
@@ -284,7 +289,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked])}
+        grid={grid([untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -294,7 +299,9 @@ describe('RuntimeVolumesSection', () => {
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch'])
     await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
-    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    )
   })
 
   it('keeps progress for an accepted batch when a later batch fails, and says the rest were not queued', async () => {
@@ -319,7 +326,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid(volumes)}
+        grid={grid(volumes)}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -350,7 +357,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked, volume({})])}
+        grid={grid([untracked, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -369,7 +376,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked, volume({})])}
+        grid={grid([untracked, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -384,7 +391,7 @@ describe('RuntimeVolumesSection', () => {
       'fetch',
       vi.fn(() => new Promise(() => undefined))
     )
-    vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'x', removed: true }))
+    vi.mocked(removePlatformVolumesAction).mockResolvedValue(actionOk([actionOk({ id: 'x', removed: true })]))
     const orphan = volume({ name: 'rebroid-data-gone', applicationId: 'app-gone', orphaned: true })
     const mounted = volume({
       name: 'mounted',
@@ -394,7 +401,7 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([orphan, mounted, volume({})])}
+        grid={grid([orphan, mounted, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -406,11 +413,53 @@ describe('RuntimeVolumesSection', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Remove “rebroid-data-gone”?')
-    expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing devices, and stay.')
+    expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing machines, and stay.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
 
-    await waitFor(() => expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1))
-    expect(removePlatformVolumeAction).toHaveBeenCalledWith('rebroid-data-gone')
+    await waitFor(() =>
+      expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith([
+        { hostId: 'local', id: 'rebroid-data-gone' }
+      ])
+    )
+  })
+
+  it('keeps two volumes of one name on different hosts apart, and measures only the local one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    vi.mocked(removePlatformVolumesAction).mockResolvedValue(actionOk([actionOk({ id: 'scratch', removed: true })]))
+    vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
+    const hostId = '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90'
+    const twoHosts = grid([untracked, untracked])
+    twoHosts.hosts.push({ id: hostId, name: 'Lab' })
+    Object.assign(twoHosts.items[1], { hostId, hostName: 'Lab' })
+    render(
+      <RuntimeVolumesSection
+        grid={twoHosts}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    expect(screen.getAllByRole('link', { name: 'scratch' }).map(link => link.getAttribute('href'))).toEqual([
+      '/admin/docker/volumes/local/scratch',
+      `/admin/docker/volumes/${hostId}/scratch`
+    ])
+    const [, remoteRow] = screen.getAllByRole('row', { name: /scratch/ })
+    expect(within(remoteRow).queryByText('3.00 MB')).toBeNull()
+    fireEvent.click(within(remoteRow).getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'Measure selected' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Remove “scratch · Lab”?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
+    await waitFor(() =>
+      expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith([{ hostId, id: 'scratch' }])
+    )
+
+    // The page is reachable again once the dialog has closed.
+    fireEvent.click(await screen.findByRole('button', { name: 'Measure sizes' }))
+    await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledExactlyOnceWith(['scratch']))
   })
 
   it('cannot remove when every selected volume is in use or holds device data', () => {
@@ -420,7 +469,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([volume({})])}
+        grid={grid([volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )

@@ -1,9 +1,5 @@
-import { ValidationPipe } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -13,7 +9,6 @@ import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-
 import type { AndroidApplicationsRepository } from '../persistence/android-applications.repository';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidAppsController } from './android-apps.controller';
 import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
@@ -23,6 +18,12 @@ describe('application summary query', () => {
   const getStored = jest.fn<Promise<AndroidApplication>, [string]>();
   const findViewerRuntime = jest.fn<Promise<AndroidApplication>, [string]>();
   const create = jest.fn<Promise<AndroidApplication>, [unknown]>();
+  const remove = jest.fn(async (id: string) => ({
+    id,
+    deleted: false,
+    cleanupQueued: true,
+    removedData: true,
+  }));
   const gatewayState = { current: 'connected' };
   const describeGateways = jest.fn(
     async (ids: string[]) =>
@@ -38,10 +39,10 @@ describe('application summary query', () => {
   let server: NestFastifyApplication;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [AndroidAppsController],
       providers: [
-        { provide: AndroidAppsLifecycleService, useValue: { create } },
+        { provide: AndroidAppsLifecycleService, useValue: { create, remove } },
         {
           provide: AndroidAppsQueryService,
           useValue: Object.assign(
@@ -50,7 +51,6 @@ describe('application summary query', () => {
                 findById: getStored,
                 findViewerRuntime,
               } as unknown as AndroidApplicationsRepository,
-              new AndroidAppsStatusService(),
               { displayLabels: async () => new Map<string, string>() },
               { describeGateways } as unknown as EgressGatewaysPort,
             ),
@@ -59,18 +59,7 @@ describe('application summary query', () => {
         },
         { provide: AndroidAppsRuntimeStateReconciler, useValue: {} },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
-    await server.init();
+    });
   });
 
   afterAll(() => server.close());
@@ -101,12 +90,29 @@ describe('application summary query', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Test device', kind: 'managed' }),
       undefined,
-      'admin',
+      'none',
     );
   });
 
+  it.each([
+    ['', true],
+    ['?removeData=true', true],
+    ['?removeData=false', false],
+    ['?removeData=yes', false],
+  ])(
+    'reads the data choice of a removal from %j',
+    async (query, removeData) => {
+      const response = await server.inject({
+        method: 'DELETE',
+        url: `/devices/device-id${query}`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(remove).toHaveBeenLastCalledWith('device-id', { removeData });
+    },
+  );
+
   it('projects a running viewer target from its stored record', async () => {
-    const device = Object.assign(new AndroidApplication(), {
+    const device: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'device-id',
       ownerUserId: 'owner',
       status: AndroidApplicationStatus.Running,
@@ -180,7 +186,7 @@ describe('application summary query', () => {
   });
 
   it('returns only lifecycle state until the application configuration changes', async () => {
-    const app = Object.assign(new AndroidApplication(), {
+    const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app-id',
       name: 'Original name',
       ownerUserId: 'owner',

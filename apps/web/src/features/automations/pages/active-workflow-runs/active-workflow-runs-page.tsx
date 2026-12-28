@@ -4,23 +4,23 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { ActiveWorkflowRunsGrid } from './active-workflow-runs-grid'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
+import type { WorkflowMachine } from '@/shared/contracts/automation'
 
 export const ActiveWorkflowRunsPage = ({
   runs = [],
-  targets = {},
+  targets = [],
   loading = false
 }: {
   runs?: ActiveWorkflowRun[]
-  targets?: Record<string, string>
+  targets?: WorkflowMachine[]
   loading?: boolean
 }) => {
   const t = useTranslations('automationPages')
   return (
     <StandardPage gridToolbar>
       <PageHeader
-        title={t('activeRuns.title')}
+        page='/automations/runs/active'
         description={t('activeRuns.description')}
-        section={{ label: t('sections.automations') }}
       />
       <PageContent>
         <ActiveWorkflowRunsGrid
@@ -37,9 +37,8 @@ export const ActiveWorkflowRunsUnavailable = ({ requestId }: { requestId?: strin
   const t = useTranslations('automationPages')
   return (
     <PlatformRouteUnavailable
-      title={t('activeRuns.title')}
+      page='/automations/runs/active'
       description={t('activeRuns.description')}
-      section={{ label: t('sections.automations') }}
       requestId={requestId}
     />
   )

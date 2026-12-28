@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Dziennik audytu",
     "description": "Przeglądaj działania administracyjne i aktywność aplikacji. Wybierz zdarzenie, aby zobaczyć jego szczegóły."
   },
   "loadingApplication": "Aplikacja",
@@ -9,8 +7,6 @@
     "auditPlaceholder": "Szukaj w dzienniku audytu",
     "appPlaceholder": "Szukaj w aktywności",
     "label": "Szukaj według wykonawcy, akcji, zasobu lub szczegółów",
-    "auditScope": "Dziennik audytu",
-    "appScope": "Aktywność urządzenia",
     "appRegion": "Aktywność aplikacji",
     "eventUnavailable": "Zdarzenie jest niedostępne."
   },
@@ -62,7 +58,7 @@
     "inspectBy": "Szczegóły: {action}, wykonawca: {actor}",
     "details": "Szczegóły",
     "emptyTitle": "Brak aktywności",
-    "emptyDescription": "Zarejestrowane zdarzenia pojawią się tutaj po zakończeniu działań. Możesz też poszerzyć zakres dat.",
+    "emptyDescription": "Spróbuj rozszerzyć zakres dat.",
     "itemLabel": "zdarzenia"
   },
   "toolbar": {
@@ -98,12 +94,14 @@
     "sheetDescription": "Zarejestrowane szczegóły tego zdarzenia audytu.",
     "sheetTitle": "Szczegóły zdarzenia",
     "succeeded": "{actor}: {verb, select, clone {sklonowano} create {utworzono} delete {usunięto} purge {wyczyszczono} remove {usunięto} reset {zresetowano} revoke {unieważniono} run {uruchomiono} start {uruchomiono} stop {zatrzymano} update {zaktualizowano} other {zaktualizowano}}{withTarget, select, yes { {target}} other {}}",
-    "failed": "{actor}: nie udało się {verb, select, clone {sklonować} create {utworzyć} delete {usunąć} purge {wyczyścić} remove {usunąć} reset {zresetować} revoke {unieważnić} run {uruchomić} start {uruchomić} stop {zatrzymać} update {zaktualizować} other {zaktualizować}}{withTarget, select, yes { {target}} other {}}"
+    "failed": "{actor}: nie udało się {verb, select, clone {sklonować} create {utworzyć} delete {usunąć} purge {wyczyścić} remove {usunąć} reset {zresetować} revoke {unieważnić} run {uruchomić} start {uruchomić} stop {zatrzymać} update {zaktualizować} other {zaktualizować}}{withTarget, select, yes { {target}} other {}}",
+    "machine": "Maszyna wirtualna",
+    "workflow": "Przepływ"
   },
   "retention": {
     "title": "Przechowywanie aktywności",
-    "description": "Wybierz, jak długo zdarzenia audytu są przechowywane przed automatycznym usunięciem.",
-    "label": "Dni przechowywania",
+    "description": "Automatycznie usuwaj zdarzenia audytu po tym czasie.",
+    "label": "Przechowuj zdarzenia przez",
     "hint": "Przechowuj zdarzenia od {min, number} do {max, number} dni. Domyślnie {default, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
     "unit": "dni",
     "saving": "Zapisywanie…",

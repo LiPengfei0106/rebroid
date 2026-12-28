@@ -1,19 +1,21 @@
 import { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies, headers } from 'next/headers'
-// eslint-disable-next-line import/order
+// oxlint-disable-next-line import-order/order
 import Providers from './providers'
-// eslint-disable-next-line import/order
+// oxlint-disable-next-line import-order/order
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
+import { ClientMessagesProvider } from '@/i18n/client-messages-provider'
+import { localeCookie, pseudoLocale } from '@/i18n/locales'
 import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
 import { ZodErrorMap } from '@/i18n/zod-error-map'
 import { getServerAuthSession } from '@/server/auth/auth'
-import { defaultDocumentTitle } from '@/shared/model/document-title'
+import { defaultDocumentTitle, documentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
@@ -44,7 +46,7 @@ const ubuntu = localFont({
 })
 
 export const generateMetadata = async (): Promise<Metadata> => ({
-  title: defaultDocumentTitle,
+  title: { default: defaultDocumentTitle, template: documentTitle('%s') },
   description: (await getTranslations('shell.metadata'))('description'),
   manifest: '/manifest.webmanifest',
   icons: {
@@ -80,6 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = session?.user
   const accentColor = user?.id ? (user.accentColor ?? defaultAccentColor) : null
   const nonce = requestHeaders.get('x-nonce') ?? undefined
+  const pseudo = process.env.NODE_ENV === 'development' && requestCookies.get(localeCookie)?.value === pseudoLocale
   const viewerPlacement = requestCookies.get(viewerPlacementCookie)?.value
 
   return (
@@ -116,17 +119,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
             <ThemeColorMeta />
             <div id='modal-root' />
-            <NextIntlClientProvider>
-              <TimeZoneCookie />
-              <ZodErrorMap />
-              <Providers>
-                <ViewerPlacementProvider
-                  initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
-                >
-                  {children}
-                </ViewerPlacementProvider>
-              </Providers>
-              <Toaster />
+            <NextIntlClientProvider messages={null}>
+              <ClientMessagesProvider catalog={pseudo ? pseudoLocale : locale}>
+                <TimeZoneCookie />
+                <ZodErrorMap />
+                <Providers>
+                  <ViewerPlacementProvider
+                    initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
+                  >
+                    {children}
+                  </ViewerPlacementProvider>
+                </Providers>
+                <Toaster />
+              </ClientMessagesProvider>
             </NextIntlClientProvider>
           </ThemeProvider>
         </div>

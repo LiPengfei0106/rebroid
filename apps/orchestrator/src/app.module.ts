@@ -3,23 +3,32 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AndroidAppsModule } from './android-apps/android-apps.module';
 import { ApkModule } from './apk/apk.module';
 import { BackupsModule } from './backups/backups.module';
+import { BrowserEventsModule } from './browser-events/browser-events.module';
 import { AutomationsModule } from './automations/automations.module';
 import { ContainerImagesModule } from './container-images/container-images.module';
+import { ContainerWorkspacesModule } from './container-workspaces/container-workspaces.module';
 import { AppConfigModule } from './config/app-config.module';
 import { DatabaseModule } from './database/database.module';
 import { DockerModule } from './docker/docker.module';
 import { DockerMaintenanceModule } from './docker-maintenance/docker-maintenance.module';
 import { EgressGatewaysModule } from './egress-gateways/egress-gateways.module';
 import { HealthModule } from './health/health.module';
+import { LibvirtModule } from './libvirt/libvirt.module';
 import { LoggingModule } from './logging/logging.module';
 import { ServiceLogsModule } from './logging/service-logs.module';
+import { HostDiskModule } from './host-disk/host-disk.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
+import { RemoteDesktopsModule } from './remote-desktops/remote-desktops.module';
+import { SavedSignInsModule } from './saved-sign-ins/saved-sign-ins.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
+import { SecurityAuditModule } from './security-audit/security-audit.module';
 import { SettingsModule } from './settings/settings.module';
+import { StreamRelayModule } from './stream-relay/stream-relay.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
+import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 
 @Module({
@@ -35,6 +44,11 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     AndroidAppsModule,
     AutomationsModule,
     BackupsModule,
+    VirtualMachinesModule,
+    SavedSignInsModule,
+    ContainerWorkspacesModule,
+    RemoteDesktopsModule,
+    BrowserEventsModule,
     ContainerImagesModule,
     DockerMaintenanceModule,
     ScheduledTasksModule,
@@ -42,10 +56,14 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     FeatureFlagsModule,
     SystemResourcesModule,
     HealthModule,
+    HostDiskModule,
     LoggingModule,
     ServiceLogsModule,
     MetricsModule,
     SecurityModule,
+    SecurityAuditModule,
+    StreamRelayModule,
+    LibvirtModule,
   ],
 })
 export class AppModule {}

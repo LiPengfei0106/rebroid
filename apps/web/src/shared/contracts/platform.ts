@@ -1,47 +1,81 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type {
+  CreateImageBuildRecipe,
+  GappsBuildPresets,
+  ImageBuildContextFile,
+  ImageBuildJob,
+  ImageBuildKind,
+  ImageBuildRecipe,
+  ImageBuildStatus,
+  ImagePull,
+  StartGappsBuild,
+  StartImageBuild
+} from '@rebroid/core/contracts/container-images'
+import type {
+  DockerContainer,
+  DockerContainerDetails,
+  DockerContainerLog,
+  DockerContainerStats,
+  DockerContainerSummary,
+  DockerHost,
+  DockerImage,
+  DockerImageDetails,
+  DockerInventoryImage,
+  DockerNetwork,
+  DockerNetworkDetails,
+  DockerVolume,
+  DockerVolumeDetails,
+  DockerVolumeSize
+} from '@rebroid/core/contracts/docker'
 
-export type PlatformContainer = OrchestratorApiSchemas['DockerPlatformContainerDto'] & {
+export type { DockerHost }
+
+/** A container, image or network by its id, or a volume by its name, on one Docker host. */
+export interface DockerResourceRef {
+  hostId: string
+  id: string
+}
+
+/** A host whose resources are missing from a list, and why when that is known. */
+export interface DockerHostUnavailable {
+  id: string
+  name: string
+  reason: string | null
+}
+
+/** A row of a list that holds the resources of every Docker host. */
+export type OnDockerHost<Row> = Row & { hostId: string; hostName: string }
+
+/** The hosts a list was read from, Rebroid's own first. */
+export interface DockerHostsRead {
+  hosts: { id: string; name: string }[]
+  unavailableHosts: DockerHostUnavailable[]
+}
+
+export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
 }
-export type PlatformContainerDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformContainerDetailsDto'],
-  'container'
-> & {
+export type PlatformContainerDetails = Omit<DockerContainerDetails, 'container'> & {
   container: PlatformContainer
 }
-export type PlatformContainerLog = OrchestratorApiSchemas['DockerPlatformContainerLogDto']
-export type PlatformContainerSummary = OrchestratorApiSchemas['DockerPlatformContainerSummaryDto']
-export type PlatformContainerStats = OrchestratorApiSchemas['DockerPlatformContainerStatsDto']
-export type PlatformImagePull = OrchestratorApiSchemas['ContainerImagePullJobDto']
-export type PlatformImage = OrchestratorApiSchemas['DockerPlatformImageDto']
-/** A device configured to run an image, whether or not its container exists. */
-export type PlatformImageApplication = OrchestratorApiSchemas['DockerPlatformImageApplicationDto']
+export type PlatformContainerLog = DockerContainerLog
+export type PlatformContainerSummary = DockerContainerSummary
+export type PlatformContainerStats = DockerContainerStats
+export type PlatformImagePull = ImagePull
+export type PlatformImage = DockerImage
 /** An image in the Docker inventory, with the devices configured to run it. */
-export type PlatformInventoryImage = OrchestratorApiSchemas['DockerPlatformInventoryImageDto']
-export type PlatformImageDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformImageDetailsDto'],
-  'image' | 'relatedContainers'
-> & {
-  image: PlatformInventoryImage
+export type PlatformInventoryImage = DockerInventoryImage
+export type PlatformImageDetails = Omit<DockerImageDetails, 'relatedContainers'> & {
   relatedContainers: PlatformContainer[]
 }
-export type PlatformNetwork = OrchestratorApiSchemas['DockerPlatformNetworkDto']
-export type PlatformNetworkDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformNetworkDetailsDto'],
-  'relatedContainers'
-> & {
+export type PlatformNetwork = DockerNetwork
+export type PlatformNetworkDetails = Omit<DockerNetworkDetails, 'relatedContainers'> & {
   relatedContainers: PlatformContainer[]
 }
-export type PlatformVolumeSize = OrchestratorApiSchemas['DockerVolumeSizeEstimateDto']
-export type PlatformVolume = OrchestratorApiSchemas['DockerPlatformVolumeDto'] & {
+export type PlatformVolumeSize = DockerVolumeSize
+export type PlatformVolume = DockerVolume & {
   applicationName?: string | null
 }
-export type PlatformVolumeSizeRefresh = OrchestratorApiSchemas['DockerVolumeSizeRefreshResponseDto']
-export type PlatformVolumeSizeCancel = OrchestratorApiSchemas['DockerVolumeSizeCancelResponseDto']
-export type PlatformVolumeDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformVolumeDetailsDto'],
-  'volume' | 'relatedContainers'
-> & {
+export type PlatformVolumeDetails = Omit<DockerVolumeDetails, 'volume' | 'relatedContainers'> & {
   volume: PlatformVolume
   relatedContainers: PlatformContainer[]
 }
@@ -52,6 +86,8 @@ type PlatformAttachmentFilter = 'all' | 'attached' | 'unattached'
 
 interface PlatformGridQuery {
   q?: string
+  /** Id of a Docker host. Without it the list shows every host. */
+  host?: string
   ownership?: PlatformResourceOwnership
   sort?: string
 }
@@ -64,8 +100,8 @@ export interface PlatformImagesGridQuery extends PlatformGridQuery {
   gmsMode?: 'all' | 'none' | 'microg' | 'gapps'
 }
 
-export interface PlatformImagesGridResult {
-  items: PlatformInventoryImage[]
+export interface PlatformImagesGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformInventoryImage>[]
   facets: {
     androidVersions: string[]
     architectures: string[]
@@ -79,8 +115,8 @@ export interface PlatformContainersGridQuery extends PlatformGridQuery {
   network?: string
 }
 
-export interface PlatformContainersGridResult {
-  items: PlatformContainer[]
+export interface PlatformContainersGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformContainer>[]
   orphanedCount: number
   facets: {
     states: string[]
@@ -98,8 +134,8 @@ export interface PlatformNetworksGridQuery extends PlatformGridQuery {
   attachment?: PlatformAttachmentFilter
 }
 
-export interface PlatformNetworksGridResult {
-  items: PlatformNetwork[]
+export interface PlatformNetworksGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformNetwork>[]
   facets: {
     drivers: string[]
     scopes: string[]
@@ -115,8 +151,8 @@ export interface PlatformVolumesGridQuery extends PlatformGridQuery {
   attachment?: PlatformAttachmentFilter
 }
 
-export interface PlatformVolumesGridResult {
-  items: PlatformVolume[]
+export interface PlatformVolumesGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformVolume>[]
   summary: {
     /** Volumes in the ownership scope whose device no longer exists, before the other filters. */
     orphanedCount: number
@@ -132,14 +168,18 @@ export interface PlatformVolumesGridResult {
   }
 }
 
-export type ContainerImageBuildStatus = OrchestratorApiSchemas['ContainerImageBuildJob']['status']
-export type ContainerImageBuildContextFile = OrchestratorApiSchemas['ContainerImageBuildContextFile']
-export type ContainerImageBuildRecipe = OrchestratorApiSchemas['ContainerImageBuildRecipe']
-export type ContainerImageBuildJob = OrchestratorApiSchemas['ContainerImageBuildJob']
-export type ContainerImageBuildKind = ContainerImageBuildJob['buildKind']
-export type ContainerImageRecipeInput = OrchestratorApiSchemas['CreateContainerImageRecipeDto']
-export type StartContainerImageBuildInput = OrchestratorApiSchemas['StartContainerImageBuildDto']
+export type ContainerImageBuildStatus = ImageBuildStatus
+export type ContainerImageBuildContextFile = ImageBuildContextFile
+export type ContainerImageBuildRecipe = ImageBuildRecipe
+export type ContainerImageBuildJob = ImageBuildJob
+export type ContainerImageBuildKind = ImageBuildKind
 
-export type GappsBuildPresetsResponse = OrchestratorApiSchemas['GappsBuildPresetsResponseDto']
-export type StartGappsBuildInput = OrchestratorApiSchemas['StartGappsBuildDto']
+/** The image builder always says what its image contains, instead of leaving it to the defaults. */
+type WithRuntimeChoices<Input extends CreateImageBuildRecipe> = Input &
+  Required<Pick<Input, 'runtimeKind' | 'gmsMode' | 'signatureSpoofing'>>
+export type ContainerImageRecipeInput = WithRuntimeChoices<CreateImageBuildRecipe>
+export type StartContainerImageBuildInput = WithRuntimeChoices<StartImageBuild>
+
+export type GappsBuildPresetsResponse = GappsBuildPresets
+export type StartGappsBuildInput = StartGappsBuild
 export type SupportedGappsAndroidVersion = StartGappsBuildInput['androidVersion']

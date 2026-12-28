@@ -32,9 +32,11 @@ import {
   isRedroidRuntime,
   stripManagedRedroidGpuArgs,
 } from '@rebroid/core/android/redroid-runtime';
-import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
-import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
-import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import type {
+  StartAndroidDevice,
+  SwitchAndroidDeviceProfile,
+  UpdateAndroidDevice,
+} from '@rebroid/core/contracts/android-devices';
 import {
   DEVICE_RUNTIME_OBSERVATION,
   type DeviceRuntimeObservationPort,
@@ -63,26 +65,9 @@ export class AndroidAppsRuntimePreparationService {
     private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
-  async switchProfile(
-    app: AndroidApplication,
-    dto: SwitchApplicationProfileDto,
-  ) {
-    const profile = await this.selectProfile(app, dto);
-    await this.removeManagedContainer(app);
-
-    app.profileMode = profile.mode;
-    app.profileName = profile.name;
-    app.volumeName = profile.volumeName;
-    app.status = AndroidApplicationStatus.Stopped;
-    app.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
-    app.statusMessage =
-      'Profile switched. Start the app to create a container for this profile.';
-    app.lastStoppedAt = new Date();
-  }
-
   shouldRecreateContainerOnUpdate(
     app: AndroidApplication,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
   ) {
     const currentArgs = isRedroidRuntime(app.containerImage, app.runtimeKind)
       ? stripManagedRedroidGpuArgs(app.containerArgs)
@@ -99,7 +84,7 @@ export class AndroidAppsRuntimePreparationService {
 
   async prepareRuntimeProfile(
     app: AndroidApplication,
-    dto: StartAndroidApplicationDto,
+    dto: StartAndroidDevice,
   ) {
     const requested =
       dto.profileMode !== undefined || dto.profileName !== undefined;
@@ -174,7 +159,7 @@ export class AndroidAppsRuntimePreparationService {
 
   private async selectProfile(
     app: AndroidApplication,
-    request: SwitchApplicationProfileDto | StartAndroidApplicationDto,
+    request: SwitchAndroidDeviceProfile | StartAndroidDevice,
   ) {
     const profile = new ApplicationProfileStorage(
       app,

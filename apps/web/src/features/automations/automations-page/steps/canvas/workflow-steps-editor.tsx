@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { UnsupportedStepsNotice } from '../../editor/unsupported-steps-notice'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
 import { useMediaQuery } from '../inspector/use-media-query'
@@ -35,14 +36,17 @@ import {
   stepListById,
   updateStepList
 } from '../tree/automation-step-tree'
+import { useWorkflowLibraryOpen } from './use-workflow-library-open'
 import { WorkflowCanvas, type CanvasInsets, type WorkflowCanvasHandle } from './workflow-canvas'
 import { WorkflowMobileEditorBar, type EditorHistoryControls } from './workflow-mobile-editor-bar'
 import { WorkflowStepLibrary } from './workflow-step-library'
 import type { StepInsert, WorkflowStartChip } from './workflow-canvas-model'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
+import type { UnsupportedUse } from '../../editor/unsupported-steps'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Whether a paste lands in a text field, which keeps it instead of the workflow taking it as a step. */
 const isEditablePasteTarget = (target: EventTarget | null) => {
@@ -61,6 +65,7 @@ const isEditablePasteTarget = (target: EventTarget | null) => {
 export function WorkflowStepsEditor({
   steps,
   referenceIssues,
+  unsupported,
   commands,
   selectedStepKey,
   yamlStepKey,
@@ -75,6 +80,8 @@ export function WorkflowStepsEditor({
 }: {
   steps: AutomationStepForm[]
   referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
+  /** The steps that do not work on the workflow's type of machine. */
+  unsupported?: { type: WorkflowMachineType; steps: UnsupportedUse[] } | null
   commands: AutomationCommand[]
   selectedStepKey: string | null
   yamlStepKey: string | null
@@ -91,6 +98,7 @@ export function WorkflowStepsEditor({
 }) {
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const libraryRef = useRef<HTMLElement | null>(null)
+  const noticeRef = useRef<HTMLDivElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
   // Unknown until mounted: the library waits for it, so a phone never flashes the desktop panel on load.
   const desktopQuery = useMediaQuery('(min-width: 1280px)')
@@ -122,6 +130,7 @@ export function WorkflowStepsEditor({
   const commandByUses = useMemo(() => new Map(commands.map(command => [command.uses, command])), [commands])
   const selectedStep = selectedStepKey ? findStepById(safeSteps, selectedStepKey) : null
   const startSelected = selectedStepKey === WORKFLOW_START_KEY
+  const libraryOpen = useWorkflowLibraryOpen()
   const selectedLocation = selectedStepKey ? findStepLocation(safeSteps, selectedStepKey) : null
 
   const reportStepMove = useCallback(
@@ -309,8 +318,17 @@ export function WorkflowStepsEditor({
     const gap = 24
     // On phones the editor bar floats over the bottom of the canvas.
     const mobileBar = document.querySelector('[data-workflow-mobile-bar]')?.getBoundingClientRect()
+    // The notice that no machine can run the workflow covers the top of the canvas.
+    const notice = noticeRef.current?.getBoundingClientRect()
     if (mobileBar) {
-      return { top: gap, right: gap, bottom: window.innerHeight - mobileBar.top + gap, left: gap, controlsLeft: 8 }
+      const canvasTop = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect().bottom ?? 0
+      return {
+        top: notice ? notice.bottom - canvasTop + gap : gap,
+        right: gap,
+        bottom: window.innerHeight - mobileBar.top + gap,
+        left: gap,
+        controlsLeft: 8
+      }
     }
     if (!window.matchMedia('(min-width: 1280px)').matches) return null
     const main = document.getElementById('main-content')
@@ -319,7 +337,7 @@ export function WorkflowStepsEditor({
     const inspector = inspectorRef.current?.getBoundingClientRect()
     const toolbar = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect()
     return {
-      top: (toolbar?.bottom ?? 0) + gap,
+      top: (notice?.bottom ?? toolbar?.bottom ?? 0) + gap,
       left: Math.max(sidebarRight, panel?.width ? panel.right : 0) + gap,
       right: inspector?.width ? window.innerWidth - inspector.left + gap : gap,
       bottom: gap,
@@ -352,10 +370,23 @@ export function WorkflowStepsEditor({
     },
     [scheduleRelayout]
   )
+  const trackNotice = useCallback(
+    (element: HTMLDivElement | null) => {
+      noticeRef.current = element
+      if (element) panelObserver.current?.observe(element)
+      scheduleRelayout()
+    },
+    [scheduleRelayout]
+  )
   useEffect(() => {
     const resize = new ResizeObserver(scheduleRelayout)
     panelObserver.current = resize
-    for (const element of [libraryRef.current, inspectorRef.current, document.querySelector('[data-workflow-toolbar]')])
+    for (const element of [
+      libraryRef.current,
+      inspectorRef.current,
+      noticeRef.current,
+      document.querySelector('[data-workflow-toolbar]')
+    ])
       if (element) resize.observe(element)
     const shell = document.querySelector('[data-slot="protected-shell"]')
     const sidebar = new MutationObserver(scheduleRelayout)
@@ -460,24 +491,44 @@ export function WorkflowStepsEditor({
           onAddStep={() => setLibraryDrawerOpen(true)}
           onFit={() => canvasRef.current?.fit()}
         />
-        {issueCount || hasInvalidSteps ? (
+        {unsupported || issueCount || hasInvalidSteps ? (
           <div
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center px-2 xl:fixed',
-              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
+              'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
+              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]',
+              // Between the side panels that are open.
+              libraryOpen
+                ? 'xl:left-[calc(var(--shell-sidebar-offset)+18.5rem)]'
+                : 'xl:left-[calc(var(--shell-sidebar-offset)+3.5rem)]',
+              (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
             )}
           >
-            <button
-              type='button'
-              className='pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-warning/15 px-3 py-1.5 text-sm text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-              onClick={() => selectStep(firstIssue ?? WORKFLOW_START_KEY)}
-            >
-              <IconAlertTriangle
-                aria-hidden
-                className='size-4 shrink-0'
-              />
-              <span className='truncate'>{workflowWarning}</span>
-            </button>
+            {unsupported ? (
+              // The notice's own background is translucent, and the canvas runs under it.
+              <div
+                ref={trackNotice}
+                className='pointer-events-auto w-full max-w-xl rounded-control bg-background'
+              >
+                <UnsupportedStepsNotice
+                  type={unsupported.type}
+                  steps={unsupported.steps}
+                  tone='danger'
+                />
+              </div>
+            ) : null}
+            {issueCount || hasInvalidSteps ? (
+              <button
+                type='button'
+                className='pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-warning/15 px-3 py-1.5 text-sm text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                onClick={() => selectStep(firstIssue ?? WORKFLOW_START_KEY)}
+              >
+                <IconAlertTriangle
+                  aria-hidden
+                  className='size-4 shrink-0'
+                />
+                <span className='truncate'>{workflowWarning}</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
         {/* On phones the canvas runs under the editor bar to the bottom of the screen. */}
@@ -505,7 +556,7 @@ export function WorkflowStepsEditor({
         <div
           id={inspectorId}
           className={cn(
-            'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-[clamp(22rem,calc(100vw-var(--shell-sidebar-offset)-40rem),26rem)]',
+            'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-(--workflow-inspector-width)',
             'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
           )}
         >

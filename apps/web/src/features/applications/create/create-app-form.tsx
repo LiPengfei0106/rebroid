@@ -13,11 +13,11 @@ import { DeviceApkRow, GooglePlayIncluded } from '@/features/applications/compon
 import { displayKind } from '@/features/applications/components/device-form/device-display-rows'
 import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getCustomDisplayConfig } from '@/features/applications/components/device-form/display-values'
-import { useEgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { DefinitionFileButton } from '@/features/applications/definition/definition-file-button'
 import { describeDefinitionError } from '@/features/applications/definition/device-definition'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
+import { useEgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -34,8 +34,10 @@ import {
 } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
+import { pagePath } from '@/shared/navigation/path'
 import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -56,13 +58,13 @@ import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { DefaultImagePlayServices } from '@rebroid/core/contracts/android-devices'
 
 type CreateAppFormProps = {
   loading?: boolean
   images: PlatformImage[]
   initialContainerImage?: string
-  defaultImagePlayServices?: OrchestratorApiSchemas['DefaultImagePlayServicesDto'] | null
+  defaultImagePlayServices?: DefaultImagePlayServices | null
   initialSettings: OrchestratorUiSettings
   permissions: PermissionMap
   initialUploadedApk?: UploadedApk | null
@@ -294,7 +296,7 @@ const CreateAppFormContent = ({
   const display = customDisplay ? (customDisplayConfig ?? null) : displayProfile
   const displayKindLabel = t(`displayKind.${displayKind(formValues.redroidDisplayProfileId)}`)
   const androidVersion = selectedImageMetadata?.metadata.androidVersion ?? null
-  const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : t('networkSummary.unrestricted')
+  const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : null
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending || definitionImport.pending
   // Anything beyond a blank form, a preselected APK included, is worth a Create bar in the navigation's place.
@@ -369,7 +371,7 @@ const CreateAppFormContent = ({
         setFailure({ message: unconfirmedAppCreationMessage, requestId: result.requestId })
         return
       }
-      const destination = `/devices/${createdApp.id}`
+      const destination = pagePath('/machines/android/[slug]', { slug: createdApp.id })
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
@@ -440,8 +442,7 @@ const CreateAppFormContent = ({
   return (
     <>
       <CompactPageHeader
-        section={{ label: t('devicesSection'), href: '/devices' }}
-        title={t('title')}
+        page='/machines/new/android'
         description={t('description')}
         actions={
           <DefinitionFileButton
@@ -457,14 +458,14 @@ const CreateAppFormContent = ({
           ref={form}
           id={createFormId}
           aria-label={t('title')}
-          className='@container/create w-full pb-16'
+          className={createPageClassName}
           noValidate
           onInput={runtimeValidation.onInput}
           onSubmit={event => void handleSubmit(event)}
         >
           {/* The editor page stacks every field; this form uses settings rows with labels beside controls. */}
           <EditorFormContext.Provider value={false}>
-            <div className='grid min-w-0 items-start gap-6 lg:@min-[60rem]/create:grid-cols-[minmax(0,1fr)_20rem] @min-[80rem]/create:grid-cols-[minmax(0,1fr)_22rem] lg:@min-[60rem]/create:gap-8'>
+            <div className={createPageGridClassName}>
               <SettingsSections>
                 {failure ? (
                   <div

@@ -54,6 +54,8 @@ export class VisionAutomationCommandsService {
         description:
           'Captures the current screen and returns normalized detected elements.',
         requiredPermissions: ['automations:run'],
+        // The models are told that they see an Android screen.
+        needs: ['screen', 'ai'],
         schema: observeSchema,
         outputs: [
           {
@@ -96,8 +98,6 @@ export class VisionAutomationCommandsService {
           },
         ],
         editor: {
-          category: 'Vision',
-          iconKey: 'scan',
           inputDefaults: { maxDetections: 40 },
           yamlSnippetFields: ['maxDetections'],
         },
@@ -153,6 +153,7 @@ export class VisionAutomationCommandsService {
         description:
           'Finds visible UI elements by text, label, role, or description.',
         requiredPermissions: ['automations:run'],
+        needs: ['screen', 'ai'],
         schema: locateSchema,
         outputs: [
           {
@@ -191,8 +192,6 @@ export class VisionAutomationCommandsService {
           ocrStatusOutput,
         ],
         editor: {
-          category: 'Vision',
-          iconKey: 'scan-search',
           inputDefaults: {
             query: '',
             threshold: 0.5,

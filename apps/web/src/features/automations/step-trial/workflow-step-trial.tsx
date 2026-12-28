@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { IconCopy, IconCrosshair, IconFilePlus, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -11,13 +11,19 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useAction } from '@/hooks/use-action'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
+import { toast } from '@/hooks/use-toast'
+import { useActionGroupLabel } from '@/i18n/catalog'
 import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
-import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
+import {
+  cancelAutomationRunAction,
+  runAutomationStepAction
+} from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import {
   cancelViewerPointPick,
@@ -26,16 +32,18 @@ import {
   showViewerPointHint
 } from '@/shared/model/viewer-point-hint'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   getAutomationActionDefinition,
-  getBackendActionInput,
   getDefaultActionInput,
+  normalizeActionInput,
   summarizeActionInput
 } from '../automations-page/actions/action-registry'
+import { useStepCatalogLabel, WorkflowMachineTypeContext } from '../automations-page/steps/shared/workflow-machine-type'
 import { AutomationInputContext } from '../automations-page/steps/value-ref/automation-input-bindings'
 import {
   isFinishedStepRun,
@@ -53,7 +61,8 @@ import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automa
 import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const preferredStep = 'android.tapNormalized'
+/** What people try first: a tap on a device, a click on a desktop. */
+const preferredSteps = { android: 'screen.tap', 'virtual-machine': 'mouse.click' } as const
 const pollMs = 400
 const pollLimitMs = 6 * 60_000
 
@@ -62,7 +71,7 @@ type StepCommands = { ownerUserId: string; commands: AutomationCommand[] }
 /** The editor's own name and group for a step, so both list it the same way, in the active language. */
 const stepOption = (
   command: AutomationCommand,
-  label: ReturnType<typeof useCatalogLabel>,
+  label: ReturnType<typeof useStepCatalogLabel>,
   groupLabel: ReturnType<typeof useActionGroupLabel>,
   otherGroup: string
 ) => {
@@ -82,8 +91,12 @@ const groupOrder = (uses: string) => {
   return index === -1 ? automationActionGroups.length : index
 }
 
-const waitForStepRun = async (run: AutomationRun, onUpdate: (run: AutomationRun) => void) => {
-  const deadline = Date.now() + pollLimitMs
+/** How long to follow a step that waits by itself, with a minute for the machine to answer. */
+const stepWaitMs = ({ timeoutMs }: Record<string, unknown>) =>
+  Math.max(pollLimitMs, typeof timeoutMs === 'number' ? timeoutMs + 60_000 : 0)
+
+const waitForStepRun = async (run: AutomationRun, limitMs: number, onUpdate: (run: AutomationRun) => void) => {
+  const deadline = Date.now() + limitMs
   let current = run
   while (!isFinishedStepRun(current) && Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, pollMs))
@@ -104,7 +117,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
       <div className='grid min-w-0 gap-0.5'>
-        <span className='font-medium'>{row.original.label}</span>
+        <span className='truncate font-medium'>{row.original.label}</span>
         <span className='truncate text-xs text-foreground-muted'>{row.original.summary}</span>
       </div>
     )
@@ -131,7 +144,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     header: t('columns.result'),
     size: 220,
     meta: { label: t('columns.result'), compactSlot: 'details' },
-    cell: ({ row }) => <span className='line-clamp-2 break-words'>{triedStepDetail(row.original) || '—'}</span>
+    cell: ({ row }) => triedStepDetail(row.original) || <DataGridEmpty />
   },
   {
     id: 'duration',
@@ -140,30 +153,63 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     meta: { label: t('columns.time') },
     cell: ({ row }) => {
       const ms = stepRunDurationMs(row.original.run)
-      return <span className='tabular-nums'>{ms === null ? '—' : formatters.duration(ms, stepDurationOptions)}</span>
+      return ms === null ? (
+        <DataGridEmpty />
+      ) : (
+        <span className='tabular-nums'>{formatters.duration(ms, stepDurationOptions)}</span>
+      )
     }
   }
 ]
 
-/** Tries one workflow step at a time on the device, and turns the steps that worked into a workflow. */
-export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: WorkflowStepToolsTarget) {
+/** What offers the steps, how a run names it, and the type of workflow its steps become. */
+const trialOf = (machine: WorkflowStepToolsTarget) => {
+  if ('deviceId' in machine) {
+    const { deviceId, attachmentId, external } = machine
+    return {
+      type: 'android',
+      on: external ? 'external-device' : 'device',
+      target: { targetDeviceId: deviceId, ...(attachmentId && { attachmentId }) }
+    } as const
+  }
+  const { hostId, uuid } = machine
+  return {
+    type: 'virtual-machine',
+    on: 'virtual-machine',
+    target: { target: { kind: 'virtual-machine', hostId, uuid } }
+  } as const
+}
+
+/** Tries one workflow step at a time on the machine, and turns the steps that worked into a workflow. */
+export function WorkflowStepTrial(machine: WorkflowStepToolsTarget) {
+  return (
+    <WorkflowMachineTypeContext.Provider value={trialOf(machine).type}>
+      <StepTrial {...machine} />
+    </WorkflowMachineTypeContext.Provider>
+  )
+}
+
+function StepTrial(machine: WorkflowStepToolsTarget) {
+  const device = 'deviceId' in machine ? machine : undefined
+  const deviceId = device?.deviceId
+  const ready = device?.ready ?? true
+  const trial = trialOf(machine)
   const t = useTranslations('automationPages.stepTrial')
   const formatters = useFormatters()
   const columns = useMemo(() => triedStepColumns(t, formatters), [t, formatters])
   const failureText = useFailureText()
   const router = useRouter()
   const commandsQuery = useQuery({
-    queryKey: ['workflow-step-commands', external],
-    queryFn: ({ signal }) =>
-      getBff<StepCommands>(`/api/bff/automations/step-commands${external ? '?external=1' : ''}`, signal),
+    queryKey: ['workflow-step-commands', trial.on],
+    queryFn: ({ signal }) => getBff<StepCommands>(`/api/bff/automations/step-commands?on=${trial.on}`, signal),
     staleTime: 5 * 60_000
   })
-  // Flow steps only make sense inside a workflow.
+  // Flow steps other than a wait only make sense inside a workflow.
   const commands = useMemo(
-    () => (commandsQuery.data?.commands ?? []).filter(command => !command.uses.startsWith('flow.')),
+    () => (commandsQuery.data?.commands ?? []).filter(({ uses }) => uses === 'flow.wait' || !uses.startsWith('flow.')),
     [commandsQuery.data]
   )
-  const catalogLabel = useCatalogLabel()
+  const catalogLabel = useStepCatalogLabel()
   const groupLabel = useActionGroupLabel()
   const options = useMemo(
     () =>
@@ -174,6 +220,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   )
   const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')
+  const preferredStep = preferredSteps[trial.type]
   const selectedUses = uses || (commands.some(command => command.uses === preferredStep) ? preferredStep : '')
   const command = commands.find(item => item.uses === selectedUses)
   const [drafts, setDrafts] = useState<Record<string, { input: Record<string, unknown>; ui: Record<string, unknown> }>>(
@@ -184,19 +231,20 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     ui: {}
   }
   const [tried, setTried] = useState<TriedStep[]>([])
-  const [running, setRunning] = useState(false)
+  const { run: attempt, pending: running } = useAction()
   const [picking, setPicking] = useState(false)
-  const pending = useRef(false)
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(tried)
   const point = stepPoint(selectedUses, draft.input)
   const pointX = point?.x ?? null
   const pointY = point?.y ?? null
 
   useEffect(() => {
-    showViewerPointHint(deviceId, pointX === null || pointY === null ? null : { x: pointX, y: pointY })
+    if (deviceId) showViewerPointHint(deviceId, pointX === null || pointY === null ? null : { x: pointX, y: pointY })
   }, [deviceId, pointX, pointY])
 
-  useEffect(() => () => clearViewerPointHint(deviceId), [deviceId])
+  useEffect(() => {
+    if (deviceId) return () => clearViewerPointHint(deviceId)
+  }, [deviceId])
 
   const setDraft = (next: { input: Record<string, unknown>; ui: Record<string, unknown> }) =>
     setDrafts(current => ({ ...current, [selectedUses]: next }))
@@ -206,47 +254,57 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     setTried(current => current.map(step => (step.id === id ? { ...step, ...patch } : step)))
 
   const runStep = async () => {
-    if (pending.current || !selectedUses) return
-    pending.current = true
-    setRunning(true)
-    const input = getBackendActionInput(selectedUses, draft.input, draft.ui)
+    if (!selectedUses) return
+    const input = normalizeActionInput(selectedUses, draft.input)
     const id = crypto.randomUUID()
-    setTried(current => [
-      {
-        id,
-        uses: selectedUses,
-        label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
-        summary: summarizeActionInput(tActions, selectedUses, input, command),
-        input,
-        run: null
+    await attempt(
+      async () => {
+        setTried(current => [
+          {
+            id,
+            uses: selectedUses,
+            label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
+            summary: summarizeActionInput(tActions, selectedUses, input, command),
+            input,
+            run: null
+          },
+          ...current
+        ])
+        const run = unwrapActionResult(
+          await runAutomationStepAction({
+            ...trial.target,
+            uses: selectedUses,
+            with: input
+          })
+        )
+        updateStep(id, { run })
+        const finished = await waitForStepRun(run, stepWaitMs(input), next => updateStep(id, { run: next }))
+        updateStep(id, { run: finished })
       },
-      ...current
-    ])
+      { failed: error => updateStep(id, { error: failureText.message(error) }) }
+    )
+  }
+
+  // The newest step is the one that runs. A step that waits can hold the machine for half an hour.
+  const activeRun = running ? tried[0]?.run : undefined
+  const [stoppingRunId, setStoppingRunId] = useState<string>()
+  const stopStep = async (runId: string) => {
+    setStoppingRunId(runId)
     try {
-      const run = await runAutomationStepAction({
-        targetDeviceId: deviceId,
-        ...(attachmentId && { attachmentId }),
-        uses: selectedUses,
-        with: input
-      })
-      updateStep(id, { run })
-      const finished = await waitForStepRun(run, next => updateStep(id, { run: next }))
-      updateStep(id, { run: finished })
+      unwrapActionResult(await cancelAutomationRunAction(runId))
     } catch (error) {
-      updateStep(id, { error: failureText.message(error) })
-    } finally {
-      pending.current = false
-      setRunning(false)
+      setStoppingRunId(undefined)
+      toast({ title: t('stopFailed'), ...failureText.toastFields(error), variant: 'danger' })
     }
   }
 
-  const pickPoint = async () => {
+  const pickPoint = async (onDevice: string) => {
     if (picking) {
       cancelViewerPointPick()
       return
     }
     setPicking(true)
-    const picked = await requestViewerPointPick(deviceId)
+    const picked = await requestViewerPointPick(onDevice)
     setPicking(false)
     if (picked) setDraft({ input: { ...draft.input, x: picked.x, y: picked.y }, ui: draft.ui })
   }
@@ -261,11 +319,11 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     const sourceRunId = selectedSteps.findLast(step => step.run)?.run?.id
     if (!ownerUserId || !sourceRunId) return
     storePendingAutomationDraft({
-      yaml: triedStepsWorkflowYaml(selectedSteps, t('workflowName')),
+      yaml: triedStepsWorkflowYaml(selectedSteps, t('workflowName'), trial.type),
       ownerUserId,
       sourceRunId
     })
-    router.push('/automations/create')
+    router.push(withQuery(pagePath('/automations/workflows/new'), { type: trial.type }))
   }
 
   if (commandsQuery.error) {
@@ -289,8 +347,8 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   if (!ready) {
     notReady = (
       <Notice
-        title={external ? t('connectTitle') : t('startTitle')}
-        description={external ? t('connectDescription') : t('startDescription')}
+        title={device?.external ? t('connectTitle') : t('startTitle')}
+        description={device?.external ? t('connectDescription') : t('startDescription')}
       />
     )
   }
@@ -301,7 +359,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       <Section
         surface='panel'
         title={t('title')}
-        description={t('description')}
+        description={t(device ? 'description' : 'machineDescription')}
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >
@@ -325,15 +383,15 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
             key={selectedUses}
             value={{ command, input: draft.input, stepOptions: [], patchInput }}
           >
-            {definition.renderEditor({
-              command,
-              commands,
-              input: draft.input,
-              uiState: draft.ui,
-              patchInput,
-              replaceInput: input => setDraft({ input, ui: draft.ui }),
-              patchUiState: patch => setDraft({ input: draft.input, ui: { ...draft.ui, ...patch } })
-            })}
+            <definition.Editor
+              command={command}
+              commands={commands}
+              input={draft.input}
+              uiState={draft.ui}
+              patchInput={patchInput}
+              replaceInput={input => setDraft({ input, ui: draft.ui })}
+              patchUiState={patch => setDraft({ input: draft.input, ui: { ...draft.ui, ...patch } })}
+            />
           </AutomationInputContext.Provider>
         ) : null}
         <div className='flex flex-wrap items-center gap-2'>
@@ -347,12 +405,22 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
             <IconPlayerPlay />
             {t('run')}
           </MutationButton>
-          {stepTakesPoint(selectedUses) ? (
+          {activeRun && !isFinishedStepRun(activeRun) ? (
+            <MutationButton
+              variant='secondary'
+              pending={stoppingRunId === activeRun.id}
+              pendingLabel={t('stopping')}
+              onClick={() => void stopStep(activeRun.id)}
+            >
+              {t('stop')}
+            </MutationButton>
+          ) : null}
+          {deviceId && stepTakesPoint(selectedUses) ? (
             <Button
               variant='secondary'
               aria-pressed={picking}
               disabled={!ready}
-              onClick={() => void pickPoint()}
+              onClick={() => void pickPoint(deviceId)}
             >
               <IconCrosshair />
               {picking ? t('picking') : t('pick')}

@@ -2,60 +2,67 @@
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { Visible } from '@/components/ui/visible'
 import {
   actionNeedsDanglingOnly,
+  actionNeedsMachine,
   defaultRetentionDaysFor,
+  groupByCapability,
+  machineRefOf,
   retentionActionFor
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
-import {
-  useScheduledTasksContext,
-  useScheduledTasksControllerContext
-} from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
+import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
+import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
+import { featurePresentations } from '@/shared/capabilities'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 
 export const ScheduledTaskFormDialog = () => {
   const t = useTranslations('settingsScheduledTasks.form')
-  const { initialActions } = useScheduledTasksContext()
+  const tFeatures = useTranslations('platformFeatures.names')
   const { actionByType, closeForm, form, baselineForm, isFormOpen, isSaving, setForm, submitForm, updateSchedule } =
     useScheduledTasksControllerContext()
   const isEditing = Boolean(form.id)
   const isEditingPredefined = form.kind === 'predefined'
   const retentionAction = retentionActionFor(form.actionType)
+  const needsMachine = actionNeedsMachine(form.actionType)
+  const machine = machineRefOf(form.payload)
+  const baselineMachine = machineRefOf(baselineForm.payload)
 
   return (
     <FieldChangesProvider
       value={form}
       baseline={form.id ? baselineForm : undefined}
     >
-      <Dialog
+      <FormDialog
         open={isFormOpen}
         onOpenChange={closeForm}
+        size='2xl'
+        editor
+        title={isEditing ? t('editTitle') : t('newTitle')}
+        description={isEditing ? t('editDescription') : t('newDescription')}
       >
-        <DialogContent
-          data-editor-dialog=''
-          className='sm:max-w-2xl'
+        <DialogForm
+          browserValidation
+          submitLabel={
+            <>
+              {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
+              {isEditing ? t('save') : t('create')}
+            </>
+          }
+          pendingLabel={isEditing ? t('saving') : t('creating')}
+          submitDisabled={form.name.trim().length < 2 || (needsMachine && !machine)}
+          pending={isSaving}
+          onSubmit={() => void submitForm()}
         >
-          <DialogHeader>
-            <DialogTitle>{isEditing ? t('editTitle') : t('newTitle')}</DialogTitle>
-            <DialogDescription>{isEditing ? t('editDescription') : t('newDescription')}</DialogDescription>
-          </DialogHeader>
-          <form
-            className='grid gap-6'
-            onSubmit={event => {
-              event.preventDefault()
-              void submitForm()
-            }}
-          >
+          <div className='grid gap-6'>
             <Section
               title={t('detailsTitle')}
               surface='plain'
@@ -83,26 +90,25 @@ export const ScheduledTaskFormDialog = () => {
                   controlId='scheduled-task-action'
                   description={actionByType.get(form.actionType)?.description}
                 >
-                  <Select
+                  <SingleSelectCombobox
                     value={form.actionType}
                     disabled={isEditingPredefined}
-                    onValueChange={value => setForm(current => ({ ...current, actionType: value, payload: {} }))}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {initialActions.map(action => (
-                        <SelectItem
-                          key={action.type}
-                          value={action.type}
-                        >
-                          {action.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder={t('actionPlaceholder')}
+                    options={groupByCapability([...actionByType.values()], action => action.capability).map(action => ({
+                      value: action.type,
+                      label: action.label,
+                      group: tFeatures(featurePresentations[action.capability].name)
+                    }))}
+                    onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}
+                  />
                 </FormField>
+                {needsMachine ? (
+                  <ScheduledTaskMachineField
+                    value={machine}
+                    modified={Boolean(form.id) && machine?.uuid !== baselineMachine?.uuid}
+                    onChange={ref => setForm(current => ({ ...current, payload: ref }))}
+                  />
+                ) : null}
                 <FormField
                   layout='vertical'
                   label={t('enabled')}
@@ -155,9 +161,8 @@ export const ScheduledTaskFormDialog = () => {
                 layout='vertical'
                 controlId='scheduled-task-retention-days'
               >
-                <NumericUnitInput
+                <NumberInput
                   unit={t('days')}
-                  type='number'
                   min={1}
                   max={3650}
                   value={form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)}
@@ -170,21 +175,9 @@ export const ScheduledTaskFormDialog = () => {
                 />
               </FormField>
             ) : null}
-            <DialogActions
-              onCancel={() => closeForm(false)}
-              disabled={form.name.trim().length < 2}
-              pending={isSaving}
-              pendingLabel={isEditing ? t('saving') : t('creating')}
-              submitLabel={
-                <>
-                  {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                  {isEditing ? t('save') : t('create')}
-                </>
-              }
-            />
-          </form>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </DialogForm>
+      </FormDialog>
     </FieldChangesProvider>
   )
 }

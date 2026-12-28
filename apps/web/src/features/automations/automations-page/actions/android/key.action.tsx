@@ -51,15 +51,9 @@ function KeyEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'inp
 
 export const keyAction: AutomationActionDefinition = {
   uses: 'android.key',
-  category: 'Device',
   iconKey: 'keyboard',
   defaultInput: () => ({ key: 'ENTER' }),
   normalizeInput: input => normalizeStringInput(input, 'key', 'ENTER'),
   summary: input => stringInputValue(input, 'key', 'ENTER'),
-  renderEditor: ({ input, patchInput }) => (
-    <KeyEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: KeyEditor
 }

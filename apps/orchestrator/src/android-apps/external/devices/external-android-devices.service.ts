@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
@@ -13,6 +14,11 @@ import {
   type ExternalWirelessPairing,
   type ExternalDeviceVerificationProof,
 } from '@rebroid/core/android/android-device';
+import type {
+  ExternalDeviceAvailability,
+  ExternalTcpCheck,
+  RegisterExternalDevice,
+} from '@rebroid/core/contracts/external-devices';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
@@ -22,13 +28,11 @@ import {
   forgottenTrust,
   isTrustedExternalDevice,
 } from './external-device-trust';
-import type {
-  ExternalDeviceAvailabilityDto,
-  ExternalDeviceTcpCheckDto,
-} from './external-android-device.dto';
-import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { assertOpenDeviceSlot } from '../../common/services/open-device-quota';
-import type { ExternalAttachmentReservationPort } from '../../contracts/external-attachment-reservation.port';
+import { openDeviceQuotaError } from '../../common/services/open-device-quota';
+import {
+  OPEN_MACHINE_LEDGER,
+  type OpenMachineLedgerPort,
+} from '../../../open-machine-ledger/contracts/open-machine-ledger.port';
 import type { ExternalDeviceInventoryPort } from '../../contracts/external-device-inventory.port';
 import {
   disconnected,
@@ -47,11 +51,6 @@ import { ExternalDeviceRememberedVerification } from './external-device-remember
 import { ExternalDevicesRepository } from './external-devices.repository';
 
 export type { ExternalDeviceActor } from './external-device-permissions';
-
-type RegisterExternalDevice = { name: string } & (
-  | { transport: 'tcp'; endpoint: string }
-  | { transport: 'usb'; candidateId: string }
-);
 
 const endpointForbidden = () =>
   new BadRequestException({
@@ -77,9 +76,7 @@ const rethrowAlreadyRegistered = (error: unknown): never => {
  * Enrollment and connection of external devices. Connection operations hold the device's operation lock, and writes are bound to the current attempt.
  */
 @Injectable()
-export class ExternalAndroidDevicesService
-  implements ExternalAttachmentReservationPort, ExternalDeviceInventoryPort
-{
+export class ExternalAndroidDevicesService implements ExternalDeviceInventoryPort {
   constructor(
     private readonly devices: ExternalDevicesRepository,
     private readonly broker: ExternalAdbBrokerClient,
@@ -87,11 +84,12 @@ export class ExternalAndroidDevicesService
     private readonly attempts: ExternalDeviceAttempts,
     private readonly lock: ExternalDeviceOperationLock,
     private readonly remembered: ExternalDeviceRememberedVerification,
-    private readonly features: FeatureFlagsService,
+    @Inject(OPEN_MACHINE_LEDGER)
+    private readonly ledger: OpenMachineLedgerPort,
     @Optional() private readonly metrics?: MetricsService,
   ) {}
 
-  async availability(): Promise<ExternalDeviceAvailabilityDto> {
+  async availability(): Promise<ExternalDeviceAvailability> {
     if (!this.broker.enabled)
       return { enabled: false, status: 'not_configured' };
     if (!this.policy.isEnabled())
@@ -130,6 +128,7 @@ export class ExternalAndroidDevicesService
     }));
   }
 
+  /** The attachment as the transaction that reserves the device sees it. */
   readOwnedAttachmentId(
     transaction: EntityManager,
     deviceId: string,
@@ -176,7 +175,7 @@ export class ExternalAndroidDevicesService
   async checkTcpEndpoint(
     endpoint: string,
     actor: ExternalDeviceActor,
-  ): Promise<ExternalDeviceTcpCheckDto> {
+  ): Promise<ExternalTcpCheck> {
     requireEnrollment(actor);
     this.policy.assertEnabled();
     if (!(await this.policy.isApprovedTcpEndpoint(endpoint)))
@@ -363,7 +362,7 @@ export class ExternalAndroidDevicesService
         });
       const remembered = await this.remembered.remember(device);
       if (unattendedConnect && isTrustedExternalDevice(remembered)) {
-        await this.devices.setUnattendedConnect(id, true);
+        await this.devices.setUnattendedConnect(remembered, true);
         remembered.unattendedConnect = true;
       }
       return remembered;
@@ -394,7 +393,7 @@ export class ExternalAndroidDevicesService
         throw new ConflictException(
           'Remember this device before letting workflows connect it.',
         );
-      await this.devices.setUnattendedConnect(id, enabled);
+      await this.devices.setUnattendedConnect(device, enabled);
       return Object.assign(device, { unattendedConnect: enabled });
     });
   }
@@ -403,7 +402,7 @@ export class ExternalAndroidDevicesService
   forgetTrust(id: string, actor: ExternalDeviceActor) {
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
-      await this.devices.forgetTrust(id);
+      await this.devices.forgetTrust(device);
       this.remembered.forget(id);
       const { attemptId, state } = device.connection;
       if (attemptId && device.attemptId === attemptId && state === 'ready')
@@ -441,6 +440,32 @@ export class ExternalAndroidDevicesService
     return forgotten;
   }
 
+  /** The devices attached now, for the impact of turning Android off. */
+  async countAttached() {
+    return (await this.devices.findActive()).length;
+  }
+
+  /**
+   * Detaches every attached device through its current attachment, which ends its viewer sessions, and keeps
+   * its enrollment. For turning Android off.
+   */
+  async detachAll(signal: AbortSignal) {
+    for (const { id } of await this.devices.findActive()) {
+      signal.throwIfAborted();
+      await this.lock.run(id, async () => {
+        const device = await this.devices.findById(id);
+        if (!device?.attemptId) return;
+        await this.attempts.detach(device);
+        await this.devices.updateDetached(device, {
+          connection: {
+            ...disconnected(device.connection),
+            observedAt: new Date().toISOString(),
+          },
+        });
+      });
+    }
+  }
+
   disconnect(id: string, actor: ExternalDeviceActor) {
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
@@ -449,7 +474,7 @@ export class ExternalAndroidDevicesService
         ...disconnected(device.connection),
         observedAt: new Date().toISOString(),
       };
-      await this.devices.updateDetached(id, { connection });
+      await this.devices.updateDetached(device, { connection });
       return Object.assign(device, { connection });
     });
   }
@@ -458,7 +483,7 @@ export class ExternalAndroidDevicesService
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
       if (device.attemptId) await this.attempts.detach(device);
-      await this.devices.deleteDetached(id);
+      await this.devices.deleteDetached(device);
       this.remembered.forget(id);
       return { id };
     });
@@ -488,25 +513,27 @@ export class ExternalAndroidDevicesService
       state: 'connecting',
       observedAt: new Date().toISOString(),
     };
-    await this.devices
-      .transaction(async (manager) => {
-        await assertOpenDeviceSlot(
-          manager,
-          this.features,
-          device.ownerUserId,
-          limits.maxOpenDevices,
-        );
-        const admitted = await this.devices.reserveAttempt(manager, device.id, {
+    const reserved = await this.devices
+      .reserveAttempt(
+        device,
+        {
           selector,
           attemptId,
           connection,
           lastActivityAt: null,
           maxSessionSeconds: limits.maxSessionSeconds ?? null,
-        });
-        if (!admitted)
-          throw new ConflictException('Device connection changed.');
-      })
+        },
+        (manager) =>
+          this.ledger.assertOpenMachineSlot(
+            manager,
+            device.ownerUserId,
+            limits.maxOpenDevices,
+            openDeviceQuotaError,
+            'feature.android',
+          ),
+      )
       .catch(rethrowAlreadyRegistered);
+    if (!reserved) throw new ConflictException('Device connection changed.');
     Object.assign(device, { attemptId, connection, selector });
     return attemptId;
   }

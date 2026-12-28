@@ -2,9 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createTranslator } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
+import {
+  previewFeatureImpactAction,
+  refreshFeatureSupportAction,
+  retryFeatureSynchronizationAction,
+  updateFeatureFlagsAction
+} from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { renderWithLocale } from '@/test/i18n'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
@@ -15,30 +21,23 @@ const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespa
 const refresh = vi.fn()
 
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  usePathname: () => '/',
   useRouter: () => ({ refresh })
 }))
 
 vi.mock('@/server/orchestrator/settings/actions', () => ({
-  updateFeatureFlagsAction: vi.fn()
+  updateFeatureFlagsAction: vi.fn(),
+  previewFeatureImpactAction: vi.fn(),
+  refreshFeatureSupportAction: vi.fn(),
+  retryFeatureSynchronizationAction: vi.fn()
 }))
 
 type FeatureRow = FeatureFlagManifest['features'][number]
 
 const createFeature = (overrides: Partial<FeatureRow> & Pick<FeatureRow, 'key'>): FeatureRow => ({
-  owner: 'automations',
+  ...previewFeature(overrides.key, 'automations', 'Feature description.'),
   revision: 7,
-  description: 'Feature description.',
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  effective: true,
-  syncStatus: 'applied',
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
   ...overrides
 })
 
@@ -53,11 +52,9 @@ const manifest: FeatureFlagManifest = {
       key: 'feature.display-virtual',
       owner: 'display',
       description: 'Extra virtual displays in the device viewer.',
-      control: 'deployment',
-      mutable: false,
       enabled: false,
       effective: false,
-      syncStatus: 'restart_required'
+      syncStatus: 'failed'
     })
   ]
 }
@@ -124,14 +121,13 @@ describe('FeaturesPage', () => {
       within(screen.getByRole('region', { name: 'Devices and streaming' })).getByText('Virtual displays')
     ).toBeVisible()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Feature management', level: 1 })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible()
     const breadcrumb = screen.getByRole('navigation', { name: 'breadcrumb' })
     expect(within(breadcrumb).getByRole('link', { name: 'Administration' })).toBeVisible()
-    expect(within(breadcrumb).getByTitle('Feature management')).toBeVisible()
+    expect(within(breadcrumb).getByTitle('Features')).toBeVisible()
     expect(within(breadcrumb).queryByRole('link', { name: 'Services' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/platform/ocr')
-    expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByText(/Set by the deployment\./)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/admin/integrations/ocr')
+    expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toBeVisible()
   })
 
   it('shows a status only when a feature is not in its normal state', () => {
@@ -140,8 +136,8 @@ describe('FeaturesPage', () => {
     expect(automation.queryByText('Active')).toBeNull()
     expect(automation.getByText('OCR-backed automation perception.')).toBeVisible()
     const devices = within(screen.getByRole('region', { name: 'Devices and streaming' }))
-    expect(devices.getByText('Restart required')).toBeVisible()
-    expect(devices.getByText(/A service restart is required to apply this state\./)).toBeVisible()
+    expect(devices.getByText('Sync failed')).toBeVisible()
+    expect(devices.getByText('The display service did not acknowledge the saved setting.')).toBeVisible()
   })
 
   it('names the direction of a pending display change and links to the display service', () => {
@@ -163,7 +159,7 @@ describe('FeaturesPage', () => {
     )
     expect(screen.getByText('Turning off…')).toBeVisible()
     expect(screen.getByText('1 change is waiting for the managed display service')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/platform/casting')
+    expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/admin/android/display')
   })
 
   it('counts pending display changes with Polish plural forms', () => {
@@ -186,7 +182,6 @@ describe('FeaturesPage', () => {
   it.each([
     [{ supported: false }, 'Unavailable'],
     [{ syncStatus: 'failed' }, 'Sync failed'],
-    [{ syncStatus: 'restart_required' }, 'Restart required'],
     [{ owner: 'display', syncStatus: 'pending', effective: false }, 'Turning on…'],
     [{ owner: 'display', syncStatus: 'pending', enabled: false }, 'Turning off…'],
     [{ enabled: false, effective: false }, 'Off'],
@@ -249,24 +244,28 @@ describe('FeaturesPage', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Disable OCR perception' })).toBeChecked())
   })
 
-  it('hides links and switches for unsupported features and keeps deployment-managed switches read-only', () => {
+  it('hides links and switches for unsupported features', () => {
     render(
       <FeaturesPage
         initialManifest={{
           ...manifest,
           features: [
-            { ...manifest.features[0], supported: false, effective: false, enabled: false },
+            {
+              ...manifest.features[0],
+              supported: false,
+              support: { status: 'not_configured', message: 'OCR URL not configured. Set OCR_SIDECAR_BASE_URL.' },
+              effective: false,
+              enabled: false
+            },
             manifest.features[1]
           ]
         }}
       />
     )
     expect(screen.queryByRole('switch', { name: /OCR perception/ })).toBeNull()
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable Virtual displays' }))
-    expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
     const automation = within(screen.getByRole('region', { name: 'Automation' }))
     expect(automation.getByText('Unavailable', { exact: true })).toBeVisible()
-    expect(automation.getByText('Its service is not installed in this deployment.')).toBeVisible()
+    expect(automation.getByText('OCR URL not configured. Set OCR_SIDECAR_BASE_URL.')).toBeVisible()
     expect(automation.queryByRole('link')).toBeNull()
     expect(screen.getByRole('link', { name: 'View sessions' })).toBeVisible()
   })
@@ -359,7 +358,7 @@ describe('FeaturesPage', () => {
       render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
       expect(screen.getByRole('link', { name: 'Manage egress gateways' })).toHaveAttribute(
         'href',
-        '/security/egress-gateways'
+        '/admin/networking/egress-gateways'
       )
     })
 
@@ -368,23 +367,180 @@ describe('FeaturesPage', () => {
         actionError({
           code: 'conflict',
           message: 'Set these devices to Direct first: Signal.',
-          devices: [{ id: 'app-signal', name: 'Signal' }]
+          devices: [
+            { id: 'app-signal', name: 'Signal' },
+            { id: 'container-1', name: 'Research', kind: 'container' }
+          ]
         })
       )
       render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
 
       fireEvent.click(screen.getByRole('switch', { name: 'Disable Firewall enforcement' }))
 
-      const notice = await screen.findByText('Devices still use egress gateways')
+      const notice = await screen.findByText('Egress gateways are still in use')
       expect(notice).toBeVisible()
-      expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute('href', '/devices/app-signal?view=network')
+      expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute(
+        'href',
+        '/machines/android/app-signal/network'
+      )
+      expect(screen.getByRole('link', { name: 'Research' })).toHaveAttribute('href', '/machines/containers/container-1')
       expect(screen.getByRole('switch', { name: 'Disable Firewall enforcement' })).toBeChecked()
     })
 
-    it('reports that its service is missing when the firewall agent is not installed', () => {
-      expect(getEffectiveFeatureStatus({ ...egress, supported: false }, t).description).toBe(
-        'Its service is not installed in this deployment.'
+    it('shows what the orchestrator found missing, with a fallback when it says nothing', () => {
+      const missing = {
+        ...egress,
+        supported: false,
+        support: { status: 'not_configured' as const, message: 'Firewall agent socket not configured.' }
+      }
+      expect(getEffectiveFeatureStatus(missing, t).description).toBe('Firewall agent socket not configured.')
+      expect(
+        getEffectiveFeatureStatus({ ...missing, support: { status: 'missing', message: '' } }, t).description
+      ).toBe('Not supported by this deployment.')
+    })
+  })
+
+  describe('virtual machines', () => {
+    const virtualMachines = createFeature({
+      key: 'feature.virtual-machines',
+      supported: true,
+      enabled: false,
+      effective: false,
+      description: 'Adds the Virtual machines pages to Administration and Machines.'
+    })
+
+    it('is a plain toggle with no unavailable state and no Hosts link', () => {
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [virtualMachines] }} />)
+
+      const row = screen.getByRole('region', { name: 'Usage' })
+      expect(within(row).getByRole('switch')).not.toBeChecked()
+      expect(within(row).queryByText('Unavailable')).toBeNull()
+      expect(within(row).queryByText('No host is configured.')).toBeNull()
+      expect(within(row).queryByRole('link')).toBeNull()
+    })
+  })
+
+  describe('Docker and Android', () => {
+    const docker = createFeature({ key: 'feature.docker', owner: 'docker', description: 'Docker administration.' })
+    const android = createFeature({
+      key: 'feature.android',
+      owner: 'android-apps',
+      description: 'Managed and external Android devices.',
+      disablePolicy: 'stop_active',
+      dependencies: ['feature.docker']
+    })
+    const usage = { ...manifest, features: [docker, android] }
+
+    it('lists both under Usage and names an engine that does not answer', () => {
+      render(
+        <FeaturesPage
+          initialManifest={{
+            ...usage,
+            features: [
+              {
+                ...docker,
+                support: { status: 'unreachable', message: 'Docker socket found, but the engine is not responding.' }
+              },
+              android
+            ]
+          }}
+        />
       )
+      const region = within(screen.getByRole('region', { name: 'Usage' }))
+      expect(region.getByText('Docker', { exact: true })).toBeVisible()
+      expect(region.getByText('Android', { exact: true })).toBeVisible()
+      expect(region.getByText('Not responding')).toBeVisible()
+      expect(region.getByText('Docker socket found, but the engine is not responding.')).toBeVisible()
+    })
+
+    it('asks before turning off Docker when Android devices would stop, then turns it off', async () => {
+      vi.mocked(previewFeatureImpactAction).mockResolvedValue(
+        actionOk({
+          revision: 7,
+          features: ['feature.docker', 'feature.android'],
+          impacts: [{ feature: 'feature.android', items: [{ kind: 'managed-device', count: 2 }] }]
+        })
+      )
+      vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
+        actionOk({
+          revision: 8,
+          features: [
+            { ...docker, enabled: false, effective: false },
+            { ...android, enabled: false, effective: false, syncStatus: 'pending' }
+          ]
+        })
+      )
+      render(<FeaturesPage initialManifest={usage} />)
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Docker' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Turn off Docker?' })
+      expect(within(dialog).getByText('Also turns off: Android.')).toBeVisible()
+      expect(within(dialog).getByText('Stops 2 devices and removes their containers and networks.')).toBeVisible()
+      expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Turn off' }))
+      await waitFor(() =>
+        expect(updateFeatureFlagsAction).toHaveBeenCalledWith({
+          revision: 7,
+          changes: [{ key: 'feature.docker', enabled: false }]
+        })
+      )
+      expect(await screen.findByText('Saved. Stopping and removing what it ran.')).toBeVisible()
+    })
+
+    it('says before turning off containers that they stop and which files stay', async () => {
+      const containers = createFeature({
+        key: 'feature.container-workspaces',
+        owner: 'container-workspaces',
+        disablePolicy: 'stop_active'
+      })
+      vi.mocked(previewFeatureImpactAction).mockResolvedValue(
+        actionOk({
+          revision: 7,
+          features: ['feature.container-workspaces'],
+          impacts: [{ feature: 'feature.container-workspaces', items: [{ kind: 'container-workspace', count: 2 }] }]
+        })
+      )
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [containers] }} />)
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Containers' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Turn off Containers?' })
+      expect(within(dialog).getByText(/^Stops 2 containers\. Files stay in those that keep them/)).toBeVisible()
+      expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
+    })
+
+    it('turns off without asking when nothing would stop', async () => {
+      vi.mocked(previewFeatureImpactAction).mockResolvedValue(
+        actionOk({ revision: 7, features: ['feature.android'], impacts: [] })
+      )
+      vi.mocked(updateFeatureFlagsAction).mockResolvedValue(
+        actionOk({ revision: 8, features: [docker, { ...android, enabled: false, effective: false }] })
+      )
+      render(<FeaturesPage initialManifest={usage} />)
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Android' }))
+      await waitFor(() => expect(updateFeatureFlagsAction).toHaveBeenCalled())
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('retries a teardown that failed', async () => {
+      const failed = { ...android, enabled: false, effective: false, syncStatus: 'failed' as const }
+      vi.mocked(retryFeatureSynchronizationAction).mockResolvedValue(
+        actionOk({ ...usage, features: [docker, { ...failed, syncStatus: 'pending' }] })
+      )
+      render(<FeaturesPage initialManifest={{ ...usage, features: [docker, failed] }} />)
+
+      expect(screen.getByText('Sync failed')).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'Retry turning off Android' }))
+      await waitFor(() => expect(retryFeatureSynchronizationAction).toHaveBeenCalledWith('feature.android'))
+      expect(await screen.findByText('Turning off…')).toBeVisible()
+    })
+
+    it('checks support again on request', async () => {
+      vi.mocked(refreshFeatureSupportAction).mockResolvedValue(actionOk(usage))
+      render(<FeaturesPage initialManifest={usage} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+      await waitFor(() => expect(refreshFeatureSupportAction).toHaveBeenCalledOnce())
     })
   })
 })

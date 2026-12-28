@@ -5,20 +5,16 @@ import { RuntimeImageBuilderPageClient } from './page-client'
 import { loadRuntimeImageBuilderPageData } from './page-data.server'
 
 export const CustomRuntimeImageBuilderPageEntry = async () => {
-  const [t, pages] = await Promise.all([
-    getTranslations('platformImageBuilder.page'),
-    getTranslations('shell.navigation.pages')
-  ])
+  const t = await getTranslations('platformImageBuilder.page')
   return (
     <OrchestratorPageBoundary
       load={loadRuntimeImageBuilderPageData}
-      fallback={requestId => (
+      fallback={(requestId, engineUnavailable) => (
         <PlatformRouteUnavailable
+          page='/admin/docker/images/build/custom'
           requestId={requestId}
-          title={t('customTitle')}
+          engineUnavailable={engineUnavailable}
           description={t('customUnavailableDescription')}
-          section={{ label: pages('docker') }}
-          trail={[{ label: pages('images'), href: '/runtime/images' }]}
         />
       )}
     >

@@ -22,7 +22,9 @@ export function publicApiDocument() {
     const operations = (paths[path] ??= {})
     operations[op.method.toLowerCase()] = {
       summary: op.summary,
-      description: 'Required token scope: `' + op.scope + '`.',
+      description: ['Required token scope: `' + op.scope + '`.', op.scopeNote, op.description]
+        .filter(Boolean)
+        .join(' '),
       tags: [op.scope.split(':')[0]],
       security: [{ personalToken: [] }],
       'x-required-scope': op.scope,
@@ -120,7 +122,7 @@ export function publicApiDocument() {
       title: 'Rebroid public API',
       version: '1.0.0',
       description:
-        'Use **Authorize** to enter a personal token from [Account security](/preferences/security). Choose an operation, select **Try it out**, and execute it against this installation. Mutations change real resources.'
+        'Use **Authorize** to enter a personal token from [Security](/account/security). Choose an operation, select **Try it out**, and execute it against this installation. Mutations change real resources.'
     },
     servers: [{ url: '/' }],
     paths,

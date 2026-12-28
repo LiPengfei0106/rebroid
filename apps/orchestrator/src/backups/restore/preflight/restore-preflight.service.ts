@@ -49,27 +49,28 @@ import {
   RESTORE_STAGER,
   RESTORE_STAGING_PHASES,
   RestoreRefusedError,
+  type RestoreRefusalCode,
   type RestoreStagerPort,
   type RestoreStagingResult,
 } from '../restore-stager.port';
 import {
   buildRestorePreflightReport,
   restoredVolumeNames,
-  stagedEntryBytes,
   type RestorePreflightReport,
 } from './restore-preflight-report';
 import {
   filesystemFreeBytes,
+  stagingSpaceNeeded,
   measureReplacedStateSpace,
 } from './restore-space';
 
 interface RestorePreflightError {
-  code: string;
+  code: RestoreRefusalCode | 'internal';
   message: string;
   details?: Record<string, unknown>;
 }
 
-export const RESTORE_PREFLIGHT_PHASES = [
+const RESTORE_PREFLIGHT_PHASES = [
   'starting',
   ...RESTORE_STAGING_PHASES,
   'reporting',
@@ -388,7 +389,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
     const reader = await BackupArchiveReader.open(path);
     let neededBytes: number;
     try {
-      neededBytes = stagedEntryBytes(await reader.readManifest());
+      neededBytes = stagingSpaceNeeded(await reader.readManifest());
     } finally {
       reader.close();
     }

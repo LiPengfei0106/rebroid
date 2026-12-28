@@ -10,7 +10,11 @@ import {
 import { PlatformRuntimePageClient } from './pages/platform-runtime/page-client'
 import { PlatformRuntimeForm } from './platform-runtime-form'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() })
+}))
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
@@ -80,7 +84,7 @@ describe('Runtime defaults workflow', () => {
     const lifecycle = screen.getByRole('region', { name: 'Lifecycle' })
     const toggle = within(lifecycle).getByRole('switch', { name: 'Free Docker resources when an app stops' })
     expect(toggle).not.toBeChecked()
-    expect(toggle).toHaveAccessibleDescription(/Persistent profiles are kept/)
+    expect(toggle).toHaveAccessibleDescription(/Persistent profiles are retained/)
     fireEvent.click(toggle)
     fireEvent.click(saveButton())
     await waitFor(() =>
@@ -188,7 +192,7 @@ describe('Runtime defaults workflow', () => {
     const cleanup = screen.getByRole('region', { name: 'Docker cleanup' })
     expect(within(cleanup).getByRole('link', { name: 'Open maintenance tasks' })).toHaveAttribute(
       'href',
-      '/platform/scheduler'
+      '/admin/system/maintenance-tasks'
     )
     expect(screen.queryByRole('button', { name: /Clean up/ })).toBeNull()
   })
@@ -225,7 +229,7 @@ describe('Runtime defaults workflow', () => {
     expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('2 unsaved changes')
     fireEvent.click(saveButton())
     const dialog = await screen.findByRole('dialog', { name: 'Save Android rendering changes?' })
-    expect(dialog).toHaveAccessibleDescription(/Stop and start affected Redroid apps.*clear temporary data/)
+    expect(dialog).toHaveAccessibleDescription(/Stop and start affected devices.*Temporary container data may be lost/)
     const recovery = within(dialog).getByText(/Restart display service/)
     expect(recovery).not.toBeVisible()
     fireEvent.click(within(dialog).getByText('ADB recovery steps'))
@@ -278,7 +282,7 @@ describe('Runtime defaults workflow', () => {
     renderForm()
     await screen.findByLabelText('Image registry')
     const dangerZone = screen.getByRole('region', { name: 'Danger zone' })
-    fireEvent.click(within(dangerZone).getByRole('button', { name: 'Restore defaults…' }))
+    fireEvent.click(within(dangerZone).getByRole('button', { name: 'Restore defaults' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore runtime defaults?' })
     expect(dialog).toHaveAccessibleDescription(/service connections/)
     expect(resetOrchestratorUiSettings).not.toHaveBeenCalled()

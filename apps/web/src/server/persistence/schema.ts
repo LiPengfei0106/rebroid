@@ -1,4 +1,4 @@
-export const webSchemaVersion = 10
+export const webSchemaVersion = 13
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -57,7 +57,9 @@ export const freshWebSchema = `
     revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
     settings TEXT NOT NULL CHECK (json_valid(settings)),
     target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
-      CHECK (target_kind IN ('managed', 'external')),
+      CHECK (target_kind IN (
+        'managed', 'external', 'virtual-machine', 'container', 'container-workspace', 'remote-desktop'
+      )),
     target_name TEXT NOT NULL,
     workflow_name TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -79,7 +81,8 @@ export const freshWebSchema = `
     outcome TEXT NOT NULL CHECK (outcome IN ('success', 'failure')),
     details_json TEXT NOT NULL,
     source_ip TEXT,
-    user_agent TEXT
+    user_agent TEXT,
+    actor_kind TEXT NOT NULL DEFAULT 'user' CHECK (actor_kind IN ('user', 'scheduled_task', 'outside'))
   );
 
   CREATE TABLE auth_state (

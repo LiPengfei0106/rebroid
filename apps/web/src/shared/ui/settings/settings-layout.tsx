@@ -1,17 +1,44 @@
 'use client'
 
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
+import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
-/** Settings pages read as one full-width column of sections, each with its heading above its rows. */
+/** Settings pages read as one full-width column of panels, each with its heading above its rows. */
 export const SettingsSections = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('grid w-full min-w-0 gap-8', className)}>{children}</div>
+  <div className={cn('grid w-full min-w-0 gap-5', className)}>{children}</div>
 )
 
+const SectionHeading = ({
+  id,
+  title,
+  description,
+  tone
+}: {
+  id: string
+  title: ReactNode
+  description?: ReactNode
+  tone: 'default' | 'danger'
+}) => (
+  <div className='grid min-w-0 flex-1 basis-48 gap-1'>
+    <h2
+      id={id}
+      className={cn('font-medium touch:text-lg/6', tone === 'danger' && 'text-danger')}
+    >
+      {title}
+    </h2>
+    {description ? <div className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{description}</div> : null}
+  </div>
+)
+
+/** One panel: the heading, then rows divided by hairlines. It has the same inset and heading as a panel `Section`. */
 export const SettingsSection = ({
   title,
   description,
+  summary,
+  revealed = false,
   actions,
   notice,
   tone = 'default',
@@ -20,48 +47,70 @@ export const SettingsSection = ({
 }: {
   title: ReactNode
   description?: ReactNode
+  /** When supplied, the section starts collapsed and shows this summary. */
+  summary?: ReactNode
+  /** Keeps a collapsed section open, such as while a field in it has to be corrected. */
+  revealed?: boolean
   actions?: ReactNode
-  /** Shown between the heading and the panel, such as a Notice about every row. */
+  /** Shown between the heading and the rows, such as a Notice about every row. */
   notice?: ReactNode
   tone?: 'default' | 'danger'
   children: ReactNode
   className?: string
 }) => {
   const headingId = useId()
+  const disclosure = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (revealed && disclosure.current) disclosure.current.open = true
+  })
+  const rows = <div className='@container/settings-panel min-w-0 divide-y divide-surface-border/45'>{children}</div>
+  if (summary !== undefined) {
+    return (
+      <section
+        aria-labelledby={headingId}
+        data-slot='settings-section'
+        className={cn(panelSurfaceClassName, 'min-w-0', className)}
+      >
+        <Disclosure ref={disclosure}>
+          <DisclosureSummary className='flex min-w-0 list-none items-center gap-3 rounded-panel px-6 py-5 max-sm:px-4 max-sm:py-4'>
+            <SectionHeading
+              id={headingId}
+              title={title}
+              description={summary}
+              tone={tone}
+            />
+            <DisclosureChevron
+              direction='right'
+              className='size-4 text-foreground-muted'
+            />
+          </DisclosureSummary>
+          {rows}
+        </Disclosure>
+      </section>
+    )
+  }
   return (
     <section
       aria-labelledby={headingId}
       data-slot='settings-section'
-      className={cn('grid min-w-0 gap-3', className)}
+      className={cn(panelSurfaceClassName, 'grid min-w-0 grid-cols-[minmax(0,1fr)]', className)}
     >
-      <div className='flex min-w-0 items-end justify-between gap-4 px-1'>
-        <div className='grid min-w-0 gap-1'>
-          <h2
-            id={headingId}
-            className={cn('text-sm font-medium touch:text-base', tone === 'danger' && 'text-danger')}
-          >
-            {title}
-          </h2>
-          {description ? (
-            <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{description}</p>
-          ) : null}
-        </div>
+      <div className='flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3 px-6 pt-6 max-sm:px-4 max-sm:pt-4'>
+        <SectionHeading
+          id={headingId}
+          title={title}
+          description={description}
+          tone={tone}
+        />
         {actions ? <div className='shrink-0'>{actions}</div> : null}
       </div>
-      {notice}
-      <div
-        className={cn(
-          '@container/settings-panel min-w-0 divide-y divide-surface-border/45 rounded-panel bg-surface-editor',
-          tone === 'danger' && 'divide-danger/15 border border-danger/20 bg-danger/5'
-        )}
-      >
-        {children}
-      </div>
+      {notice ? <div className='px-6 pt-4 max-sm:px-4'>{notice}</div> : null}
+      {rows}
     </section>
   )
 }
 
-const rowClassName = 'px-5 py-4 max-sm:px-4 touch:py-5'
+const rowClassName = 'px-6 py-4 max-sm:px-4 touch:py-5'
 const stackedRowClassName =
   '@max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch @max-[34rem]/settings-panel:gap-3'
 

@@ -16,6 +16,8 @@ test('the illustration and its accent appear together after loading, without mov
   try {
     await expect(heading).toBeVisible()
     await expect(artwork).toHaveCSS('opacity', '0')
+    // The heading gets wider when the web font replaces the fallback, which has nothing to do with the artwork.
+    await page.evaluate(() => document.fonts.ready)
     const before = await heading.boundingBox()
     release()
     await expect(artwork).toHaveCSS('opacity', '1')
@@ -84,10 +86,6 @@ test('section and grid feedback stays compact, readable, and actionable at every
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-feedback-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true
-      })
     }
     await filtered.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.getByRole('heading', { name: 'No models added' })).toBeVisible()

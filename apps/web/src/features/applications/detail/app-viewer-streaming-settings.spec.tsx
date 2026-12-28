@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useStreamingDiagnosticSurfaces } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
@@ -80,22 +80,22 @@ it('applies only the final bitrate across slider and numeric input changes', () 
   const input = screen.getByRole('spinbutton', { name: 'Bitrate' })
 
   fireEvent.keyDown(slider, { key: 'ArrowRight' })
-  expect(input).toHaveValue(16.5)
+  expect(input).toHaveValue(8.5)
   advance(250)
   fireEvent.keyDown(slider, { key: 'ArrowRight' })
-  expect(input).toHaveValue(17)
+  expect(input).toHaveValue(9)
   advance(250)
   fireEvent.change(input, { target: { value: '' } })
   advance(500)
   expect(apply).not.toHaveBeenCalled()
 
-  fireEvent.change(input, { target: { value: '8.5' } })
-  expect(slider).toHaveAttribute('aria-valuenow', '8.5')
+  fireEvent.change(input, { target: { value: '12.5' } })
+  expect(slider).toHaveAttribute('aria-valuenow', '12.5')
   advance(399)
   expect(apply).not.toHaveBeenCalled()
   advance(1)
   expect(apply).toHaveBeenCalledOnce()
-  expect(screen.getByText(/Encoder target 8\.5 Mbps/)).toBeVisible()
+  expect(screen.getByText(/The 12\.5 Mbps target/)).toBeVisible()
 })
 
 it('replaces a pending bitrate edit when choosing a preset', () => {
@@ -103,10 +103,8 @@ it('replaces a pending bitrate edit when choosing a preset', () => {
   const apply = openSettings()
   const input = screen.getByRole('spinbutton', { name: 'Bitrate' })
   fireEvent.change(input, { target: { value: '22' } })
-  fireEvent.click(screen.getByRole('combobox', { name: 'Preset' }))
-  const balanced = screen.getByRole('option', { name: 'Balanced' })
-  fireEvent.pointerDown(balanced, { pointerType: 'mouse' })
-  fireEvent.click(balanced)
+  const presets = within(screen.getByRole('radiogroup', { name: 'Preset' }))
+  fireEvent.click(presets.getByRole('radio', { name: 'Balanced' }))
   expect(input).toHaveValue(3)
   advance(500)
   expect(apply).toHaveBeenCalledOnce()
@@ -170,7 +168,7 @@ it('defaults to the display with the issue and tracks first, fresh, and stale sa
   const sample: ViewerStreamMetricsV4 = {
     version: 4,
     transport: 'websocket',
-    renderer: 'chromium-webcodecs',
+    renderer: 'webcodecs-webgl2',
     presentedFps: 42,
     effectiveProfile: {
       transport: 'websocket',
@@ -295,7 +293,9 @@ it('shows a static screen as idle instead of zero frame rate and bitrate', () =>
     })
   )
   expect(screen.getByText('Idle', { selector: 'span[aria-live]' })).toBeVisible()
-  expect(screen.getByText(/The screen hasn't changed/)).toHaveTextContent('The last frame was confirmed on screen.')
+  expect(screen.getByText(/The screen hasn't changed/)).toHaveTextContent(
+    'The last frame was confirmed on screen, so zero FPS and bitrate are normal.'
+  )
   expect(screen.queryByText('0.0')).toBeNull()
   expect(screen.getByRole('slider', { name: 'Stream history, last 5 minutes' })).toHaveAttribute(
     'aria-valuetext',
@@ -333,4 +333,34 @@ it('warns when the source keeps producing frames that never reach the screen', (
   }
   expect(screen.getByText('Stalled', { selector: 'span[aria-live]' })).toBeVisible()
   expect(screen.getByText('Video stalled')).toBeVisible()
+})
+
+it('shows the active transport and what replaces the settings of this viewer', () => {
+  const { streamMetrics } = renderSettings(undefined, 'running', {}, [
+    {
+      id: 'main',
+      surfaceId: 'main',
+      sessionId: 'main',
+      name: 'Main display',
+      kind: 'main',
+      src: '/',
+      popoutUrl: '/',
+      displaySize: { width: 1080, height: 2340 }
+    }
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+  const health = within(screen.getByRole('region', { name: 'Stream health' }))
+  const record = (metrics: ViewerStreamMetricsV4) =>
+    act(() => streamMetrics.record('main', { sessionId: 'main', runtimeId: 'runtime', metrics }))
+
+  record(webrtcSample({}))
+  expect(health.getByText('WebRTC')).toBeVisible()
+  expect(health.queryByText('Streaming over WebSocket')).toBeNull()
+  expect(health.queryByText('Joined a running stream')).toBeNull()
+
+  record(webrtcSample({ transport: 'websocket', transportFallback: 'connection', sharedProfile: true }))
+  expect(health.getByText('WebSocket')).toBeVisible()
+  expect(health.getByText('Streaming over WebSocket')).toBeVisible()
+  expect(health.getByText(/WebRTC didn't receive video/)).toBeVisible()
+  expect(health.getByText(/18 Mbps, without sound/)).toBeVisible()
 })

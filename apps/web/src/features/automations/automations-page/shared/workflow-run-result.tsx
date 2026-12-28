@@ -1,11 +1,12 @@
 'use client'
 
+import { scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import type { AutomationLastStatus } from '@/shared/contracts/automation'
+import type { AutomationLastStatus, AutomationTrigger } from '@/shared/contracts/automation'
 
 const statusVariant = (status: AutomationLastStatus) => {
   if (status === 'success') return 'success'
@@ -20,6 +21,8 @@ type WorkflowRunResultProps = {
   workflowId: string
   runId?: string | null
   linkRun?: boolean
+  /** When a schedule's last tick was skipped. It has no run to open, so say why instead. */
+  skippedAt?: string
 }
 
 export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) => {
@@ -42,7 +45,7 @@ export const WorkflowRunDetailsLink = ({
   workflowId,
   runId,
   linkRun
-}: Omit<WorkflowRunResultProps, 'at'>) => {
+}: Omit<WorkflowRunResultProps, 'at' | 'skippedAt'>) => {
   const t = useTranslations('automationWorkflows.runResult')
   const failed = status === 'failed'
   if (!(linkRun && runId) && !(failed && (runId || error))) return null
@@ -50,22 +53,67 @@ export const WorkflowRunDetailsLink = ({
   return (
     <ResourceLink
       href={workflowTraceHref(workflowId, runId)}
-      className='text-sm'
+      className='truncate text-sm'
     >
       {t(runLinkKey(failed, Boolean(runId)))}
     </ResourceLink>
   )
 }
 
-export const WorkflowRunResult = ({ at, ...run }: WorkflowRunResultProps) => (
-  <div className='grid justify-items-start gap-1'>
-    <WorkflowRunStatus status={run.status} />
-    {run.status !== 'never_run' ? (
-      <DateTimeValue
-        value={at}
-        compact
-      />
-    ) : null}
-    <WorkflowRunDetailsLink {...run} />
-  </div>
-)
+/** Why a schedule or a webhook delivery started no run, in the active language when the reason is known. */
+export const useSkipReasonText = () => {
+  const t = useTranslations('automationTriggers')
+  return (message: string) => {
+    const reason = scheduleSkipReason(message)
+    return reason ? t('skipReason', { reason }) : message
+  }
+}
+
+/** Why the last tick of a schedule started no run. Null when it did. */
+export const useSkipReason = () => {
+  const reasonText = useSkipReasonText()
+  return ({ lastRunId, lastError }: Pick<AutomationTrigger, 'lastRunId' | 'lastError'>) => {
+    if (lastRunId || !lastError) return null
+    return reasonText(lastError)
+  }
+}
+
+const SkippedResult = ({ at, error }: { at: string; error: string | null }) => {
+  const t = useTranslations('automationWorkflows.runResult')
+  return (
+    <div className='grid gap-1'>
+      <div className='flex items-center gap-2'>
+        <Badge variant='warning'>{t('skipped')}</Badge>
+        <DateTimeValue
+          value={at}
+          compact
+        />
+      </div>
+      <span className='truncate text-xs text-foreground-muted'>
+        {useSkipReason()({ lastRunId: null, lastError: error })}
+      </span>
+    </div>
+  )
+}
+
+/** The last run of a schedule in a grid: how it ended, with a link, above when it was. */
+export const WorkflowRunResult = ({ at, skippedAt, ...run }: WorkflowRunResultProps) =>
+  skippedAt ? (
+    <SkippedResult
+      at={skippedAt}
+      error={run.error}
+    />
+  ) : (
+    <div className='grid gap-1'>
+      <div className='flex items-center gap-2'>
+        <WorkflowRunStatus status={run.status} />
+        <WorkflowRunDetailsLink {...run} />
+      </div>
+      {run.status !== 'never_run' ? (
+        <DateTimeValue
+          value={at}
+          compact
+        />
+      ) : null}
+    </div>
+  )

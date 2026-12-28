@@ -1,14 +1,11 @@
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { NumberInput, NumberInputSkeleton, numberInputWidthClassName } from '@/components/ui/number-input'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 // A language code, the same in every UI language.
 const languageCodeExample = 'en'
-
-const FieldSkeleton = () => <Skeleton className='touch-control h-9 w-44' />
 
 export const OcrServiceFields = ({
   settings,
@@ -37,9 +34,9 @@ export const OcrServiceFields = ({
         error={errors?.maxImageDimension && t('maxImageDimensionError', { min: 320, max: 4096 })}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id='ocr-max-image-dimension'
             unit='px'
             min={320}
@@ -58,14 +55,15 @@ export const OcrServiceFields = ({
         error={errors?.minConfidence && t('minConfidenceError')}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id='ocr-min-confidence'
             unit='/ 1'
             min={0}
             max={1}
             step='any'
+            buttonStep={0.05}
             disabled={disabled}
             value={Number.isNaN(settings.minConfidence) ? '' : settings.minConfidence}
             onChange={event => onChange({ minConfidence: event.target.valueAsNumber })}
@@ -80,11 +78,11 @@ export const OcrServiceFields = ({
         error={errors?.language && t('languageError', { max: 16 })}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
           <Input
             id='ocr-language'
-            className='w-44'
+            className={numberInputWidthClassName}
             disabled={disabled}
             value={settings.language}
             placeholder={languageCodeExample}

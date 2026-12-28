@@ -1,3 +1,4 @@
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ConfigService } from '@nestjs/config';
 import { mkdtemp, readFile, rm, utimes } from 'node:fs/promises';
@@ -5,7 +6,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { ApkBlockRule } from '../entities/apk-block-rule.entity';
 import { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkBlockRulesRepository } from '../persistence/apk-block-rules.repository';
@@ -14,6 +14,7 @@ import { ApkBlockPolicyService } from './apk-block-policy.service';
 import { ApkCatalogService } from './apk-catalog.service';
 import { ApkLibraryService } from './apk-library.service';
 import { ApkStorageService } from './apk-storage.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 describe('APK library', () => {
   let dataSource: DataSource;
@@ -26,13 +27,7 @@ describe('APK library', () => {
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-library-'));
-    dataSource = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-      entities: [UploadedApk, ApkBlockRule],
-    }).initialize();
+    dataSource = await openTestDatabase([UploadedApk, ApkBlockRule]);
     uploads = new UploadedApksRepository(dataSource.getRepository(UploadedApk));
     const rules = new ApkBlockRulesRepository(
       dataSource.getRepository(ApkBlockRule),
@@ -103,6 +98,7 @@ describe('APK library', () => {
       {} as never,
       policy,
       new InstanceAdmissionService(),
+      new FakeHostDisk(),
     );
     async function compare() {
       const expected = (await catalog.list(owner)).map(
@@ -185,6 +181,7 @@ describe('APK library', () => {
       } as never,
       policy,
       new InstanceAdmissionService(),
+      new FakeHostDisk(),
     );
     const request = () =>
       Object.assign(

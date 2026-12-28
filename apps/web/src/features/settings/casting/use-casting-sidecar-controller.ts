@@ -8,21 +8,14 @@ import {
   getDisplaySidecarHealthAction,
   listDisplaySidecarSessionsAction,
   repairDisplaySidecarAction,
-  releaseDisplaySidecarSessionAction
+  releaseDisplaySidecarSessionsAction
 } from '@/server/orchestrator/diagnostics/actions'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import {
-  activeStatuses,
-  castingErrorMessage,
-  filterSessions,
-  sessionSearchText,
-  sortSessions
-} from './casting-sidecar-utils'
+import { activeStatuses, castingErrorMessage, filterSessions, sessionSearchText } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
-import type { SortingState } from '@tanstack/react-table'
 
 export const useCastingSidecarController = ({
   initialHealth,
@@ -49,12 +42,9 @@ export const useCastingSidecarController = ({
   const [sessions, setSessions] = useState(initialSessions ?? [])
   const [sessionsKnown, setSessionsKnown] = useState(initialSessions !== null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [submittedSearch, setSubmittedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [applicationFilter, setApplicationFilter] = useState('all')
   const [ownerFilter, setOwnerFilter] = useState('all')
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }])
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
   const candidates = useMemo(
@@ -68,44 +58,36 @@ export const useCastingSidecarController = ({
     [applicationFilter, appsById, ownerFilter, sessions, statusFilter]
   )
   const {
-    rows: filteredSessions,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    candidates,
-    submittedSearch,
-    session => {
-      const app = session.applicationId ? appsById.get(session.applicationId) : undefined
-      return {
-        key: session.id,
-        title: session.deviceName ?? app?.name ?? session.id,
-        detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
-        keywords: sessionSearchText(session, app)
-      }
-    },
-    () => {
-      setSearch('')
-      setSubmittedSearch('')
+    rows: visibleSessions,
+    focusRow,
+    search
+  } = useLocalGridSearch(candidates, session => {
+    const app = session.applicationId ? appsById.get(session.applicationId) : undefined
+    return {
+      key: session.id,
+      title: session.deviceName ?? app?.name ?? session.id,
+      detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
+      keywords: sessionSearchText(session, app)
     }
+  })
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
+  const selectedSessions = visibleSessions.filter(session => selectedIds.has(session.id))
+
+  const listSessions = useCallback(
+    () => (provider === 'external' ? listDisplaySidecarSessionsAction(provider) : listDisplaySidecarSessionsAction()),
+    [provider]
   )
-  const sortedSessions = useMemo(() => sortSessions(filteredSessions, sorting), [filteredSessions, sorting])
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sortedSessions)
-  const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
 
   const updateDisplayState = useCallback(
     async (nextHealth: ServiceHealth) => {
       setHealth(nextHealth)
       setSessionsKnown(false)
       if (nextHealth.ok || provider === 'external') {
-        setSessions(
-          await (provider === 'external'
-            ? listDisplaySidecarSessionsAction(provider)
-            : listDisplaySidecarSessionsAction())
-        )
+        setSessions(await listSessions())
         setSessionsKnown(true)
       }
     },
-    [provider]
+    [listSessions, provider]
   )
 
   const refresh = useCallback(async () => {
@@ -185,26 +167,34 @@ export const useCastingSidecarController = ({
     if (targets.length === 0) return
     setBusy(targets.length === 1 ? targets[0].id : 'bulk')
     try {
-      const { results, succeededIds: endedIds } = await runBulkAction(
+      const active = targets.filter(session => activeStatuses.has(session.status))
+      const { values, succeededIds } = await runBulkAction(
         failureText,
-        targets,
-        async session => {
-          if (!activeStatuses.has(session.status)) return session
-          if (session.provider !== 'external') return releaseDisplaySidecarSessionAction(session.id)
-          const released = await releaseDisplaySidecarSessionAction(session.id, true)
-          return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
-        },
+        active,
+        items =>
+          releaseDisplaySidecarSessionsAction(
+            items.map(session => ({ id: session.id, external: session.provider === 'external' }))
+          ),
         {
           successTitle: targets.length === 1 ? t('endedOne') : t('endedMany'),
           failureTitle: targets.length === 1 ? t('endFailedOne') : t('endFailedMany')
         }
       )
-      const endedById = new Map(
-        results.flatMap(result => (result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []))
+      setSessions(current =>
+        current.map(session => {
+          const released = values.get(session.id)
+          if (!released || session.provider !== 'external') return released ?? session
+          return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
+        })
       )
-      setSessions(current => current.map(session => endedById.get(session.id) ?? session))
-      deselect(endedIds)
-      if (targets.length > 1 || endedIds.size) setPendingEndSessions([])
+      const failedIds = new Set(active.filter(session => !succeededIds.has(session.id)).map(session => session.id))
+      deselect(new Set(targets.filter(session => !failedIds.has(session.id)).map(session => session.id)))
+      if (targets.length > 1 || !failedIds.size) setPendingEndSessions([])
+      if (failedIds.size) {
+        // A failed request may have ended sessions without saying so.
+        const listed = await listSessions().catch(() => null)
+        if (listed) setSessions(listed)
+      }
     } finally {
       setBusy(null)
     }
@@ -221,25 +211,19 @@ export const useCastingSidecarController = ({
         ? sessions.filter(session => session.provider !== 'external' && activeStatuses.has(session.status)).length
         : null,
     search,
-    setSearch,
-    submittedSearch,
-    setSubmittedSearch,
     statusFilter,
     setStatusFilter,
     applicationFilter,
     setApplicationFilter,
     ownerFilter,
     setOwnerFilter,
-    sorting,
-    setSorting,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
     appsById,
     selectedSessions,
-    sortedSessions,
-    searchItems,
+    visibleSessions,
     focusRow,
     endSessions
   }

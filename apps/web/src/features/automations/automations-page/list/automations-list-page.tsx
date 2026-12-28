@@ -4,6 +4,7 @@ import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { AutomationsTable } from './automations-table'
@@ -11,10 +12,11 @@ import { WorkflowHistoryRetentionControl } from './workflow-history-retention-co
 import type { AutomationsListPageProps } from '../editor/types'
 
 export function AutomationsListPage({
-  initialApplications,
+  machines,
   canRun,
   automationsPage,
   gridQuery,
+  machineTypes,
   workflowHistoryRetention,
   canManageHistoryRetention = false,
   loading = false
@@ -31,17 +33,17 @@ export function AutomationsListPage({
     <AutomationsTable
       canRun={canRun}
       loading={loading}
-      applications={initialApplications}
+      machines={machines}
       automationsPage={automationsPage}
       gridQuery={gridQuery}
+      machineTypes={machineTypes}
       renderPage={(toolbar, content) => (
         <StandardPage
           gridToolbar
           className='gap-2'
         >
           <CompactPageHeader
-            section={{ label: t('section') }}
-            title={t('list.title')}
+            page='/automations/workflows'
             description={t('list.description')}
             breadcrumbTools={toolbar}
             actions={
@@ -53,7 +55,7 @@ export function AutomationsListPage({
                   <Button disabled>{createLabel}</Button>
                 ) : (
                   <Button asChild>
-                    <Link href='/automations/create'>{createLabel}</Link>
+                    <Link href={pagePath('/automations/workflows/new')}>{createLabel}</Link>
                   </Button>
                 )}
               </>

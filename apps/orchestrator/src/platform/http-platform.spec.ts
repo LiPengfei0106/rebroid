@@ -14,9 +14,13 @@ import { Test } from '@nestjs/testing';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
+import {
+  createAndroidDeviceSchema,
+  type CreateAndroidDevice,
+} from '@rebroid/core/contracts/android-devices';
+import { markEngineUnavailable } from '../common/errors/engine-unavailable';
 import { errorBody } from '../common/errors/error-body';
 import { RequestRejectedError } from '../common/errors/request-rejected.error';
-import { CreateAndroidApplicationDto } from '../android-apps/common/dto/create-android-application.dto';
 import { MetricsController } from '../metrics/metrics.controller';
 import { MetricsService } from '../metrics/metrics.service';
 import { SecurityModule } from '../security/security.module';
@@ -84,6 +88,13 @@ class SmokeController {
     throw new Error('database file /var/lib/rebroid/state.db is locked');
   }
 
+  @Get('engine-gone')
+  engineGone() {
+    const error = new Error('connect ENOENT /run/user/1000/docker.sock');
+    markEngineUnavailable(error);
+    throw error;
+  }
+
   @Get('health/live')
   live() {
     return { ok: true };
@@ -100,7 +111,9 @@ class SmokeController {
   }
 
   @Post('validate-app')
-  validateApp(@Body() dto: CreateAndroidApplicationDto) {
+  validateApp(
+    @Body({ schema: createAndroidDeviceSchema }) dto: CreateAndroidDevice,
+  ) {
     return dto;
   }
 }
@@ -402,6 +415,21 @@ describe('Fastify HTTP platform', () => {
       statusCode: 500,
       code: 'internal',
       message: 'The orchestrator could not complete the request.',
+    });
+  });
+
+  it('answers 503 for an engine that cannot be reached, without its socket path', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/engine-gone',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      statusCode: 503,
+      code: 'container_engine_unavailable',
+      message: 'The container engine is unavailable.',
     });
   });
 

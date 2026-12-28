@@ -20,6 +20,7 @@
 :root {
   --shape-control: 0.875rem;
   --shape-panel: 1.125rem;
+  /* A frame hugs a panel with 0.25rem of padding, so their corners share a center. */
   --shape-overlay: 1.25rem;
   --shape-feature: 1.5rem;
   --shape-curve: superellipse(1.35);
@@ -117,9 +118,11 @@
   --palette-neutral-0: 0 0% 100%;
   --palette-neutral-50: 220 10% 97%;
   --palette-neutral-100: 220 10% 94%;
+  --palette-neutral-150: 220 9% 89%;
   --palette-neutral-200: 220 8% 86%;
   --palette-neutral-300: 220 6% 76%;
-  --palette-neutral-500: 220 6% 42%;
+  --palette-neutral-500: 220 6% 40%;
+  --palette-neutral-600: 220 8% 51%;
   --palette-neutral-650: 220 14% 56%;
   --palette-neutral-950: 240 10% 3.9%;
   --palette-blue-35: 206 100% 35%;
@@ -137,7 +140,8 @@
   --surface: var(--palette-neutral-0);
   --surface-panel: var(--palette-neutral-50);
   --surface-editor: var(--palette-neutral-100);
-  --surface-band: var(--palette-neutral-100);
+  --surface-band: var(--palette-neutral-150);
+  --surface-band-hover: 220 9% 84%;
   --surface-elevated: var(--palette-neutral-0);
   --surface-floating-control: var(--palette-neutral-0);
   --surface-menu: var(--palette-neutral-0);
@@ -163,6 +167,8 @@
   --control-hover: var(--palette-neutral-50);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-650);
+  /* Reaches 3:1 against every surface a control sits on. */
+  --control-edge: var(--palette-neutral-600);
   --ring: 154 68% 30%;
   --chart-1: 12 76% 48%;
   --chart-2: 173 58% 32%;
@@ -203,6 +209,7 @@
   --surface-panel: var(--palette-neutral-100);
   --surface-editor: var(--palette-neutral-100);
   --surface-band: var(--palette-neutral-125);
+  --surface-band-hover: var(--palette-neutral-200);
   --surface-elevated: var(--palette-neutral-125);
   --surface-floating-control: 220 10% 5%;
   --surface-menu: 0 0% 0%;
@@ -227,6 +234,7 @@
   --control-hover: var(--palette-neutral-200);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-560);
+  --control-edge: 220 8% 52%;
   --ring: 154 70% 52%;
   --chart-1: 220 70% 60%;
   --chart-2: 160 60% 55%;
@@ -268,6 +276,7 @@
   --surface-panel: var(--palette-neutral-75);
   --surface-editor: var(--palette-neutral-75);
   --surface-band: var(--palette-neutral-100);
+  --surface-band-hover: var(--palette-neutral-180);
   --surface-elevated: var(--palette-neutral-100);
   --surface-floating-control: var(--palette-neutral-180);
   --surface-menu: var(--palette-neutral-10);
@@ -292,6 +301,7 @@
   --control-hover: var(--palette-neutral-125);
   --control-border: var(--palette-neutral-220);
   --control-border-strong: var(--palette-neutral-580);
+  --control-edge: 220 6% 46%;
   --ring: 154 70% 54%;
   --chart-1: 207 90% 64%;
   --chart-2: 160 65% 54%;
@@ -360,7 +370,9 @@
   --accent-foreground: 32 95% 29%;
 }
 
-.dark[data-accent='cyan'] {
+.dark[data-accent='cyan'],
+[data-accent='cyan'] .dark {
+  /* The second selector is a dark island in a page of either theme, such as a machine's screen. */
   --primary: 190 95% 58%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 190 95% 58%;
@@ -368,7 +380,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='blue'] {
+.dark[data-accent='blue'],
+[data-accent='blue'] .dark {
   --primary: var(--palette-blue-55);
   --primary-foreground: var(--palette-navy-950);
   --ring: var(--palette-blue-55);
@@ -376,7 +389,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='purple'] {
+.dark[data-accent='purple'],
+[data-accent='purple'] .dark {
   --primary: 262 92% 76%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 262 92% 76%;
@@ -384,7 +398,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='pink'] {
+.dark[data-accent='pink'],
+[data-accent='pink'] .dark {
   --primary: 330 88% 72%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 330 88% 72%;
@@ -392,7 +407,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='red'] {
+.dark[data-accent='red'],
+[data-accent='red'] .dark {
   --primary: 0 82% 70%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 0 82% 70%;
@@ -400,7 +416,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='amber'] {
+.dark[data-accent='amber'],
+[data-accent='amber'] .dark {
   --primary: 34 96% 58%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 34 96% 58%;
@@ -496,6 +513,7 @@
   --color-surface-panel: hsl(var(--surface-panel));
   --color-surface-editor: hsl(var(--surface-editor));
   --color-surface-band: hsl(var(--surface-band));
+  --color-surface-band-hover: hsl(var(--surface-band-hover));
   --color-surface-elevated: hsl(var(--surface-elevated));
   --color-surface-floating-control: hsl(var(--surface-floating-control));
   --color-surface-menu: hsl(var(--surface-menu));
@@ -519,6 +537,7 @@
   --color-control-hover: hsl(var(--control-hover));
   --color-control-border: hsl(var(--control-border));
   --color-control-border-strong: hsl(var(--control-border-strong));
+  --color-control-edge: hsl(var(--control-edge));
   --color-ring: hsl(var(--ring));
   --color-chart-1: hsl(var(--chart-1));
   --color-chart-2: hsl(var(--chart-2));
@@ -550,6 +569,8 @@
   --shadow-floating: var(--elevation-floating);
   --shadow-floating-control: var(--elevation-floating-control);
   --shadow-emphasis: var(--elevation-emphasis);
+  /* Movement a person starts, such as a switch thumb: quick off the mark, then settles. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --spacing-form-column: 2rem;
   /* Compact labels: tab captions, count badges and chart axes. */
   --text-2xs: 0.6875rem;
@@ -585,6 +606,35 @@
   }
   to {
     clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+}
+
+/*
+ * A machine's tile grows into the console of its page (ScreenMorph). The page under it stays usable meanwhile, and
+ * the two screens dissolve into each other instead of stretching.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.screen-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+
+::view-transition-old(.screen-morph),
+::view-transition-new(.screen-morph) {
+  block-size: 100%;
+  animation-duration: 220ms;
+  object-fit: cover;
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }
 
@@ -633,19 +683,31 @@
 
 /*
  * A page's main grid is as tall as its rows, up to the space left on the screen: past that its rows scroll
- * inside the panel, so the pager stays in view. The page is exactly the screen's height, every wrapper between
- * it and the grid may shrink, and nothing grows, so a short list never leaves an empty panel. Unlayered so it
- * wins over the wrappers' own display utilities.
+ * inside the panel, so the pager stays in view. The page is at least the screen's height and the wrappers down to
+ * the grid's body, or a grid outside a workspace, take what is left of it. Inside that box nothing grows, so the
+ * panel hugs its rows and the pager follows it. When notices above leave less than the box's basis, the page grows
+ * and scrolls instead of squeezing the rows out of the panel. Unlayered so it wins over the wrappers' own display
+ * utilities.
  */
 [data-slot='standard-page']:has([data-grid-viewport='fill']) {
-  block-size: var(--console-content-height);
+  min-block-size: var(--console-content-height);
 }
 
 [data-slot='standard-page'] :where(div, section):has([data-grid-viewport='fill']) {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   flex-direction: column;
   min-block-size: 0;
+}
+
+[data-slot='standard-page']
+  :where([data-slot='data-grid-body'], [data-slot='data-grid']):has([data-grid-viewport='fill']) {
+  flex-basis: min(16rem, 60dvh);
+}
+
+[data-slot='standard-page']
+  :where([data-slot='data-grid-body'] *, [data-slot='data-grid'] *):has([data-grid-viewport='fill']) {
+  flex: 0 1 auto;
 }
 
 [data-slot='standard-page'] > :has([data-grid-viewport='fill']) {
@@ -697,10 +759,7 @@
 .editor-page [role='combobox'] {
   max-width: 100%;
 }
-.editor-page input[type='number'] {
-  max-width: 12rem;
-}
-[data-editor-dialog] input[type='number'] {
+:is(.editor-page, [data-editor-dialog]) input[type='number']:not([data-slot='number-input'] input) {
   max-width: 12rem;
 }
 
@@ -772,6 +831,11 @@
     align-items: center;
     padding-inline: 0;
   }
+
+  /* The screen of a desktop fills the pane, where a phone's stands in its middle. */
+  .app-device-layout[data-mobile-pane='device'] .app-device-pane[data-fills] {
+    align-items: stretch;
+  }
 }
 
 @media (min-width: 64rem) {
@@ -799,5 +863,17 @@
   body:has(aside[data-pending]) [data-shortcut-host]:empty {
     display: flex;
     inline-size: var(--page-header-control-visual-size);
+  }
+}
+
+/* The desktop machine editor supplies its own independently scrolling panes. */
+@media (width >= 64rem) {
+  [data-slot='page-content']:has(> [data-machine-device-workspace]) {
+    padding-block-end: 0;
+  }
+
+  /* When the console is above the editor, continue scrolling the page at either end of a hardware pane. */
+  [data-stacked-viewer] [data-machine-device-workspace] :is(aside, [data-machine-device-detail]) {
+    overscroll-behavior-y: auto;
   }
 }

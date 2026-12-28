@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Agent issues and specs for this repo live as markdown files in `docs/research/issues/`. The `docs/research/` directory is git-ignored, so these files stay on this machine and are never committed.
+Agent issues and specs for this repo live as markdown files in `docs/research/issues/`. These files are committed with the code.
 
 Public bug reports still arrive as GitHub Issues on `maeek/rebroid`. Read, create, edit, label, comment on or close those only when the user asks.
 
@@ -11,6 +11,7 @@ Public bug reports still arrive as GitHub Issues on `maeek/rebroid`. Read, creat
 - Implementation issues are one file per ticket at `docs/research/issues/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- When every ticket of a feature is resolved, move its lasting facts to `CONTRIBUTING.md` or an ADR, then delete the feature's folder. Git keeps the history
 
 ## When a skill says "publish to the issue tracker"
 

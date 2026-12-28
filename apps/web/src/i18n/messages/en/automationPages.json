@@ -1,45 +1,33 @@
 {
-  "sections": {
-    "automations": "Automations",
-    "workflows": "Workflows"
-  },
   "routes": {
-    "workflows": "Workflows",
-    "newWorkflow": "New workflow",
-    "workflow": "Workflow",
-    "schedules": "Schedules",
-    "webhooks": "Webhooks",
-    "webhook": "Webhook"
+    "webhooks": "Webhooks"
   },
   "activeRuns": {
     "title": "Active workflow runs",
     "description": "Queued and running executions across your workflows.",
     "columns": {
       "workflow": "Workflow run",
-      "target": "Target device",
+      "target": "Machine",
       "status": "Status",
       "queuedAt": "Queued at"
     },
     "viewRun": "View run",
     "runId": "Run {id}",
-    "openDevice": "Open device",
     "search": "Search active runs",
     "searchDetail": "{target} · {status, select, queued {Queued} running {Running} other {{status}}}",
     "gridLabel": "Active workflow runs",
     "emptyTitle": "No active workflow runs",
-    "emptyDescription": "Queued and running workflows appear here."
+    "emptyDescription": "Queued and running workflows appear here.",
+    "openMachine": "Open machine"
   },
   "allRuns": {
-    "title": "All runs",
     "description": "Review workflow executions.",
     "emptyTitle": "No runs yet",
-    "emptyDescription": "Workflow runs appear here when they start. Open a run to see its steps and outcome.",
+    "emptyDescription": "Run a workflow to see its progress and results here.",
     "viewWorkflows": "View workflows",
     "newWorkflow": "New workflow"
   },
   "traces": {
-    "runDetails": "Run details",
-    "runHistory": "Run history",
     "description": "Inspect workflow execution history."
   },
   "webhooks": {
@@ -50,7 +38,7 @@
     },
     "deliveryStatus": {
       "queued": "Run queued",
-      "target_busy": "Target busy",
+      "target_busy": "Machine busy",
       "invalid_inputs": "Invalid inputs",
       "workflow_changed": "Skipped because the workflow changed",
       "unavailable": "Unavailable"
@@ -102,7 +90,7 @@
       "rename": "Rename webhook",
       "rotate": "Rotate URL",
       "rotateTitle": "Rotate URL?",
-      "rotateDescription": "Senders using the old URL for “{name}” will need its replacement.",
+      "rotateDescription": "Update any senders that use the old URL for “{name}”.",
       "enable": "Enable webhook",
       "enableTitle": "Enable webhook?",
       "enableDescription": "“{name}” will accept deliveries again.",
@@ -116,13 +104,10 @@
     },
     "create": {
       "action": "Create webhook",
-      "newAction": "Create new webhook",
       "title": "Create webhook",
       "description": "Give the event source a name. You can add workflows as listeners after creation.",
-      "descriptionInline": "Name the endpoint to get a URL for your sender.",
       "name": "Name",
-      "creating": "Creating…",
-      "continue": "Continue setup"
+      "creating": "Creating…"
     },
     "rename": {
       "title": "Rename webhook",
@@ -143,12 +128,10 @@
     "removeListener": {
       "action": "Remove listener",
       "title": "Remove listener?",
-      "description": "Future deliveries will no longer start this listener for “{name}”."
+      "description": "Future requests to “{name}” will no longer trigger this listener."
     },
     "settings": {
       "title": "Webhook details",
-      "saving": "Saving…",
-      "save": "Save changes",
       "appliesTo": "These settings apply to {workflows}."
     },
     "fields": {
@@ -171,42 +154,43 @@
       "listenerRemoved": "Listener removed",
       "workflowsDisabled": "Workflows are disabled",
       "runPermission": "Run workflows permission required to review",
-      "unavailable": "Workflow or target unavailable",
+      "unavailable": "Workflow unavailable",
       "devicePermission": "Device permissions required to review"
     },
     "listeners": {
       "workflow": "Workflow",
-      "target": "Target device",
+      "target": "Machine",
       "mappings": "Input mappings",
       "noMappings": "None",
       "actions": "Actions",
       "gridLabel": "Webhook listeners",
       "emptyTitle": "No listeners yet",
-      "emptyDescription": "Listeners connect this endpoint to workflows and target devices."
+      "emptyDescription": "Listeners connect this endpoint to workflows and machines."
     },
     "deliveries": {
       "received": "Received",
       "id": "Delivery ID",
-      "outcomes": "Listener outcomes",
+      "workflow": "Workflow",
+      "target": "Machine",
+      "outcomes": "Result",
+      "actions": "Actions",
       "openRun": "Open run",
       "noListeners": "No active listeners",
       "gridLabel": "Webhook deliveries",
       "emptyTitle": "No deliveries yet",
-      "emptyDescription": "Incoming events and their listener outcomes appear here."
+      "emptyDescription": "No incoming webhook requests yet."
     },
     "listener": {
       "add": "Add listener",
       "addDescription": "Choose what runs when this endpoint receives an event.",
-      "editTitle": "Edit listener bindings",
-      "editDescription": "Review the inputs for {workflow} on {device}. Save bindings for future deliveries.",
-      "editBindings": "Edit bindings",
+      "editTitle": "Edit listener",
+      "editDescription": "Machine and inputs of {workflow} for future deliveries.",
       "reviewInputs": "Review inputs",
       "reviewBindings": "Review bindings",
       "workflow": "Workflow",
       "chooseWorkflow": "Choose a workflow",
-      "summary": "When {endpoint} receives a request, run {workflow} on {device}.",
       "saving": "Saving…",
-      "save": "Save bindings",
+      "save": "Save listener",
       "pointerIssue": "Fix the request body pointer for “{key}”.",
       "requiredIssue": "Choose a source for required input “{key}”."
     },
@@ -234,8 +218,6 @@
       "removing": "Removing…"
     },
     "target": {
-      "device": "Target device",
-      "choose": "Choose a device",
       "externalHint": "This device needs a verified connection when the delivery arrives, unless you let workflows connect it.",
       "start": "Start app if needed",
       "profile": "Choose a profile"
@@ -244,6 +226,7 @@
   "stepTrial": {
     "title": "Try a step",
     "description": "Runs one step on this device now. Nothing is saved, and it does not appear in run history.",
+    "machineDescription": "Runs one step on this virtual machine now. Nothing is saved, and it does not appear in run history.",
     "columns": {
       "step": "Step",
       "status": "Status",
@@ -262,6 +245,9 @@
     "startDescription": "Steps run on the device as it is now, without starting it or changing its profile.",
     "run": "Run step",
     "running": "Running…",
+    "stop": "Stop",
+    "stopping": "Stopping…",
+    "stopFailed": "Could not stop the step",
     "pick": "Pick on screen",
     "picking": "Click the live screen…",
     "tried": "Tried steps",

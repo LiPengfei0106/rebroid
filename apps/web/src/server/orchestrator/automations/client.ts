@@ -1,39 +1,41 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/core/automation/yaml-draft'
+import { aiPromptSuggestionsSchema, clearedAdHocAiRunsSchema } from '@rebroid/core/contracts/automation-ai'
+import {
+  activeAutomationRunSchema,
+  adHocAiRunHistorySchema,
+  automationRunEventPageSchema,
+  automationRunEventSchema,
+  automationRunHistoryRowSchema,
+  automationRunSchema,
+  workflowRunHistoryPageSchema,
+  type WorkflowRunHistoryQuery as HistoryQuery
+} from '@rebroid/core/contracts/automation-runs'
+import { automationTriggerSchema, automationTriggersGridPageSchema } from '@rebroid/core/contracts/automation-triggers'
+import {
+  automationCommandSchema,
+  automationOptionSchema,
+  automationSchema,
+  automationsGridPageSchema,
+  automationValidationSchema,
+  runnableAutomationOptionSchema
+} from '@rebroid/core/contracts/automations'
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid, responseRequest } from '../request'
 import { withoutStepImages } from './run-step-images'
-import {
-  activeAutomationRunSchema,
-  adHocAiRunHistorySchema,
-  aiPromptSuggestionsSchema,
-  automationCommandSchema,
-  automationOptionSchema,
-  automationRunEventPageSchema,
-  automationRunEventSchema,
-  automationRunEventStreamTokenSchema,
-  automationRunHistoryRowSchema,
-  automationRunSchema,
-  automationSchema,
-  automationsGridPageSchema,
-  automationTriggerSchema,
-  automationTriggersGridPageSchema,
-  automationValidationSchema,
-  clearedAdHocAiRunsSchema,
-  runnableAutomationOptionSchema,
-  workflowRunHistoryPageSchema
-} from './schemas'
 import type {
   AutomationsGridQuery,
   AutomationTriggersGridQuery,
-  WorkflowRunHistoryQuery,
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
   RunAutomationStepInput,
+  RunOnMachineInput,
   SaveAutomationInput,
   SaveAutomationTriggerInput,
-  SuggestAdHocAiPromptsInput
+  SuggestAdHocAiPromptsInput,
+  UpdateAutomationTriggerInput,
+  WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
 
 const ownerQuery = (ownerUserId: string, filters: AutomationsGridQuery | AutomationTriggersGridQuery = {}) => {
@@ -101,7 +103,7 @@ export const orchestratorAutomationsClient = {
     })
   },
 
-  run(ownerUserId: string, id: string, input: RunAutomationInput & { draftYaml?: string }) {
+  run(ownerUserId: string, id: string, input: (RunAutomationInput | RunOnMachineInput) & { draftYaml?: string }) {
     return jsonRequest(
       `/automations/${encodePathSegment(id)}/runs`,
       'POST',
@@ -122,11 +124,11 @@ export const orchestratorAutomationsClient = {
     ownerUserId: string,
     id: string | undefined,
     input: WorkflowRunHistoryQuery,
-    matchingTargetIds: string[]
+    matching: Pick<HistoryQuery, 'matchingTargetIds' | 'matchingVirtualMachines'>
   ) {
     const path =
       id === undefined ? '/automations/runs/history/search' : `/automations/${encodePathSegment(id)}/run-history/search`
-    return jsonRequest(path, 'POST', { ...input, ownerUserId, matchingTargetIds }, workflowRunHistoryPageSchema)
+    return jsonRequest(path, 'POST', { ...input, ...matching, ownerUserId }, workflowRunHistoryPageSchema)
   },
 
   assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {
@@ -164,16 +166,6 @@ export const orchestratorAutomationsClient = {
     return emptyRequest(
       `/automations/runs/${encodePathSegment(runId)}/events/page?${query}`,
       automationRunEventPageSchema,
-      { signal }
-    )
-  },
-
-  createRunEventStreamToken(ownerUserId: string, runId: string, signal: AbortSignal) {
-    return jsonRequest(
-      `/automations/runs/${encodePathSegment(runId)}/events/token`,
-      'POST',
-      { ownerUserId },
-      automationRunEventStreamTokenSchema,
       { signal }
     )
   },
@@ -228,7 +220,7 @@ export const orchestratorAutomationsClient = {
     return jsonRequest('/automations/triggers', 'POST', { ...input, ownerUserId }, automationTriggerSchema)
   },
 
-  updateTrigger(ownerUserId: string, id: string, input: Partial<SaveAutomationTriggerInput>) {
+  updateTrigger(ownerUserId: string, id: string, input: UpdateAutomationTriggerInput) {
     return jsonRequest(
       `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
       'PATCH',

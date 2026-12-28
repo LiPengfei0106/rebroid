@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags, requireFeature } from '../../../features'
 import { OrchestratorRequestError } from '../../../request'
@@ -9,6 +10,7 @@ import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { enforceResourceQuotas } from '../../safety'
 import { submitCreateApplicationAction, updateApplicationAction } from './create-update-actions'
 import {
+  applyNetworkPoliciesAction,
   applyNetworkPolicyAction,
   reconcileNetworkPoliciesAction,
   updateNetworkPolicyAction
@@ -62,21 +64,9 @@ const disabledFirewall: FeatureFlagManifest = {
   revision: 1,
   features: [
     {
-      key: 'feature.firewall',
-      owner: 'network-policy',
-      description: 'Firewall enforcement.',
-      revision: 1,
-      control: 'runtime',
-      mutable: true,
+      ...previewFeature('feature.firewall', 'network-policy', 'Firewall enforcement.'),
       enabled: false,
-      supported: true,
-      effective: false,
-      syncStatus: 'applied',
-      disablePolicy: 'block_new',
-      lifecycle: 'permanent',
-      removalCondition: null,
-      dependencies: [],
-      conflicts: []
+      effective: false
     }
   ]
 }
@@ -169,7 +159,7 @@ describe('network policy actions', () => {
         code: 'validation',
         fieldErrors: {
           cpuLimitCpus: ['Enter a CPU limit from 0.1 to 128 cores.'],
-          inactivityTimeoutSeconds: ['Enter a whole number of seconds from 0 to 86,400, or -1 for no automatic stop.']
+          inactivityTimeoutSeconds: ['Enter a timeout from 0 to 1,440 minutes.']
         }
       }
     })
@@ -182,6 +172,32 @@ describe('network policy actions', () => {
     expect(orchestratorAppNetworkPolicyClient.updateNetworkPolicy).toHaveBeenCalledWith(networkPolicyAppId, input, true)
     expect(orchestratorAppNetworkPolicyClient.applyNetworkPolicy).toHaveBeenCalledWith(networkPolicyAppId)
     expect(requireFeature).not.toHaveBeenCalled()
+  })
+
+  it('names the destination list when one of its ranges is not IPv4', async () => {
+    const result = await updateNetworkPolicyAction(networkPolicyAppId, {
+      networkPolicyAllowCidrs: ['10.20.0.0/16', '10.20.0.0/40']
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'validation', status: 400, message: 'Invalid network policy settings.' }
+    })
+    expect(!result.ok && result.error.fieldErrors).toEqual({
+      networkPolicyAllowCidrs: ['Use valid IPv4 ranges such as 10.20.0.0/16.']
+    })
+    expect(orchestratorAppNetworkPolicyClient.updateNetworkPolicy).not.toHaveBeenCalled()
+  })
+
+  it('applies the policy of each selected device and reports each one', async () => {
+    const deniedId = '715145a8-936a-4db3-a825-f50efedceddf'
+    vi.mocked(orchestratorAppCatalogClient.getApplication).mockImplementation(id =>
+      Promise.resolve({ id, ownerUserId: id === deniedId ? 'owner-2' : 'owner-1' } as never)
+    )
+    expect(await applyNetworkPoliciesAction([deniedId, networkPolicyAppId])).toMatchObject({
+      ok: true,
+      data: [{ ok: false }, { ok: true, data: { id: networkPolicyAppId } }]
+    })
+    expect(orchestratorAppNetworkPolicyClient.applyNetworkPolicy).toHaveBeenCalledExactlyOnceWith(networkPolicyAppId)
   })
 
   it('sends the group egress decision and reports a denied update', async () => {
@@ -319,21 +335,9 @@ describe('network policy actions', () => {
       revision: 1,
       features: [
         {
-          key: 'feature.resource-quota',
-          owner: 'android-apps',
-          description: 'Per-user resource quotas.',
-          revision: 1,
-          control: 'runtime',
-          mutable: true,
+          ...previewFeature('feature.resource-quota', 'android-apps', 'Per-user resource quotas.'),
           enabled: false,
-          supported: true,
-          effective: false,
-          syncStatus: 'applied',
-          disablePolicy: 'block_new',
-          lifecycle: 'permanent',
-          removalCondition: null,
-          dependencies: [],
-          conflicts: []
+          effective: false
         }
       ]
     })

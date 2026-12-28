@@ -1,9 +1,28 @@
+import type { OperationDeadline } from '../common/operation-deadline';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
 const healthy = { ok: true, status: 'healthy', message: 'Healthy' } as const;
 const disabled = { ok: true, status: 'disabled', message: 'Disabled' } as const;
 
 const setup = () => {
+  const flags = {
+    engine: true,
+    enabled: new Set(['feature.docker', 'feature.android']),
+  };
+  let flagsChanged!: () => void;
+  const features = {
+    isInstalled: () => flags.engine,
+    isEnabled: (key: string) => flags.engine && flags.enabled.has(key),
+    getManifest: () => ({
+      features: ['feature.docker', 'feature.android', 'feature.ocr'].map(
+        (key) => ({ key, enabled: flags.enabled.has(key) }),
+      ),
+    }),
+    subscribe: (changed: () => void) => {
+      flagsChanged = changed;
+      return () => undefined;
+    },
+  };
   const docker = {
     displaySidecarSummaryHealth: jest.fn().mockResolvedValue(healthy),
     dockerHealth: jest.fn().mockResolvedValue(healthy),
@@ -25,8 +44,11 @@ const setup = () => {
     firewall as never,
     ocr as never,
     settings as never,
+    features as never,
   );
   return {
+    flags,
+    changeFlags: () => flagsChanged(),
     diagnostics,
     docker,
     firewall,
@@ -156,11 +178,106 @@ it('bounds summary Docker probes and retries a failed runtime probe before its h
   expect(dockerOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
   expect(runtimeOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
 
-  // Full diagnostics wait for Docker without the summary deadline.
   await diagnostics.read(false);
-  expect(docker.dockerHealth).toHaveBeenLastCalledWith(undefined);
 
   jest.advanceTimersByTime(5_001);
   await diagnostics.read(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(3);
+});
+
+it('answers full diagnostics and readiness while the engine is silent', async () => {
+  jest.useFakeTimers();
+  const { diagnostics, docker } = setup();
+  const busy = { ok: false, status: 'unhealthy', message: 'No answer.' };
+  docker.dockerHealth.mockImplementation(
+    ({ deadline }: { deadline: OperationDeadline }) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve(busy), deadline.remainingMs()),
+      ),
+  );
+  const readings = Promise.all([diagnostics.read(false), diagnostics.ready()]);
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(await readings).toMatchObject([
+    { ok: false, services: { docker: busy } },
+    { ok: false, services: { docker: busy } },
+  ]);
+});
+
+const offline = { ok: false, status: 'offline', message: 'Offline' } as const;
+
+it('checks the device runtime and display only while Android is on, and the engine only while there is one', async () => {
+  const { diagnostics, docker, flags } = setup();
+  for (const check of Object.values(docker)) check.mockResolvedValue(offline);
+  const notChecked = { ok: false, status: 'disabled' };
+
+  flags.engine = false;
+  for (const summary of [false, true]) {
+    expect(await diagnostics.read(summary)).toMatchObject({
+      ok: true,
+      docker: false,
+      runtime: false,
+      display: false,
+      services: {
+        docker: notChecked,
+        runtime: notChecked,
+        display: notChecked,
+      },
+    });
+  }
+  for (const check of Object.values(docker))
+    expect(check).not.toHaveBeenCalled();
+
+  flags.engine = true;
+  flags.enabled.delete('feature.android');
+  expect(await diagnostics.read(false)).toMatchObject({
+    ok: false,
+    services: { docker: offline, runtime: notChecked, display: notChecked },
+  });
+  docker.dockerHealth.mockResolvedValue(healthy);
+  expect((await diagnostics.read(false)).ok).toBe(true);
+  expect(docker.runtimeSuitabilityHealth).not.toHaveBeenCalled();
+  expect(docker.displaySidecarHealth).not.toHaveBeenCalled();
+
+  flags.enabled.add('feature.android');
+  expect((await diagnostics.read(false)).ok).toBe(false);
+});
+
+it('reads every summary probe again after a feature change', async () => {
+  const { diagnostics, docker, firewall, ocr, changeFlags } = setup();
+  await diagnostics.read(true);
+  changeFlags();
+  await diagnostics.read(true);
+  for (const probe of [
+    docker.dockerHealth,
+    docker.runtimeSuitabilityHealth,
+    docker.displaySidecarSummaryHealth,
+    firewall.health,
+    ocr.health,
+  ])
+    expect(probe).toHaveBeenCalledTimes(2);
+});
+
+it('is ready without an engine only while Docker and Android are both turned off', async () => {
+  const { diagnostics, docker, flags } = setup();
+  await expect(diagnostics.ready()).resolves.toEqual({
+    ok: true,
+    services: { docker: healthy },
+  });
+
+  flags.engine = false;
+  docker.dockerHealth.mockResolvedValue(offline);
+  await expect(diagnostics.ready()).resolves.toEqual({
+    ok: false,
+    services: { docker: offline },
+  });
+  flags.enabled.delete('feature.docker');
+  expect((await diagnostics.ready()).ok).toBe(false);
+
+  flags.enabled.delete('feature.android');
+  docker.dockerHealth.mockClear();
+  await expect(diagnostics.ready()).resolves.toMatchObject({
+    ok: true,
+    services: { docker: { ok: false, status: 'disabled' } },
+  });
+  expect(docker.dockerHealth).not.toHaveBeenCalled();
 });

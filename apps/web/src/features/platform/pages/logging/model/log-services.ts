@@ -5,16 +5,17 @@ import {
   type LogSeverity,
   type StructuredLogLine
 } from '@/shared/ui/logs/structured-log-line'
+import type { LogsConsoleLine } from '@/shared/ui/logs/log-lines'
 import type {
   ServiceLogComponent,
   ServiceLogEntry,
   ServiceLogs,
   ServiceLogSource
-} from '@/shared/contracts/service-logs'
-import type { LogsConsoleLine } from '@/shared/ui/logs/log-lines'
+} from '@rebroid/core/contracts/logging'
 import type { AdjustableLogService, LogLevel } from '@rebroid/core/logging/log-level'
 
-export type LogService = AdjustableLogService | 'edge' | 'ocr-sidecar' | 'firewall-agent' | 'egress-adapter'
+export type LogService =
+  AdjustableLogService | 'edge' | 'ocr-sidecar' | 'stream-relay' | 'firewall-agent' | 'egress-adapter'
 
 /** How an administrator changes a service's level, if at all. */
 type LogLevelControl =
@@ -40,6 +41,7 @@ export const logServices: readonly LogServiceInfo[] = [
   { service: 'external-adb', component: 'external-adb', control: 'runtime' },
   { service: 'edge', component: 'rebroid', control: 'startup' },
   { service: 'ocr-sidecar', component: 'ocr-sidecar', control: 'startup' },
+  { service: 'stream-relay', component: 'stream-relay', control: 'startup' },
   { service: 'firewall-agent', component: 'firewall-agent', control: 'fixed' },
   { service: 'egress-adapter', component: 'egress-adapter', control: 'fixed' }
 ]

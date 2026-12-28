@@ -1,0 +1,235 @@
+{
+  "title": "Maszyny",
+  "allDevices": "Wszystkie maszyny",
+  "results": "Wyniki wyszukiwania urządzeń",
+  "loading": "Wczytywanie urządzeń",
+  "refresh": "Odśwież urządzenia",
+  "retry": "Spróbuj ponownie",
+  "retrying": "Ponawianie…",
+  "count": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
+  "countAvailable": "{count, plural, one {# maszyna w dostępnych wynikach} few {# maszyny w dostępnych wynikach} many {# maszyn w dostępnych wynikach} other {# maszyny w dostępnych wynikach}}",
+  "source": {
+    "managed": "Android",
+    "external": "Zewnętrzny Android",
+    "vm": "Maszyna wirtualna",
+    "container": "Kontener",
+    "remote": "Pulpit zdalny"
+  },
+  "packageMatch": {
+    "apk": "APK · {value}",
+    "package": "Pakiet · {value}"
+  },
+  "action": {
+    "details": "Pokaż szczegóły",
+    "openLiveScreen": "Otwórz ekran na żywo",
+    "start": "Uruchom",
+    "verify": "Zweryfikuj urządzenie",
+    "reconnect": "Połącz ponownie"
+  },
+  "add": {
+    "any": "Nowa maszyna",
+    "android": "Utwórz urządzenie wirtualne",
+    "external": "Połącz istniejące urządzenie",
+    "virtual-machine": "Dodaj maszynę wirtualną",
+    "container-workspace": "Uruchom aplikację lub pulpit",
+    "remote-desktop": "Dodaj pulpit zdalny"
+  },
+  "sections": {
+    "managed": "Urządzenia wirtualne",
+    "external": "Urządzenia zewnętrzne",
+    "vm": "Maszyny wirtualne",
+    "container": "Kontenery",
+    "remote": "Pulpity zdalne"
+  },
+  "selection": {
+    "done": "Gotowe",
+    "select": "Zaznacz",
+    "selectMachines": "Zaznacz maszyny",
+    "actions": "Działania",
+    "menuLabel": "Działania na maszynach",
+    "start": "{count, plural, one {Uruchom # element} few {Uruchom # elementy} many {Uruchom # elementów} other {Uruchom # elementu}}",
+    "stop": "{count, plural, one {Zatrzymaj # element} few {Zatrzymaj # elementy} many {Zatrzymaj # elementów} other {Zatrzymaj # elementu}}",
+    "shutdown": "{count, plural, one {Wyłącz # maszynę} few {Wyłącz # maszyny} many {Wyłącz # maszyn} other {Wyłącz # maszyny}}",
+    "delete": "{count, plural, one {Usuń # element} few {Usuń # elementy} many {Usuń # elementów} other {Usuń # elementu}}",
+    "selectAll": "Zaznacz wszystko",
+    "clearSelection": "Wyczyść zaznaczenie",
+    "confirm": {
+      "machines": "Zaznaczone maszyny",
+      "stop": {
+        "title": "{count, plural, one {Zatrzymać # maszynę?} few {Zatrzymać # maszyny?} many {Zatrzymać # maszyn?} other {Zatrzymać # maszyny?}}",
+        "confirm": "Zatrzymaj",
+        "pending": "Zatrzymywanie…"
+      },
+      "shutdown": {
+        "title": "{count, plural, one {Wyłączyć # maszynę?} few {Wyłączyć # maszyny?} many {Wyłączyć # maszyn?} other {Wyłączyć # maszyny?}}",
+        "confirm": "Wyłącz",
+        "pending": "Wyłączanie…"
+      },
+      "delete": {
+        "title": "{count, plural, one {Usunąć # maszynę?} few {Usunąć # maszyny?} many {Usunąć # maszyn?} other {Usunąć # maszyny?}}",
+        "confirm": "Usuń",
+        "pending": "Usuwanie…"
+      }
+    }
+  },
+  "search": {
+    "placeholder": "Szukaj maszyn",
+    "label": "Szukaj po nazwie, adresie, tagu, notatce, APK lub pakiecie"
+  },
+  "filters": {
+    "button": "Filtruj i sortuj",
+    "title": "Filtruj i sortuj urządzenia",
+    "description": "Zmiany są stosowane od razu.",
+    "source": {
+      "label": "Rodzaj",
+      "all": "Wszystkie źródła",
+      "managed": "Android",
+      "external": "Zewnętrzny Android",
+      "vm": "Maszyna wirtualna",
+      "container": "Kontener",
+      "remote": "Pulpit zdalny"
+    },
+    "status": {
+      "label": "Stan",
+      "all": "Wszystkie stany",
+      "running": "Uruchomione",
+      "stopped": "Zatrzymane",
+      "working": "W toku",
+      "error": "Wymaga uwagi",
+      "ready": "Zweryfikowane i połączone",
+      "disconnected": "Rozłączone",
+      "verification": "Wymaga weryfikacji",
+      "paused": "Wstrzymane lub uśpione"
+    },
+    "owner": {
+      "label": "Własność",
+      "all": "Wszyscy właściciele",
+      "mine": "Moje",
+      "others": "Innych użytkowników"
+    },
+    "sort": {
+      "label": "Sortuj według",
+      "smart": "Inteligentnie",
+      "name": "Nazwa A–Z",
+      "descending": "Nazwa Z–A",
+      "running": "Najpierw uruchomione",
+      "recent": "Ostatnio otwierane"
+    },
+    "view": {
+      "label": "Widok",
+      "gallery": "Galeria",
+      "list": "Lista"
+    },
+    "host": {
+      "label": "Host",
+      "all": "Wszystkie hosty"
+    },
+    "tag": {
+      "label": "Tag",
+      "all": "Wszystkie tagi"
+    }
+  },
+  "pagination": {
+    "label": "{section} – strony",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "page": "Strona {page, number} z {total, number}"
+  },
+  "unavailable": {
+    "external": "Nie udało się wczytać urządzeń zewnętrznych",
+    "managed": "Nie udało się wczytać urządzeń wirtualnych",
+    "all": "Lista urządzeń jest niedostępna",
+    "refreshFailed": "Nie udało się odświeżyć listy urządzeń",
+    "partialDescription": "Wyświetlane są dostępne maszyny. Stan może być nieaktualny.",
+    "description": "Spróbuj ponownie wczytać listę urządzeń.",
+    "vm": "Nie udało się wczytać maszyn wirtualnych",
+    "container": "Nie udało się wczytać kontenerów",
+    "remote": "Nie udało się wczytać pulpitów zdalnych"
+  },
+  "empty": {
+    "title": "Brak urządzeń",
+    "description": "Tutaj pojawią się urządzenia, do których masz dostęp.",
+    "add": {
+      "any": "Dodaj maszynę, aby korzystać z niej w tej konsoli.",
+      "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
+      "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
+      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów.",
+      "container-workspace": "Uruchom na serwerze aplikację, na przykład Firefox lub LibreOffice, albo pulpit Linuksa.",
+      "remote-desktop": "Zapisz adres komputera, aby korzystać z niego tutaj przez RDP, VNC lub SSH."
+    }
+  },
+  "noResults": {
+    "title": "Brak pasujących urządzeń",
+    "titleAvailable": "Brak dopasowań wśród dostępnych urządzeń",
+    "description": "Spróbuj innej nazwy urządzenia, APK lub pakietu albo wyczyść bieżące filtry.",
+    "clear": "Wyczyść wyszukiwanie i filtry"
+  },
+  "row": {
+    "select": "Zaznacz {name} ({id})",
+    "actionsFor": "Działania dla {name}"
+  },
+  "tile": {
+    "screenOf": "Ekran urządzenia {name}",
+    "open": "Otwórz {name}",
+    "openWithId": "Otwórz {name} ({id})",
+    "quickAction": "{action} — {name}"
+  },
+  "chooser": {
+    "options": "Rodzaje maszyn",
+    "android": {
+      "title": "Urządzenie z Androidem",
+      "description": "Telefon lub tablet z Androidem działający na Twoim serwerze."
+    },
+    "external": {
+      "title": "Zewnętrzny Android",
+      "description": "Telefon lub maszyna z Androidem, którą już masz, przez USB lub Wi-Fi."
+    },
+    "virtual-machine": {
+      "title": "Maszyna wirtualna",
+      "description": "Windows, Linux lub inny system na jednym z Twoich hostów."
+    },
+    "container-workspace": {
+      "title": "Aplikacja lub pulpit",
+      "description": "Firefox, VS Code albo cały pulpit Linuksa w kontenerze."
+    },
+    "remote-desktop": {
+      "title": "Pulpit zdalny",
+      "description": "Komputer, który już masz, przez RDP, VNC lub SSH."
+    }
+  },
+  "vm": {
+    "action": {
+      "start": "Uruchom",
+      "resume": "Wznów",
+      "shutdown": "Wyłącz",
+      "reboot": "Zrestartuj",
+      "pause": "Wstrzymaj",
+      "force-off": "Wymuś wyłączenie",
+      "reset": "Zresetuj"
+    }
+  },
+  "machineState": {
+    "stale": "Nieaktualny",
+    "state": {
+      "running": "Uruchomiona",
+      "paused": "Wstrzymana",
+      "stopped": "Zatrzymana",
+      "crashed": "Awaria",
+      "suspended": "Uśpiona",
+      "shuttingDown": "Wyłączanie",
+      "unknown": "Nieznany"
+    },
+    "reason": {
+      "user": "Przez użytkownika",
+      "migration": "Migracja",
+      "save": "Zapisywanie",
+      "dump": "Zrzut",
+      "io-error": "Błąd dysku",
+      "watchdog": "Watchdog",
+      "snapshot": "Migawka",
+      "api-error": "Błąd API",
+      "postcopy": "Migracja post-copy",
+      "postcopy-failed": "Błąd post-copy"
+    }
+  }
+}

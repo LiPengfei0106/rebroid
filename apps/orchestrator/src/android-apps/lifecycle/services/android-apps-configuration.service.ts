@@ -17,14 +17,16 @@ import {
   type UploadedApkReference,
 } from '../../../apk/contracts/apk-catalog.port';
 import { SettingsService } from '../../../settings/settings.service';
-import { CloneAndroidApplicationDto } from '../../common/dto/clone-android-application.dto';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import type {
+  CloneAndroidDevice,
+  CreateAndroidDevice,
+  UpdateAndroidDevice,
+  UpdateAndroidDeviceApk,
+} from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
 import { AndroidAppsApkInstallLifecycleService } from '../../provisioning/services/android-apps-apk-install-lifecycle.service';
@@ -33,8 +35,6 @@ import { AndroidApplicationFactory } from './android-application.factory';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
 import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
-import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
-import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   assertApplicationImageAccess,
@@ -46,6 +46,10 @@ import {
   appNameKey,
 } from '../utils/application-names';
 import { errorBody } from '../../../common/errors/error-body';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../../docker/contracts/engine-page-reads.port';
 import { assertContainerArgsAccess } from '../utils/application-container-args-access';
 import {
   EGRESS_GATEWAYS,
@@ -83,11 +87,12 @@ export class AndroidAppsConfigurationService {
     private readonly runtimePreparation: AndroidAppsRuntimePreparationService,
     private readonly settings: SettingsService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
-    private readonly writer: AndroidAppsStateWriter,
     private readonly features: FeatureFlagsService,
     private readonly redroidConfig: RedroidRuntimeConfigService,
     @Inject(EGRESS_GATEWAYS)
     private readonly gateways: Pick<EgressGatewaysPort, 'describeGateways'>,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
 
   async defaultImagePlayServices() {
@@ -99,13 +104,14 @@ export class AndroidAppsConfigurationService {
     );
     return {
       image: defaultContainerImage,
-      includesGooglePlay:
-        await this.runtimeImages.includesGooglePlay(reference),
+      includesGooglePlay: await this.engine.readForPage(() =>
+        this.runtimeImages.includesGooglePlay(reference),
+      ),
     };
   }
 
   async create(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     maxOpenApps?: number,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
@@ -162,7 +168,7 @@ export class AndroidAppsConfigurationService {
   }
 
   private async provision(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     settings: ApplicationSettings,
     containerImage: string,
     uploadedApk: UploadedApkReference | null,
@@ -183,8 +189,16 @@ export class AndroidAppsConfigurationService {
     if (uploadedApk) {
       this.applicationFactory.applyUploadedApk(app, uploadedApk);
     }
+    const reserve = () => this.transitions.createProvisionJob(app, maxOpenApps);
     await this.backgroundJobs.submit(
-      this.transitions.createProvisionJob(app, maxOpenApps),
+      // Turning the features off checks for routed devices and writes in one step; a device with a
+      // gateway is saved before that check or sees the features off.
+      app.egressGatewayId
+        ? this.features.runWithStableFlags(async () => {
+            assertEgressRoutingEnabled(this.features);
+            return reserve();
+          })
+        : reserve(),
       (reservation) => this.provisioning.provision(reservation),
     );
     await this.logs.append(app.id, 'Application record created', {
@@ -199,7 +213,7 @@ export class AndroidAppsConfigurationService {
 
   async clone(
     id: string,
-    dto: CloneAndroidApplicationDto,
+    dto: CloneAndroidDevice,
     maxOpenApps?: number,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
@@ -248,7 +262,7 @@ export class AndroidAppsConfigurationService {
 
   async update(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
     const { ownerUserId } = await this.queries.getStored(id);
@@ -289,7 +303,7 @@ export class AndroidAppsConfigurationService {
 
   private async updateConfiguration(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess: ApplicationImageAccess,
   ) {
     const stored = await this.queries.getStored(id);
@@ -370,21 +384,6 @@ export class AndroidAppsConfigurationService {
     );
   }
 
-  async switchProfile(id: string, dto: SwitchApplicationProfileDto) {
-    const app = await this.getAppForProfileChange(id);
-    if (this.backgroundJobs.hasWork(id)) {
-      throw new ConflictException(
-        errorBody(
-          'application_busy',
-          'Wait for the current app operation to finish before switching profiles.',
-          { retryable: true },
-        ),
-      );
-    }
-    await this.runtimePreparation.switchProfile(app, dto);
-    return this.writer.saveRuntimeReplacement(app);
-  }
-
   async deleteSavedProfile(id: string, profileName: string) {
     const app = await this.getAppForProfileChange(id);
     await this.runtimePreparation.deleteSavedPersistentProfile(
@@ -394,7 +393,7 @@ export class AndroidAppsConfigurationService {
     return this.queries.decorate(app);
   }
 
-  async updateApk(id: string, dto: UpdateAndroidApplicationApkDto) {
+  async updateApk(id: string, dto: UpdateAndroidDeviceApk) {
     const current = await this.reconciler.reconcileById(id);
     assertMutableApplication(current);
     const app = await this.apks.withReference(

@@ -43,8 +43,24 @@ jobs:
           turbo-scope: static-checks
           save-pnpm-store: ${{ github.ref == 'refs/heads/main' }}
 
+      # The libvirt release tarball and the generator inputs built from it,
+      # for the libvirt-rpc generated-output check. Keyed by the pin.
+      - name: Restore the libvirt generator inputs
+        id: libvirt-inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/libvirt-rpc/.cache
+          key: libvirt-rpc-inputs-${{ hashFiles('packages/libvirt-rpc/libvirt-release.json') }}
+
       - name: Run formatting, lint, type and repository checks
         run: pnpm check:static
+
+      - name: Save the libvirt generator inputs
+        if: ${{ github.ref == 'refs/heads/main' && steps.libvirt-inputs.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/libvirt-rpc/.cache
+          key: ${{ steps.libvirt-inputs.outputs.cache-primary-key }}
 
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
@@ -71,7 +87,7 @@ jobs:
           turbo-scope: web-tests
 
       - name: Run the web tests with coverage
-        run: pnpm turbo run test --filter=rebroid-web
+        run: pnpm turbo run test:coverage --filter=rebroid-web
 
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
@@ -104,13 +120,58 @@ jobs:
           turbo-scope: workspace-tests
 
       - name: Run the other workspace tests
-        run: pnpm turbo run test --filter='!rebroid-web'
+        run: pnpm turbo run test --filter='!rebroid-web' --filter='!@rebroid/agent-protocol'
+
+      # They limit how long a hostile agent may hold up the orchestrator, so
+      # nothing else may use the runner's processors meanwhile.
+      - name: Run the agent protocol tests on their own
+        run: pnpm turbo run test --filter=@rebroid/agent-protocol
+
+      # Needs gpg, which this runner has; the package's `test` script skips it.
+      - name: Run the libvirt-rpc signature tests
+        run: pnpm --filter @rebroid/libvirt-rpc test:gpg
 
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
         uses: ./.github/actions/save-turbo-cache
         with:
           turbo-scope: workspace-tests
+
+  # @rebroid/libvirt-rpc declares Node 20 or newer, unlike the apps, so its
+  # compiled tests also run on the older Node releases it supports.
+  libvirt-rpc-node-versions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    concurrency:
+      group: checks-libvirt-rpc-node-${{ matrix.node }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-rpc-node-${{ matrix.node }}
+
+      - name: Compile the libvirt-rpc tests
+        run: pnpm --filter @rebroid/libvirt-rpc build:test
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      # A shell glob: Node 20's test runner does not expand patterns itself.
+      - name: Run the libvirt-rpc tests on Node.js ${{ matrix.node }}
+        working-directory: packages/libvirt-rpc
+        run: node --test --test-timeout=30000 test-dist/*.spec.js
 
   build:
     runs-on: ubuntu-24.04
@@ -206,10 +267,173 @@ jobs:
           OCR_TEST_PYTHON: python
         run: pnpm test:backend-services
 
-  # Builds the four release images (app, display-sidecar, ocr-sidecar,
-  # egress-adapter) from the same bake group the publish workflow pushes, then
-  # starts the stack from them, so a broken image fails here before a release
-  # tag publishes anything.
+  # @rebroid/libvirt-rpc against libvirtd in a container built from the pinned
+  # release (no KVM): calls, errors and events on test:///default and
+  # volume streams on a directory pool.
+  libvirt-rpc-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-libvirt-rpc-integration-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-rpc-integration
+
+      - name: Read the pinned libvirt release
+        id: libvirt
+        run: |
+          jq -r '"version=\(.version)", "url=\(.url)", "sha256=\(.sha256)"' packages/libvirt-rpc/libvirt-release.json >> "$GITHUB_OUTPUT"
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      # Building libvirt takes minutes; its layers are cached per release
+      # through the build arguments. Pull requests only read the cache.
+      - name: Build the libvirt daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-rpc/integration
+          tags: localhost/rebroid/libvirt-rpc-daemon:${{ steps.libvirt.outputs.version }}
+          build-args: |
+            LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
+            LIBVIRT_URL=${{ steps.libvirt.outputs.url }}
+            LIBVIRT_SHA256=${{ steps.libvirt.outputs.sha256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=libvirt-rpc-daemon
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=libvirt-rpc-daemon,mode=min' || '' }}
+
+      - name: Run the libvirt daemon integration suite
+        run: pnpm --filter @rebroid/libvirt-rpc test:integration --no-build
+
+  # The orchestrator's libvirt adapter (host registry and connections) against
+  # the same containerised libvirtd, with the same image and layer cache.
+  libvirt-adapter-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-libvirt-adapter-integration-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-adapter-integration
+
+      - name: Read the pinned libvirt release
+        id: libvirt
+        run: |
+          jq -r '"version=\(.version)", "url=\(.url)", "sha256=\(.sha256)"' packages/libvirt-rpc/libvirt-release.json >> "$GITHUB_OUTPUT"
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      # The cache scope is the libvirt-rpc job's, so one build serves both.
+      - name: Build the libvirt daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-rpc/integration
+          tags: localhost/rebroid/libvirt-rpc-daemon:${{ steps.libvirt.outputs.version }}
+          build-args: |
+            LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
+            LIBVIRT_URL=${{ steps.libvirt.outputs.url }}
+            LIBVIRT_SHA256=${{ steps.libvirt.outputs.sha256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=libvirt-rpc-daemon
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=libvirt-rpc-daemon,mode=min' || '' }}
+
+      - name: Run the libvirt adapter integration suite
+        run: pnpm test:libvirt-adapter --no-build
+
+  # The VM console against libvirtd with the QEMU driver (TCG, no KVM) and a tiny
+  # guest, in two containers: the daemon and a runner that shares its network and
+  # socket volumes. Not part of the aggregate `check` needs.
+  console-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-console-integration-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: console-integration
+
+      - name: Read the pinned libvirt release
+        id: libvirt
+        run: |
+          jq -r '"version=\(.version)", "url=\(.url)", "sha256=\(.sha256)"' packages/libvirt-rpc/libvirt-release.json >> "$GITHUB_OUTPUT"
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      - name: Build the console harness daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-adapter/integration/console
+          file: packages/libvirt-adapter/integration/console/daemon.Dockerfile
+          tags: localhost/rebroid/console-harness-daemon:${{ steps.libvirt.outputs.version }}
+          build-args: |
+            LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
+            LIBVIRT_URL=${{ steps.libvirt.outputs.url }}
+            LIBVIRT_SHA256=${{ steps.libvirt.outputs.sha256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=console-harness-daemon
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=console-harness-daemon,mode=min' || '' }}
+
+      - name: Run the console integration suite
+        run: pnpm test:console-integration --no-build
+
+  # Builds the five release images (app, display-sidecar, ocr-sidecar,
+  # egress-adapter, host-agent) from the same bake group the publish workflow
+  # pushes, then starts the stack from them and upgrades the last release to
+  # them, so a broken image or upgrade fails here before a release tag publishes
+  # anything.
   # Layers come from the GitHub Actions cache; pull requests only read it, and
   # the publish job reads what this job saved for the tag.
   release-images:
@@ -226,6 +450,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The upgrade test finds the last release and its compose.yaml.
+          fetch-depth: 0
+          filter: blob:none
 
       # The runner is discarded after the job, so skip removing the builder.
       - name: Set up Docker Buildx
@@ -237,9 +464,9 @@ jobs:
       # cached too, so nothing new is saved.
       - name: Key the web build cache
         id: web-cache
-        run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'packages/orchestrator-contracts/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
 
-      # webpack's persistent cache for `next build`, which layer caching cannot
+      # Turbopack's persistent cache for `next build`, which layer caching cannot
       # keep. Saved after the job from what the build left in its cache mount.
       - name: Restore the web build cache
         id: web-cache-read
@@ -260,7 +487,7 @@ jobs:
           restore-keys: web-next-cache-
 
       # An exact hit means the web inputs are unchanged, so the web build comes
-      # from the layer cache and moving webpack's cache (about 90 s) is skipped.
+      # from the layer cache and moving the build cache is skipped.
       - name: Move the web build cache into BuildKit
         if: ${{ steps.web-cache-read.outputs.cache-hit != 'true' && steps.web-cache-write.outputs.cache-hit != 'true' }}
         uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
@@ -270,8 +497,8 @@ jobs:
           skip-extraction: ${{ github.event_name == 'pull_request' }}
 
       # Untagged release names are latest, which compose.yaml runs. The app and
-      # display images are loaded for the stack test; ocr-sidecar and
-      # egress-adapter are only built.
+      # display images are loaded for the stack test; ocr-sidecar,
+      # egress-adapter and host-agent are only built.
       - name: Build the release images
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -283,6 +510,7 @@ jobs:
           set: |
             image-ocr-sidecar.output=type=cacheonly
             image-egress-adapter.output=type=cacheonly
+            image-host-agent.output=type=cacheonly
             image-app.output=type=docker
             image-display-sidecar.output=type=docker
 
@@ -291,7 +519,7 @@ jobs:
         working-directory: deploy
         run: |
           docker compose up --detach --no-build --pull never --wait --wait-timeout 300 \
-            rebroid display-sidecar firewall-agent external-adb
+            rebroid display-sidecar firewall-agent stream-relay external-adb
           curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/edge-health
           curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/login
 
@@ -301,3 +529,52 @@ jobs:
         run: |
           docker compose ps --all
           docker compose logs --no-color --tail 200
+
+      # The upgrade test takes the same names and ports.
+      - name: Remove the stack
+        working-directory: deploy
+        run: docker compose down --volumes
+
+      # Prints the logs of the stack it was on when it fails.
+      - name: Upgrade the last release to the built images
+        run: node scripts/release-upgrade.mjs
+
+      # A report only, so a scan that fails or finds something stops nothing:
+      # see CONTRIBUTING.md#known-vulnerabilities. Pull requests get theirs from
+      # the vulnerabilities workflow, which also scans the published images.
+      - name: Scan the lockfiles
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: source
+          target: ./
+          output: ${{ runner.temp }}/osv-lockfiles.json
+
+      - name: Scan the app image
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: image
+          target: ghcr.io/maeek/rebroid/app:latest
+          output: ${{ runner.temp }}/osv-app.json
+
+      - name: Scan the display sidecar image
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: image
+          target: ghcr.io/maeek/rebroid/display-sidecar:latest
+          output: ${{ runner.temp }}/osv-display-sidecar.json
+
+      - name: Report known vulnerabilities
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        env:
+          # `fixable-high` fails on high and critical ones with a fixed version.
+          FAIL_ON: none
+        run: |
+          node scripts/vulnerability-report.mjs --title 'Known vulnerabilities' --fail-on "$FAIL_ON" \
+            "$RUNNER_TEMP"/osv-{lockfiles,app,display-sidecar}.json >> "$GITHUB_STEP_SUMMARY"

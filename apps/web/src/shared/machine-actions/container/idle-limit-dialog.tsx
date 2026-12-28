@@ -1,0 +1,121 @@
+'use client'
+
+import { useState } from 'react'
+import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
+import { useTranslations } from 'next-intl'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
+import { FormField } from '@/components/ui/form-field'
+import { NumberInput } from '@/components/ui/number-input'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useAction } from '@/hooks/use-action'
+import { setContainerWorkspaceIdleLimitAction } from '@/server/orchestrator/container-workspaces/actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
+import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
+
+const stops = ['workspace', 'own', 'never'] as const
+type Stop = (typeof stops)[number]
+
+const { min, max } = workspaceTemplateLimits.idleMinutes
+const usualMinutes = 60
+
+const stopOf = ({ own, minutes }: ContainerWorkspace['idleLimit']): Stop => {
+  if (!own) return 'workspace'
+  return minutes === null ? 'never' : 'own'
+}
+
+const IdleLimitForm = ({
+  workspace,
+  onSaved
+}: {
+  workspace: Pick<ContainerWorkspace, 'id' | 'idleLimit'>
+  onSaved: (workspace: ContainerWorkspace) => void
+}) => {
+  const t = useTranslations('containerWorkspaces.idleLimit')
+  const { idleLimit } = workspace
+  const [stop, setStop] = useState(() => stopOf(idleLimit))
+  const [minutes, setMinutes] = useState(String(idleLimit.minutes ?? idleLimit.inheritedMinutes ?? usualMinutes))
+  const { run, pending, failure } = useAction()
+  const own = Number(minutes)
+  const invalid = stop === 'own' && !(Number.isInteger(own) && own >= min && own <= max)
+
+  const save = async () => {
+    if (invalid) return
+    const chosen: Record<Stop, number | null> = { workspace: null, own, never: 0 }
+    await run(async () =>
+      onSaved(unwrapActionResult(await setContainerWorkspaceIdleLimitAction(workspace.id, { minutes: chosen[stop] })))
+    )
+  }
+
+  const inherited =
+    idleLimit.inheritedMinutes === null ? t('inheritedNever') : t('inherited', { minutes: idleLimit.inheritedMinutes })
+  return (
+    <DialogForm
+      submitLabel={t('save')}
+      pendingLabel={t('saving')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void save()}
+    >
+      <div className='grid gap-3'>
+        <SegmentedControl
+          aria-label={t('label')}
+          value={stop}
+          disabled={pending}
+          options={stops.map(value => ({ value, label: t(`options.${value}`) }))}
+          onValueChange={setStop}
+        />
+        {stop === 'own' ? (
+          <FormField
+            layout='vertical'
+            label={t('minutes')}
+            error={invalid ? t('range', { min, max }) : undefined}
+          >
+            <NumberInput
+              value={minutes}
+              min={min}
+              max={max}
+              step={1}
+              buttonStep={15}
+              unit={t('unit')}
+              onChange={event => setMinutes(event.target.value)}
+            />
+          </FormField>
+        ) : (
+          <p className='text-sm text-foreground-muted'>{stop === 'never' ? t('never') : inherited}</p>
+        )}
+      </div>
+    </DialogForm>
+  )
+}
+
+/** Changes when one container stops because its screen is closed, or keeps it running. */
+export const IdleLimitDialog = ({
+  workspace,
+  open,
+  onOpenChange,
+  onSaved
+}: {
+  workspace: Pick<ContainerWorkspace, 'id' | 'idleLimit'>
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSaved: (workspace: ContainerWorkspace) => void
+}) => {
+  const t = useTranslations('containerWorkspaces.idleLimit')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size='md'
+      title={t('title')}
+      description={t('description')}
+    >
+      <IdleLimitForm
+        workspace={workspace}
+        onSaved={saved => {
+          onSaved(saved)
+          onOpenChange(false)
+        }}
+      />
+    </FormDialog>
+  )
+}

@@ -14,6 +14,7 @@ const command = (uses: string): AutomationCommand => ({
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: {},
   outputs: [],
   editor: {
@@ -26,8 +27,8 @@ const command = (uses: string): AutomationCommand => ({
 describe('ai run action model', () => {
   it('preserves the complete AI input through a visual prompt edit and YAML serialization', () => {
     const definition = parse(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Open Żappka
 spec:
@@ -81,20 +82,28 @@ spec:
     )
   })
 
-  it('lists permitted defaults and excludes unsupported commands', () => {
+  it('lists tools by effect, names the defaults and excludes unsupported commands', () => {
     const commands = selectableAiRunCommands([
       command('ai.run'),
       command('android.adbShell'),
       command('android.tap'),
       command('android.tapText'),
-      command('android.wait'),
-      command('android.getClipboard'),
+      command('flow.wait'),
+      command('android.network.resetPolicy'),
+      command('android.deleteFile'),
+      command('clipboard.read'),
       command('android.waitForText'),
       command('flow.stop'),
       command('vision.locate')
     ])
 
-    expect(commands.map(item => item.uses)).toEqual(['android.getClipboard', 'android.wait', 'vision.locate'])
-    expect(defaultAiRunCapabilities(commands)).toEqual(['android.getClipboard', 'android.wait', 'vision.locate'])
+    expect(commands.map(item => item.uses)).toEqual([
+      'clipboard.read',
+      'vision.locate',
+      'flow.wait',
+      'android.deleteFile',
+      'android.network.resetPolicy'
+    ])
+    expect(defaultAiRunCapabilities(commands)).toEqual(['vision.locate', 'flow.wait'])
   })
 })

@@ -9,7 +9,7 @@ import {
 import { parseStepInput } from '../shared/automation-step-utils'
 import { AutomationInputContext } from '../value-ref/automation-input-bindings'
 import type { AutomationActionEditorProps } from '../../actions/automation-action-definition'
-import type { AutomationActionStepForm } from '../../editor/builder-utils'
+import type { AutomationActionStepForm } from '../../editor/step-form'
 import type { AutomationStepReferenceOption } from '../value-ref/automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -69,7 +69,7 @@ export function AutomationStepEditor({
         key={`${step.clientKey}:${step.uses}`}
         value={{ command, input, stepOptions, patchInput }}
       >
-        {definition.renderEditor(editorProps)}
+        <definition.Editor {...editorProps} />
       </AutomationInputContext.Provider>
     </Section>
   )

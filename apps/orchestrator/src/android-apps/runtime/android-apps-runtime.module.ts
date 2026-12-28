@@ -6,13 +6,9 @@ import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persis
 import { AndroidAppsViewerModule } from '../viewer/android-apps-viewer.module';
 import { AndroidAppsRuntimeController } from './controllers/android-apps-runtime.controller';
 import { AndroidAppsRuntimeSnapshotController } from './controllers/android-apps-runtime-snapshot.controller';
-import { AndroidAppsRuntimeAccessService } from './services/android-apps-runtime-access.service';
-import { AndroidAppsRuntimeDeviceService } from './services/android-apps-runtime-device.service';
 import { AndroidAppsRuntimeDiagnosticsService } from './services/android-apps-runtime-diagnostics.service';
 import { AndroidAppsRuntimeSnapshotService } from './services/android-apps-runtime-snapshot.service';
 import { RuntimeDataFilesService } from './services/runtime-data-files.service';
-import { RuntimeDownloadFilesService } from './services/runtime-download-files.service';
-import { RuntimeDownloadVolumeService } from './services/runtime-download-volume.service';
 import { RuntimeFilePreviewService } from './services/runtime-file-preview.service';
 import { RuntimeUploadStreamService } from './services/runtime-upload-stream.service';
 
@@ -29,16 +25,11 @@ import { RuntimeUploadStreamService } from './services/runtime-upload-stream.ser
     AndroidAppsRuntimeSnapshotController,
   ],
   providers: [
-    AndroidAppsRuntimeAccessService,
-    AndroidAppsRuntimeDeviceService,
     AndroidAppsRuntimeDiagnosticsService,
     AndroidAppsRuntimeSnapshotService,
     RuntimeDataFilesService,
-    RuntimeDownloadFilesService,
-    RuntimeDownloadVolumeService,
     RuntimeFilePreviewService,
     RuntimeUploadStreamService,
   ],
-  exports: [AndroidAppsRuntimeAccessService],
 })
 export class AndroidAppsRuntimeModule {}

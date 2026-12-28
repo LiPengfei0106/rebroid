@@ -1,29 +1,19 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
+import type {
+  OrchestratorSettings,
+  UpdateOrchestratorSettings,
+} from '@rebroid/core/contracts/orchestrator-settings';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import type { SavedLogLevels } from './contracts/settings-ports';
 import { asRecord } from '../common/object-record';
-import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
-import { AiProviderSettingsService } from './ai-provider-settings.service';
-import { OrchestratorSettingsDto } from './dto/orchestrator-settings.dto';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
-import { UpdateOrchestratorSettingsDto } from './dto/update-orchestrator-settings.dto';
-import type { AndroidRenderingSettingsDto } from './dto/android-rendering-settings.dto';
-import type {
-  CreateAutomationAiProviderDto,
-  CreateAutomationAiProviderModelDto,
-  UpdateAutomationAiProviderDto,
-  UpdateAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider.dto';
 
 @Injectable()
 export class SettingsService {
-  constructor(
-    private readonly store: OrchestratorSettingsStore,
-    private readonly aiProviders: AiProviderSettingsService,
-  ) {}
+  constructor(private readonly store: OrchestratorSettingsStore) {}
 
-  async getSettings(): Promise<OrchestratorSettingsDto> {
+  async getSettings(): Promise<OrchestratorSettings> {
     return this.store.toPublicSettings(await this.store.getStoredSettings());
   }
 
@@ -60,16 +50,12 @@ export class SettingsService {
     return updated.externalDeviceTrustPolicy;
   }
 
-  async readAndroidRendering() {
-    return (await this.store.getStoredSettings()).androidRendering;
+  async readAndroidContainerSecurity() {
+    return (await this.store.getStoredSettings()).androidContainerSecurity;
   }
 
-  async updateAndroidRendering(androidRendering: AndroidRenderingSettingsDto) {
-    const updated = await this.store.updateSettings((current) => ({
-      ...current,
-      androidRendering,
-    }));
-    return updated.androidRendering;
+  async readAndroidRendering() {
+    return (await this.store.getStoredSettings()).androidRendering;
   }
 
   async updateDockerOperationLimits(limits: DockerOperationLimits) {
@@ -116,7 +102,7 @@ export class SettingsService {
     });
   }
 
-  async updateSettings(dto: UpdateOrchestratorSettingsDto) {
+  async updateSettings(dto: UpdateOrchestratorSettings) {
     const updated = await this.store.updateSettings((current) => ({
       ...current,
       ...dto,
@@ -148,72 +134,5 @@ export class SettingsService {
   async getMaxApkUploadBytes() {
     const settings = await this.getSettings();
     return settings.maxApkUploadSizeMb * 1024 * 1024;
-  }
-
-  listAiProviders() {
-    return this.aiProviders.listProviders();
-  }
-
-  listEnabledAiModelCatalog() {
-    return this.aiProviders.listEnabledModelCatalog();
-  }
-
-  checkAiProviderHealth(
-    providerId: string,
-    modelId?: string,
-    role?: AutomationAiProviderModelRole,
-  ) {
-    return this.aiProviders.checkProviderHealth(providerId, modelId, role);
-  }
-
-  checkAiProviderCandidateHealth(dto: CreateAutomationAiProviderDto) {
-    return this.aiProviders.checkCandidateHealth(dto);
-  }
-
-  listAiProviderRemoteModels(providerId: string) {
-    return this.aiProviders.listRemoteModels(providerId);
-  }
-
-  createAiProvider(dto: CreateAutomationAiProviderDto) {
-    return this.aiProviders.createProvider(dto);
-  }
-
-  updateAiProvider(providerId: string, dto: UpdateAutomationAiProviderDto) {
-    return this.aiProviders.updateProvider(providerId, dto);
-  }
-
-  deleteAiProvider(providerId: string) {
-    return this.aiProviders.deleteProvider(providerId);
-  }
-
-  createAiProviderModel(
-    providerId: string,
-    dto: CreateAutomationAiProviderModelDto,
-  ) {
-    return this.aiProviders.createProviderModel(providerId, dto);
-  }
-
-  updateAiProviderModel(
-    providerId: string,
-    modelId: string,
-    dto: UpdateAutomationAiProviderModelDto,
-  ) {
-    return this.aiProviders.updateProviderModel(providerId, modelId, dto);
-  }
-
-  deleteAiProviderModel(providerId: string, modelId: string) {
-    return this.aiProviders.deleteProviderModel(providerId, modelId);
-  }
-
-  downloadAiProviderModel(providerId: string, modelId: string, label?: string) {
-    return this.aiProviders.downloadProviderModel(providerId, modelId, label);
-  }
-
-  listActiveAiProviderModelDownloads(providerId: string) {
-    return this.aiProviders.listActiveProviderModelDownloads(providerId);
-  }
-
-  getAiProviderModelDownload(providerId: string, downloadId: string) {
-    return this.aiProviders.getProviderModelDownload(providerId, downloadId);
   }
 }

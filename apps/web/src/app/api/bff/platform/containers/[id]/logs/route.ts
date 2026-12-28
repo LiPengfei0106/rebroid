@@ -11,6 +11,7 @@ export const GET = (request: Request, context: RouteContext) =>
       const query = new URL(request.url).searchParams
       return readPlatformContainerLogs(
         {
+          hostId: query.get('host') ?? '',
           id: (await context.params).id,
           tail: readInteger(query.get('tail')) ?? 500,
           sinceSeconds: readInteger(query.get('sinceSeconds'))

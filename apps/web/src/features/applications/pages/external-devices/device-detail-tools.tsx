@@ -14,19 +14,18 @@ import { RuntimeToolPanelLayout } from '@/features/applications/viewer/tools/run
 import { sendBff } from '@/lib/http/bff'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
-import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
+import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
+import { pagePath } from '@/shared/navigation/path'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import { ExternalDeviceConnection } from './device-connection'
 import { ExternalDeviceDesktopModeCheck } from './device-desktop-mode'
 import type { ExternalDevice, ExternalDeviceLogcat } from '@/shared/contracts/external-device'
+import type { Route } from 'next'
 
 export function RememberExternalDevice({ id }: { id: string }) {
   useEffect(() => {
-    void rememberRecentAppAction(id)
-      .then(notifyRecentAppsUpdated)
-      .catch(() => undefined)
+    rememberRecentApp(id)
   }, [id])
   return null
 }
@@ -48,7 +47,7 @@ export function ExternalDetailConnection({
   canUse: boolean
   owned: boolean
   viewerAttachmentId?: string | null
-  resumeWorkflowHref?: string
+  resumeWorkflowHref?: Route
 }) {
   const t = useTranslations('applications.externalDevices.tools')
   const router = useRouter()
@@ -76,7 +75,7 @@ export function ExternalDetailConnection({
           )
             router.refresh()
         }}
-        onForget={() => router.replace('/devices')}
+        onForget={() => router.replace(pagePath('/machines'))}
       />
       {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
         <Button

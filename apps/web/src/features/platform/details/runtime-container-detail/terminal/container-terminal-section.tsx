@@ -30,11 +30,14 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
-import { terminalFontSizes, useContainerTerminal, type TerminalStatus } from './use-container-terminal'
+import { terminalFontSizes } from '@/shared/ui/terminal/terminal-font-size'
+import { useContainerTerminal } from './use-container-terminal'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
-import '@xterm/xterm/css/xterm.css'
+import type { TerminalStatus } from '@/shared/ui/terminal/use-terminal'
+import type { Route } from 'next'
 
 /** Android has no passwd file, so users are sent as numeric IDs the engine needs no lookup for. */
 const terminalUsers = [
@@ -82,7 +85,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
       unavailable={unavailable}
       deviceHref={
         container.applicationId && !isContainerRunning(container)
-          ? `/devices/${encodeURIComponent(container.applicationId)}`
+          ? resourceMachineHref(container.labels, container.applicationId)
           : undefined
       }
     />
@@ -172,7 +175,7 @@ export const ContainerTerminalContent = ({
   containerName?: string
   startedAt?: string
   unavailable?: string
-  deviceHref?: string
+  deviceHref?: Route
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails.terminal')

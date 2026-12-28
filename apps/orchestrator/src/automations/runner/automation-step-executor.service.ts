@@ -1,9 +1,6 @@
-import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import {
-  ANDROID_APPS_AUTOMATION,
-  type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationDefinitionStep,
   AutomationRefStep,
@@ -14,11 +11,16 @@ import {
 } from '@rebroid/core/automation/definition';
 import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
-import { AutomationCommandFailure } from '../commands/automation-command-failure';
+import {
+  StepExpiredError,
+  StepTimeLimitError,
+  TargetOperationError,
+} from '../../workflow-targets/contracts/machine-ports';
+import { hasPortsFor } from '../commands/target-ports';
 import type {
-  AutomationCommandContext,
   AutomationCommandExecutor,
   AutomationCommandResult,
+  AutomationCommandContext,
 } from '../commands/automation-command.types';
 import { adHocAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationConditionService } from '../condition/automation-condition.service';
@@ -26,8 +28,8 @@ import { workflowInputReference } from '../definition/workflow-inputs';
 import { resolveActionInputBindings } from '../definition/automation-action-input-bindings';
 import { AutomationRun } from '../entities/automation-run.entity';
 import {
-  capturesScreen,
   createStepCommandDispatch,
+  readsScreenItself,
 } from './automation-step-command-dispatch';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
 import { automationPublicFailure } from './automation-public-failure';
@@ -39,14 +41,19 @@ import {
 
 const stoppedExecution = { failed: false, stopped: true } as const;
 
-/** Settles when the signal aborts even if the work ignores it, so a step timeout always ends the step. */
+/**
+ * Settles when the signal aborts even if the work ignores it, so a step timeout
+ * always ends the step. Work that fails at once can still say what it left behind.
+ */
 const untilAborted = <T>(work: Promise<T>, signal: AbortSignal) => {
   if (signal.aborted) return Promise.reject(signal.reason as Error);
   return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason as Error);
+    const onAbort = () => setImmediate(() => reject(signal.reason as Error));
     signal.addEventListener('abort', onAbort, { once: true });
     work
-      .then(resolve, reject)
+      .then((value) => {
+        if (!signal.aborted) resolve(value);
+      }, reject)
       .finally(() => signal.removeEventListener('abort', onAbort));
   });
 };
@@ -73,13 +80,6 @@ const isTimeoutError = (error: unknown): boolean => {
   return timedOutMessage.test(error.message);
 };
 
-class StepTimeoutError extends AutomationCommandFailure {
-  override readonly name = 'TimeoutError';
-  constructor(timeoutMs: number) {
-    super(`Step timed out after ${timeoutMs}ms.`, 'uncertain');
-  }
-}
-
 /** Ends the step's own work when its timeout passes, on top of the run's cancellation. */
 const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
   if (step.timeoutMs === undefined)
@@ -91,7 +91,7 @@ const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
     };
   const controller = new AbortController();
   const timer = setTimeout(
-    () => controller.abort(new StepTimeoutError(step.timeoutMs ?? 0)),
+    () => controller.abort(new StepTimeLimitError(step.timeoutMs ?? 0)),
     step.timeoutMs,
   );
   return {
@@ -133,8 +133,6 @@ export class AutomationStepExecutorService {
     private readonly aiHarness: AutomationAiHarnessService,
     private readonly recorder: AutomationRunnerRecorderService,
     private readonly conditions: AutomationConditionService,
-    @Inject(ANDROID_APPS_AUTOMATION)
-    private readonly applications: AndroidAppsAutomationPort,
   ) {}
 
   async executeSteps(
@@ -177,6 +175,8 @@ export class AutomationStepExecutorService {
     if ('uses' in step) {
       return this.executeActionStep(state, run, step, options);
     }
+    if (state.target.authorizesEveryStep)
+      await state.target.reauthorize?.(options.abortSignal);
     if (step.type === 'condition') {
       return this.executeConditionStep(state, run, step, options);
     }
@@ -200,10 +200,10 @@ export class AutomationStepExecutorService {
     const started = await this.recorder.recordActionStarted(run, occurrence);
     if (!started || options.abortSignal.aborted) return stoppedExecution;
     const commands = createStepCommandDispatch(
-      this.applications,
       state,
       options,
       step.uses,
+      this.registry.needsOf,
     );
     const ocrExchanges =
       run.automationId && !run.automationId.startsWith(adHocAutomationIdPrefix)
@@ -233,7 +233,10 @@ export class AutomationStepExecutorService {
     }
     if ('error' in outcome && timeout.expired?.aborted) {
       outcome = {
-        error: timeout.expired.reason as Error,
+        error:
+          outcome.error instanceof StepExpiredError
+            ? outcome.error
+            : (timeout.expired.reason as Error),
         timedOut: true,
       };
     }
@@ -311,10 +314,6 @@ export class AutomationStepExecutorService {
     try {
       const commandContext = {
         privateTextAssertion: usesSecret,
-        ...this.applications.automationAdapters(
-          state.canUseInternet,
-          state.target,
-        ),
         recordOcrExchange,
       };
       const executeCommand = this.nestedCommandExecutor(
@@ -323,12 +322,13 @@ export class AutomationStepExecutorService {
         { dispatch, withTarget },
       );
       const commandInput = this.actionCommandInput(step, state);
-      const execute = async (app: AutomationExecutionState['app']) => {
+      const execute = async (ports: TargetAdapters) => {
         if (usesSecret) await state.assertSecretAccess?.();
         return this.registry.execute(step.uses, commandInput, {
           ...commandContext,
-          app,
+          ...ports,
           aiHarness: this.aiHarness,
+          hasSecretInput: Boolean(state.secretInputs?.size),
           runId: state.runId,
           ownerUserId: run.ownerUserId,
           stepId: step.id,
@@ -337,10 +337,12 @@ export class AutomationStepExecutorService {
           abortSignal: options.abortSignal,
           deadline,
           executeCommand,
-          withTarget:
-            step.uses === 'ai.run' || capturesScreen(step.uses)
-              ? withTarget
-              : undefined,
+          canExecute: (uses) =>
+            hasPortsFor(
+              state.target.adapters(state),
+              this.registry.needsOf(uses),
+            ),
+          withTarget: readsScreenItself(step.uses) ? withTarget : undefined,
         });
       };
       const result = await untilAborted(
@@ -364,12 +366,7 @@ export class AutomationStepExecutorService {
   private nestedCommandExecutor(
     commandContext: Pick<
       AutomationCommandContext,
-      | 'adb'
-      | 'display'
-      | 'networkPolicy'
-      | 'privateTextAssertion'
-      | 'recordOcrExchange'
-      | 'runId'
+      'privateTextAssertion' | 'recordOcrExchange' | 'runId'
     >,
     options: AutomationStepExecutionOptions,
     {
@@ -388,15 +385,15 @@ export class AutomationStepExecutorService {
       if (options.abortSignal.aborted) {
         throw new ConflictException('Automation run was canceled.');
       }
-      const execute = (app: AutomationExecutionState['app']) =>
+      const execute = async (ports: TargetAdapters) =>
         this.registry.execute(uses, input, {
           ...commandContext,
-          app,
+          ...ports,
           aiDriven: true,
           abortSignal: signal,
           deadline,
           visionSnapshot,
-          withTarget: capturesScreen(uses) ? withTarget : undefined,
+          withTarget: readsScreenItself(uses) ? withTarget : undefined,
         });
       return dispatch(uses, signal, execute);
     };
@@ -431,6 +428,8 @@ export class AutomationStepExecutorService {
     if ('error' in outcome) {
       const { error } = outcome;
       const failure = automationPublicFailure(error);
+      const operation =
+        error instanceof TargetOperationError ? error : undefined;
       if (failure.redacted) {
         this.logger.warn(
           `Step ${occurrence.stepId} of automation run ${run.id} failed: ${getErrorMessage(error)}`,
@@ -441,7 +440,8 @@ export class AutomationStepExecutorService {
         state,
         occurrence,
         failure.message,
-        error instanceof AutomationCommandFailure ? error.outcome : undefined,
+        operation?.outcome,
+        ...(operation?.data ? [operation.data] : []),
       );
       if (!saved) return undefined;
       return { ending: outcome.timedOut ? 'timeout' : 'failure', stop: false };

@@ -1,11 +1,12 @@
 # syntax=docker/dockerfile:1.7
 
-# One image for the orchestrator, web, edge proxy and firewall agent. Each
-# Compose service runs one role with its own user, capabilities and network:
-#   rebroid-app orchestrator | web | edge | firewall-agent
+# One image for the orchestrator, web, edge proxy, firewall agent and stream
+# relay. Each Compose service runs one role with its own user, capabilities and
+# network:
+#   rebroid-app orchestrator | web | edge | firewall-agent | stream-relay
 # Build from the repository root: docker build -f deploy/app/Dockerfile .
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /workspace
 # Node.js 25 and later no longer bundle Corepack.
 RUN npm install --global corepack@0.37.0 && corepack enable
@@ -16,12 +17,27 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/display-sidecar-contracts/package.json packages/display-sidecar-contracts/package.json
+COPY packages/agent-protocol/package.json packages/agent-protocol/package.json
+COPY packages/engine-adapter/package.json packages/engine-adapter/package.json
+COPY packages/libvirt-adapter/package.json packages/libvirt-adapter/package.json
+COPY packages/libvirt-rpc/package.json packages/libvirt-rpc/package.json
+COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-orchestrator... --frozen-lockfile
 
 FROM orchestrator-deps AS orchestrator-build
 COPY packages/core /workspace/packages/core
 COPY packages/display-sidecar-contracts /workspace/packages/display-sidecar-contracts
+COPY packages/agent-protocol /workspace/packages/agent-protocol
+COPY packages/engine-adapter /workspace/packages/engine-adapter
+COPY packages/libvirt-adapter /workspace/packages/libvirt-adapter
+COPY packages/libvirt-rpc /workspace/packages/libvirt-rpc
+COPY packages/rfb /workspace/packages/rfb
 RUN pnpm --filter @rebroid/core build
+RUN pnpm --filter @rebroid/libvirt-rpc build
+RUN pnpm --filter @rebroid/rfb build
+RUN pnpm --filter @rebroid/agent-protocol build
+RUN pnpm --filter @rebroid/engine-adapter build
+RUN pnpm --filter @rebroid/libvirt-adapter build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-orchestrator deploy --prod /out
 COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator
@@ -33,14 +49,15 @@ RUN apk add --no-cache libc6-compat python3 make g++
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
-COPY packages/orchestrator-contracts/package.json packages/orchestrator-contracts/package.json
+COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-web... --frozen-lockfile
 
 FROM web-deps AS web-build
 WORKDIR /workspace/apps/web
-# Workspace packages are symlinked; Next compiles @rebroid/core from source.
+# Workspace packages are symlinked; Next compiles @rebroid/core and @rebroid/rfb from source.
+# The cache mount keeps Turbopack's build cache between builds.
 COPY packages/core /workspace/packages/core
-COPY packages/orchestrator-contracts /workspace/packages/orchestrator-contracts
+COPY packages/rfb /workspace/packages/rfb
 COPY apps/web ./
 RUN --mount=type=cache,target=/workspace/apps/web/.next/cache \
   pnpm build
@@ -58,7 +75,28 @@ COPY apps/firewall-agent/src /workspace/apps/firewall-agent/src
 WORKDIR /workspace/apps/firewall-agent
 RUN pnpm build
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
+FROM base AS stream-relay-build
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/stream-relay/package.json apps/stream-relay/package.json
+COPY packages/core/package.json packages/core/package.json
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-stream-relay... --frozen-lockfile
+COPY packages/core /workspace/packages/core
+RUN pnpm --filter @rebroid/core build
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-stream-relay deploy --prod /out
+COPY apps/stream-relay/tsconfig.json apps/stream-relay/tsconfig.build.json /workspace/apps/stream-relay/
+COPY apps/stream-relay/src /workspace/apps/stream-relay/src
+WORKDIR /workspace/apps/stream-relay
+RUN pnpm build
+
+# The web client of the Selkies release in the workspace images, which must be
+# the same version (container-workspaces/catalog/workspace-images.ts). Only the
+# listed files enter the image, with the licence (MPL-2.0).
+FROM base AS selkies-client
+ADD --checksum=sha256:b253093c104fa392b4370ae271e067bb574dc3479a60d3c72ca86168b7f52edb https://github.com/selkies-project/selkies/releases/download/2.3.1/selkies-2.3.1.tar.gz /selkies.tar.gz
+COPY deploy/stream-client/client-files.txt deploy/stream-client/copy-client.sh ./
+RUN sh copy-client.sh /selkies.tar.gz client-files.txt /client
+
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 ENV NODE_ENV=production
 # tini reaps processes. web: openssl makes the self-signed certificate and
 # su-exec drops root. edge: nginx and envsubst. firewall-agent: iptables,
@@ -107,15 +145,23 @@ COPY --from=firewall-agent-build /out/node_modules ./firewall-agent/node_modules
 COPY --from=firewall-agent-build /out/package.json ./firewall-agent/package.json
 COPY --from=firewall-agent-build /workspace/apps/firewall-agent/dist ./firewall-agent/dist
 
-COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/proxy-headers.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
+COPY --from=stream-relay-build /out/node_modules ./stream-relay/node_modules
+COPY --from=stream-relay-build /out/package.json ./stream-relay/package.json
+COPY --from=stream-relay-build /workspace/apps/stream-relay/dist ./stream-relay/dist
+
+COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/stream-headers.conf deploy/edge/stream-proxy.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
 COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entrypoint.sh
+# The page that shows container workspaces, and the client it loads.
+COPY --from=selkies-client /client /opt/rebroid-stream-client/
+COPY deploy/stream-client/client-files.txt deploy/stream-client/shell.html deploy/stream-client/shell.js deploy/stream-client/shell.css /opt/rebroid-stream-client/
 
 COPY --chmod=755 deploy/app/rebroid-app.sh /usr/local/bin/rebroid-app
 COPY deploy/app/supervisor.mjs deploy/app/log-lines.mjs ./
 
 # The orchestrator runs as root and keeps its state root-only; web and nginx's
 # workers run as the rebroid user, which owns only web's data and nginx's
-# scratch space.
+# scratch space. The stream relay runs as the same user in its own container; a
+# new volume at /run/rebroid-stream takes over the owner set here.
 RUN mkdir -p \
   /app/backups \
   /app/data \
@@ -124,6 +170,7 @@ RUN mkdir -p \
   /app/web-data \
   /app/workflow-secrets \
   /run/rebroid-firewall \
+  /run/rebroid-stream \
   /opt/rebroid/web/apps/web/.next/cache \
   /tmp/nginx/client \
   /tmp/nginx/fastcgi \
@@ -131,7 +178,7 @@ RUN mkdir -p \
   /tmp/nginx/scgi \
   /tmp/nginx/uwsgi \
   && chmod 700 /app/backups /app/data /app/uploads /app/workflow-secrets \
-  && chown rebroid:rebroid /app/web-data /opt/rebroid/web/apps/web/.next/cache \
+  && chown rebroid:rebroid /app/web-data /run/rebroid-stream /opt/rebroid/web/apps/web/.next/cache \
   && chown -R rebroid:rebroid /tmp/nginx
 
 # The release this image was built from, recorded in backups. Set last so a

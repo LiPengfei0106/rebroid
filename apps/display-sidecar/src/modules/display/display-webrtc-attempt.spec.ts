@@ -60,6 +60,7 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
       detachedBootstrap += 1;
     },
     requestVideoReset: () => false,
+    sharedProfile: { bitrate: 16_000_000, audio: true },
     awaitVideoBootstrap: async () => bootstrap,
   };
   const bootstrap: ScrcpyVideoBootstrap = {
@@ -119,7 +120,7 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
       "a=rtpmap:96 H264/90000",
       "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
     ].join("\r\n"),
-    iceHost: "localhost",
+    iceAddresses: ["127.0.0.1"],
     maxFps: 30,
     audio: false,
     iceServers: [],
@@ -152,6 +153,10 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
       (reply) => (reply as Record<string, unknown>).type === "webrtc-profile",
     ) as Record<string, unknown>;
     assert.equal(profile.sourceAttemptId, "source");
+    // Follows the profile, which starts a new connection for the viewer.
+    assert.deepEqual(replies.slice(replies.indexOf(profile) + 1), [
+      { type: "profile-shared", bitrate: 16_000_000, audio: true },
+    ]);
     assert.match(String(profile.consumerAttemptId), /^[0-9a-f-]{36}$/);
     assert.equal(detachedBootstrap, 1);
 
@@ -275,7 +280,7 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
       "a=rtpmap:96 H264/90000",
       "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
     ].join("\r\n"),
-    iceHost: "localhost",
+    iceAddresses: ["127.0.0.1"],
     maxFps: 60,
     audio: false,
     allowClipboard: false,
@@ -404,7 +409,7 @@ test("a connected peer handles bursts without RTCP feedback", async (t) => {
           "a=rtpmap:96 H264/90000",
           "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
         ].join("\r\n"),
-        iceHost: "localhost",
+        iceAddresses: ["127.0.0.1"],
         maxFps: 60,
         audio: false,
         allowClipboard: false,
@@ -525,7 +530,7 @@ test("stopping an attempt survives failing finish and detach handlers", async (t
       "a=rtpmap:96 H264/90000",
       "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
     ].join("\r\n"),
-    iceHost: "localhost",
+    iceAddresses: ["127.0.0.1"],
     maxFps: 60,
     audio: false,
     allowClipboard: false,

@@ -3,11 +3,10 @@ import { CidrActionFields } from './cidr-action-fields'
 
 export const removeAllowedCidrAction = {
   ...createTextAction({
-    uses: 'container.network.removeAllowedCidr',
-    category: 'Network',
+    uses: 'android.network.removeAllowedCidr',
     iconKey: 'network',
     field: 'cidr',
     fieldLabel: 'network.cidrLabel'
   }),
-  renderEditor: CidrActionFields
+  Editor: CidrActionFields
 }

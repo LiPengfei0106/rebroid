@@ -1,71 +1,51 @@
-import {
-  isWorkflowInputKey,
-  maxWorkflowInputs,
-  maxWorkflowInputValueLength
-} from '@rebroid/core/automation/workflow-inputs'
-import { z } from 'zod'
-import type { RunnableAutomationOption } from './automation'
+import type { RunnableAutomationOption, WorkflowConnection } from './automation'
+import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type { Route } from 'next'
 
-const resourceId = z.string().min(1).max(120).regex(/^\S+$/)
-const label = (limit: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(limit)
-    .regex(/^[^\p{Cc}]+$/u)
-const profile = z.discriminatedUnion('binding', [
-  z.strictObject({ binding: z.literal('current') }),
-  z.strictObject({
-    binding: z.literal('pinned'),
-    profileMode: z.enum(['persistent', 'temporary']),
-    profileName: label(64)
-  })
-])
-
-const inputValues = z
-  .record(z.string().refine(isWorkflowInputKey), z.string().min(1).max(maxWorkflowInputValueLength))
-  .refine(values => Object.keys(values).length <= maxWorkflowInputs)
-export const reviewedShortcutInputs = z.strictObject({
-  inputRevision: z.int().nonnegative(),
-  attachmentId: resourceId.optional(),
-  values: inputValues
-})
-export type ReviewedShortcutInputs = z.infer<typeof reviewedShortcutInputs>
+export interface ReviewedShortcutInputs {
+  inputRevision: number
+  attachmentId?: string
+  values: Record<string, string>
+}
 export interface ShortcutInputReview {
   workflow: RunnableAutomationOption
   values: Record<string, string>
   attachmentId?: string
 }
-export type ShortcutRunResult = { review: ShortcutInputReview } | { runId: string; viewerHref: string | null }
+export type ShortcutRunResult =
+  | { review: ShortcutInputReview }
+  | {
+      runId: string
+      viewerHref: Route | null
+      /** The run of a virtual machine or a container, or null when the account may not open it. A device lists its own. */
+      runHref?: Route | null
+    }
 
-export const workflowShortcutInput = z.strictObject({
-  name: label(60),
-  automationId: resourceId,
-  presentation: z.enum(['stay-here', 'open-viewer-on-success']),
-  inputSettings: z
-    .strictObject({
-      revision: z.int().nonnegative(),
-      textValues: inputValues,
-      askBeforeRun: z.boolean()
-    })
-    .optional(),
-  target: z.discriminatedUnion('kind', [
-    z.strictObject({
-      kind: z.literal('managed'),
-      targetDeviceId: resourceId,
-      startPolicy: z.enum(['require-running', 'start-if-needed']),
-      profile
-    }),
-    z.strictObject({ kind: z.literal('external'), targetDeviceId: resourceId })
-  ])
-})
+type ShortcutProfile =
+  { binding: 'current' } | { binding: 'pinned'; profileMode: 'persistent' | 'temporary'; profileName: string }
 
-export const shortcutScope = z.enum(['all', 'managed', 'external'])
-export const shortcutIdentity = z.strictObject({ id: z.uuid(), revision: z.int().positive() })
-export type ShortcutScope = z.infer<typeof shortcutScope>
-export type WorkflowShortcutInput = z.infer<typeof workflowShortcutInput>
-export type ShortcutIdentity = z.infer<typeof shortcutIdentity>
+export interface WorkflowShortcutInput {
+  name: string
+  automationId: string
+  presentation: 'stay-here' | 'open-viewer-on-success'
+  inputSettings?: { revision: number; textValues: Record<string, string>; askBeforeRun: boolean }
+  target:
+    | {
+        kind: 'managed'
+        targetDeviceId: string
+        startPolicy: 'require-running' | 'start-if-needed'
+        profile: ShortcutProfile
+      }
+    | { kind: 'external'; targetDeviceId: string }
+    | VirtualMachineTargetRef
+    | ContainerTargetRef
+}
+
+export type ShortcutScope = 'all' | 'managed' | 'external'
+export interface ShortcutIdentity {
+  id: string
+  revision: number
+}
 
 export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentity {
   kind?: 'workflow'
@@ -76,23 +56,59 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   workflowName: string
 }
 
-export const deviceShortcutInput = z.strictObject({
-  kind: z.literal('device'),
-  name: label(60),
-  target: z.strictObject({ kind: z.enum(['managed', 'external']), targetDeviceId: resourceId })
-})
-export type DeviceShortcutInput = z.infer<typeof deviceShortcutInput>
-export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
+/** The machine that a shortcut opens. A container is one with a screen here, never one of a workflow. */
+export type MachineShortcutTarget =
+  | { kind: 'managed' | 'external'; targetDeviceId: string }
+  | VirtualMachineTargetRef
+  | { kind: 'container-workspace' | 'remote-desktop'; id: string }
+
+export type MachineShortcutKind = MachineShortcutTarget['kind']
+
+/** What draws the icon of a machine beside its name: what its kind keeps of these. */
+export interface MachinePicture {
+  icon?: string | null
+  imageId?: string
+  color?: string | null
+}
+
+export interface MachineShortcutInput {
+  /** The stored word for a shortcut that opens a machine of any kind. Only devices had them at first. */
+  kind: 'device'
+  name: string
+  target: MachineShortcutTarget
+}
+export interface MachineShortcut extends MachineShortcutInput, ShortcutIdentity {
   schemaVersion: 1
   createdAt: string
   updatedAt: string
   targetName: string
+  /** Missing until the machine is read. */
+  picture?: MachinePicture
+  /** The machine could not be read now, so its name is the last one known. */
+  unavailable?: true
 }
-export type SavedShortcut = WorkflowShortcut | DeviceShortcut
-export type ShortcutDeviceOption = { kind: 'managed' | 'external'; id: string; name: string; description?: string }
+export type SavedShortcut = WorkflowShortcut | MachineShortcut
 
-export interface ShortcutOptions {
-  canBrowseExternal: boolean
-  workflows: RunnableAutomationOption[]
-  targets: ShortcutDeviceOption[]
+/** A machine to choose for a shortcut. */
+export interface ShortcutMachine {
+  target: MachineShortcutTarget
+  name: string
+  /** Tells it apart from the others of its kind. */
+  description?: string
+  picture?: MachinePicture
+}
+export interface ShortcutMachines {
+  /** Grouped by kind. */
+  machines: ShortcutMachine[]
+  /** The kinds whose machines could not all be read, so some may be missing. */
+  unread: MachineShortcutKind[]
+}
+
+/** A device to choose for a workflow shortcut. */
+export type ShortcutDeviceOption = {
+  kind: 'managed' | 'external'
+  id: string
+  name: string
+  description?: string
+  connection?: WorkflowConnection
 }

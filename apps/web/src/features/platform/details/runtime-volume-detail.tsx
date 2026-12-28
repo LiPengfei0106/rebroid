@@ -11,11 +11,14 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   volumeDeviceHref,
+  volumeHref,
+  volumeRef,
   volumeRemovalBlocker,
   volumeSizeSummary
 } from '@/features/platform/components/runtime-volumes-section-model'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -25,7 +28,13 @@ import {
   removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import {
+  platformResourceViewHref,
+  platformResourceViewPage,
+  type PlatformResourceView
+} from '@/shared/model/platform/platform-resource-view'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -38,6 +47,8 @@ import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { PlatformVolume, PlatformVolumeDetails } from '@/shared/contracts/platform'
+
+type VolumeOnHost = PlatformVolumeDetails & { hostId: string }
 
 const sizePollIntervalMs = 5_000
 
@@ -59,9 +70,8 @@ export const readVolumeInspect = (inspect: unknown) => {
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
 const useVolumeMeasurement = (volume: PlatformVolume) => {
   const t = useTranslations('platformDetails.volume.size')
-  const failureText = useFailureText()
   const router = useRouter()
-  const [requesting, setRequesting] = useState(false)
+  const { run, pending: requesting } = useAction()
   const [requested, setRequested] = useState(false)
   const measuring = volume.size.state === 'measuring'
 
@@ -75,21 +85,18 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
     }
   })
 
-  const measure = async () => {
-    setRequesting(true)
-    try {
-      const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
-      if (volumeCount === 0) {
-        toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
-        return
-      }
-      setRequested(true)
-    } catch (error) {
-      toast({ title: t('measureError'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setRequesting(false)
-    }
-  }
+  const measure = () =>
+    run(
+      async () => {
+        const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
+        if (volumeCount === 0) {
+          toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
+          return
+        }
+        setRequested(true)
+      },
+      { failed: t('measureError') }
+    )
 
   return { measure, busy: requesting || requested || measuring, measuring: measuring || requested }
 }
@@ -148,7 +155,7 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
         <p className='text-sm text-foreground-muted'>
           {t.rich('unmeasured', {
             task: chunks => <strong className='font-medium'>{chunks}</strong>,
-            link: chunks => <ResourceLink href='/platform/scheduler'>{chunks}</ResourceLink>
+            link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
           })}
         </p>
       ) : null}
@@ -173,7 +180,7 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
 }
 
 /** Removes the volume after confirmation, or says why it can't be removed. */
-const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
+const RemoveVolumeAction = ({ hostId, volume }: { hostId: string; volume: PlatformVolume }) => {
   const t = useTranslations('platformDetails')
   const failureText = useFailureText()
   const router = useRouter()
@@ -186,7 +193,7 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
     if (removing) return
     setRemoving(true)
     try {
-      unwrapActionResult(await removePlatformVolumeAction(volume.name))
+      unwrapActionResult(await removePlatformVolumeAction(volumeRef({ hostId, name: volume.name })))
     } catch (error) {
       toast({ title: t('volume.removeError'), ...failureText.toastFields(error), variant: 'danger' })
       setRemoving(false)
@@ -195,7 +202,7 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
     // Stays removing while the page navigates away, so the volume can't be removed twice.
     setOpen(false)
     toast({ title: t('volume.removed'), variant: 'success' })
-    router.push('/runtime/volumes')
+    router.push(pagePath('/admin/docker/volumes'))
   }
 
   return (
@@ -252,10 +259,11 @@ const deviceField = (
   ]
 }
 
-const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
+const VolumeOverview = ({ details }: { details: VolumeOnHost }) => {
   const t = useTranslations('platformDetails')
   const formatters = useFormatters()
-  const { volume, relatedContainers } = details
+  const { hostId, volume, relatedContainers } = details
+  const isLocal = isLocalDockerHost(hostId)
   const inspect = readVolumeInspect(details.inspect)
   const optionCount = Object.keys(inspect.options).length
 
@@ -278,12 +286,13 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
               copyValue: inspect.mountpoint ?? undefined,
               code: inspect.mountpoint !== null,
               fullWidth: true
-            }
+            },
+            ...(isLocal ? [] : [{ label: t('volume.size.title'), value: t('volume.size.localOnly'), fullWidth: true }])
           ]}
         />
       </PlatformDetailPanel>
 
-      <VolumeSizePanel volume={volume} />
+      {isLocal ? <VolumeSizePanel volume={volume} /> : null}
 
       <PlatformDetailPanel
         title={t('volume.mountedBy')}
@@ -291,6 +300,7 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
       >
         {relatedContainers.length ? (
           <RelatedContainersGrid
+            hostId={hostId}
             containers={relatedContainers}
             relation='application'
           />
@@ -325,12 +335,10 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
         labels={volume.labels}
         resource='volume'
       />
-      <InspectTabLink href={platformResourceViewHref(volumePath(volume.name), 'inspect')} />
+      <InspectTabLink href={platformResourceViewHref(volumeHref({ hostId, name: volume.name }), 'inspect')} />
     </>
   )
 }
-
-const volumePath = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
 
 const VolumeOverviewLoading = () => {
   const t = useTranslations('platformDetails.volume')
@@ -339,24 +347,34 @@ const VolumeOverviewLoading = () => {
 
 export const RuntimeVolumePageContent = ({
   details,
+  hostName = null,
   view = 'overview',
   loading = false
 }: {
-  details?: PlatformVolumeDetails
+  details?: VolumeOnHost
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
   view?: PlatformResourceView
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails')
   const { locale } = useFormatters()
   const volume = details?.volume
+  const isLocal = details && isLocalDockerHost(details.hostId)
   return (
     <>
       <PageHeader
-        section={{ label: t('header.docker') }}
-        breadcrumbLabel={volume ? undefined : t('volume.panel')}
-        trail={[{ label: t('header.volumes'), href: '/runtime/volumes' }]}
+        page={platformResourceViewPage('/admin/docker/volumes/[hostId]/[name]', view)}
         title={volume?.name ?? <PageTitleSkeleton />}
-        actions={volume && !loading ? <RemoveVolumeAction volume={volume} /> : undefined}
+        resource={volume && hostName ? `${volume.name} · ${hostName}` : undefined}
+        actions={
+          details && !loading ? (
+            <RemoveVolumeAction
+              hostId={details.hostId}
+              volume={details.volume}
+            />
+          ) : undefined
+        }
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}
@@ -368,8 +386,13 @@ export const RuntimeVolumePageContent = ({
         meta={
           volume ? (
             <span className='inline-flex flex-wrap gap-x-2'>
-              <span>{volumeSizeSummary(volume.size, locale).value ?? t('volume.sizeNotMeasured')}</span>
-              <span>{`· ${t('volume.mountingCount', { count: volume.containers.length })}`}</span>
+              {isLocal ? (
+                <span>{volumeSizeSummary(volume.size, locale).value ?? t('volume.sizeNotMeasured')}</span>
+              ) : null}
+              <span>
+                {isLocal ? '· ' : null}
+                {t('volume.mountingCount', { count: volume.containers.length })}
+              </span>
             </span>
           ) : undefined
         }
@@ -377,7 +400,7 @@ export const RuntimeVolumePageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           label={t('navigation.volumeSections')}
-          path={volume ? volumePath(volume.name) : undefined}
+          path={details && volumeHref({ hostId: details.hostId, name: details.volume.name })}
           view={view}
         />
         {view === 'inspect' ? (

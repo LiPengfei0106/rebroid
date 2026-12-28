@@ -1,18 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { firewallServiceSettingsSchema, ocrServiceSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
-import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
-import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
@@ -20,8 +19,7 @@ import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { OcrServiceFields } from './ocr-service-fields'
 import { ServiceConnectionSection } from './service-connection-section'
 import { serviceMeta, type ServiceId } from './service-definitions'
@@ -51,9 +49,8 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   children?: ReactNode
 }) => {
   const t = useTranslations('platformServices')
-  const failureText = useFailureText()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const [form, setForm] = useState({ draft: initialSettings, saved: initialSettings })
   const snapshot = useRef(JSON.stringify(initialSettings))
   const { isFeatureEnabled } = useFeatureFlags()
@@ -92,25 +89,19 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
 
   const save = async () => {
     if (disabled || !hasChanges || !parsed.success) return
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
-      const services: Partial<OptionalServicesUiSettings> = {}
-      services[serviceId] = parsed.data
-      const result = await saveOrchestratorUiSettings({ services })
-      const savedSettings = result.services[serviceId]
-      setForm({ draft: savedSettings, saved: savedSettings })
-      saveFeedback.confirmSaved(JSON.stringify(savedSettings))
-      refresh()
-    } catch (error) {
-      toast({
-        title: t(`settingsPage.${messageId}.saveFailed`),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setSaving(false)
-    }
+    await run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        const services: Partial<OptionalServicesUiSettings> = {}
+        services[serviceId] = parsed.data
+        const result = await saveOrchestratorUiSettings({ services })
+        const savedSettings = result.services[serviceId]
+        setForm({ draft: savedSettings, saved: savedSettings })
+        saveFeedback.confirmSaved(JSON.stringify(savedSettings))
+        refresh()
+      },
+      { failed: t(`settingsPage.${messageId}.saveFailed`) }
+    )
   }
 
   return (
@@ -119,8 +110,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       baseline={loading ? undefined : saved}
     >
       <ServiceDetailLayout
-        title={t(`settingsPage.${messageId}.title`)}
-        navigation={{ section: { label: t('page.section'), href: '/admin' } }}
+        page={meta.page}
         loading={loading}
         health={unavailable ? undefined : initialHealth}
         healthNotice={{
@@ -129,7 +119,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           requestId,
           actions:
             !unavailable && !enabled ? (
-              <ResourceLink href={`/platform/features#${meta.featureKey}`}>
+              <ResourceLink href={withHash(pagePath('/admin/system/features'), meta.featureKey)}>
                 {t('settingsPage.manageFeature')}
               </ResourceLink>
             ) : undefined
@@ -178,7 +168,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           </SettingsSections>
         ) : null}
         {children}
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={loading ? 0 : Math.max(changeCount, hasChanges ? 1 : 0)}
           saving={saving}
           saved={saveFeedback.saved}
@@ -188,10 +178,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           onDiscard={discard}
         />
       </ServiceDetailLayout>
-      <UnsavedChangesGuard
-        dirty={!loading && hasChanges}
-        onDiscard={discard}
-      />
     </FieldChangesProvider>
   )
 }

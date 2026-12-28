@@ -14,7 +14,6 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
   OnModuleDestroy,
-  Optional,
 } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Automation } from '../entities/automation.entity';
@@ -28,13 +27,15 @@ import {
   AutomationRunTargetConflictError,
   ShortcutInvocationConflictError,
 } from '../persistence/automation-run-events.repository';
-import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import {
+  AutomationRunsRepository,
+  deviceHostId,
+} from '../persistence/automation-runs.repository';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import type {
   AdmitAutomationTargetWork,
   AutomationRunTargetOptions,
 } from './automation-runner-options';
-import { AutomationRunStartPolicy } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { adHocStepAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { RunnableAutomation } from './automation-runnable';
@@ -43,17 +44,26 @@ import {
   visitAutomationSteps,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
+import { deviceBusy } from '@rebroid/core/automation/schedule-skips';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
+import { errorBody } from '../../common/errors/error-body';
 import {
-  ANDROID_APPS_AUTOMATION,
-  type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+  WORKFLOW_TARGETS,
+  type AdmitTarget,
+  type FoundTarget,
+  type WorkflowTarget,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { admitWorkflowTarget } from './admit-workflow-target';
+import { assertTargetRuns } from './assert-target-runs';
+import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
+import { workflowTargetOf } from './automation-target-request';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
@@ -72,6 +82,8 @@ type ActiveRun = {
   abortController: AbortController;
   pendingTargetWork: Set<Promise<unknown>>;
 };
+
+type TargetRequest = Pick<AdmitTarget, 'target' | 'ownerUserId' | 'definition'>;
 
 @Injectable()
 export class AutomationRunnerService
@@ -97,9 +109,9 @@ export class AutomationRunnerService
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     private readonly egressRoutes: AutomationEgressRoutesService,
-    @Optional()
-    @Inject(ANDROID_APPS_AUTOMATION)
-    private readonly devices?: AndroidAppsAutomationPort,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
+    private readonly authorization: AutomationRunAuthorizationService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -123,6 +135,43 @@ export class AutomationRunnerService
 
   onModuleDestroy() {
     this.shutdown.abort();
+  }
+
+  /** Refuses a workflow that a kind of target cannot run. */
+  assertRunsOn(kind: WorkflowTarget['kind'], definition: AutomationDefinition) {
+    assertTargetRuns(this.targets.providerOf(kind), definition, this.commands);
+  }
+
+  /** Has the target checked as for a run by hand, without queueing one. */
+  async assertHasTarget(request: TargetRequest) {
+    await this.assertTarget(request);
+  }
+
+  /** Also refuses a target that cannot be reached now, and says why, as for a schedule. */
+  async assertReachableTarget(request: TargetRequest) {
+    await this.assertTarget({ ...request, unattended: true });
+  }
+
+  /** Why this device cannot take such a run, although others can. */
+  refusalOf(
+    device: FoundTarget,
+    request: Pick<AdmitTarget, 'target' | 'definition'>,
+  ) {
+    return device.refusalOf?.({ ...request, needsOf: this.commands.needsOf });
+  }
+
+  private async assertTarget(
+    request: TargetRequest & Pick<AdmitTarget, 'unattended'>,
+  ) {
+    const provider = this.targets.providerOf(request.target.kind);
+    if (!provider.authorizeBeforeAdmission)
+      this.features.assertEnabled(provider.feature);
+    await admitWorkflowTarget(
+      provider,
+      this.authorization,
+      { ...request, needsOf: this.commands.needsOf },
+      {},
+    );
   }
 
   validateBoundFields(
@@ -164,14 +213,15 @@ export class AutomationRunnerService
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     if (trigger !== AutomationRunTrigger.Manual)
       assertUnattendedWorkflow(definition);
-    if (definition.spec.inputs?.length || options.inputs !== undefined) {
+    const declared = valueInputs(definition.spec.inputs);
+    if (declared.length || options.inputs !== undefined) {
       const inputs = resolveWorkflowInputs(
         automation,
         definition,
         options.inputs,
       );
       this.validateBoundFields(definition, inputs);
-      const usesSavedSecret = definition.spec.inputs?.some(
+      const usesSavedSecret = declared.some(
         (i) =>
           i.type === 'secret' &&
           !Object.hasOwn(options.inputs ?? {}, i.key) &&
@@ -227,7 +277,7 @@ export class AutomationRunnerService
     );
   }
 
-  /** One step tried from a device's Workflows tab: a run without a stored workflow or run history entry. */
+  /** One step tried from a machine's Workflows tab: a run without a stored workflow or run history entry. */
   enqueueStepTrial(
     ownerUserId: string,
     definition: AutomationDefinition,
@@ -268,24 +318,25 @@ export class AutomationRunnerService
 
     let run;
     try {
-      const device = await this.devices?.getAutomationDevice?.(targetDeviceId);
-      const isExternal = device?.kind === 'external';
-      if (isExternal) {
-        this.features.assertEnabled('feature.external-devices');
-        if (device.ownerUserId !== runnable.entity.ownerUserId)
-          throw new NotFoundException('Target device was not found.');
-        const issue = externalDefinitionIssue(runnable.definition);
-        if (issue) throw new BadRequestException(issue);
-        if (
-          options.targetProfileName ||
-          options.targetProfileMode ||
-          options.startPolicy === AutomationRunStartPolicy.StartIfNeeded
-        ) {
-          throw new BadRequestException(
-            'External devices require a verified connection and do not accept startup or profile options.',
-          );
-        }
-      }
+      const target = workflowTargetOf(targetDeviceId, options);
+      const provider = this.targets.providerOf(target.kind);
+      if (!provider.authorizeBeforeAdmission)
+        this.features.assertEnabled(provider.feature);
+      const admitted = await admitWorkflowTarget(
+        provider,
+        this.authorization,
+        {
+          target,
+          ownerUserId: runnable.entity.ownerUserId,
+          definition: runnable.definition,
+          needsOf: this.commands.needsOf,
+          ...(trigger === AutomationRunTrigger.Schedule && {
+            unattended: true,
+          }),
+        },
+        options,
+      );
+      assertTargetRuns(provider, runnable.definition, this.commands);
       run = await this.events.enqueueRun(
         {
           automationId: runnable.entity.id,
@@ -293,11 +344,7 @@ export class AutomationRunnerService
           automationTriggerId: options.automationTriggerId ?? null,
           ownerUserId: runnable.entity.ownerUserId,
           targetDeviceId,
-          ...(isExternal && { targetKind: 'external' as const }),
-          ...(isExternal &&
-            options.targetAttachmentId && {
-              targetAttachmentId: options.targetAttachmentId,
-            }),
+          ...admitted,
           targetProfileMode: options.targetProfileMode ?? null,
           targetProfileName: options.targetProfileName ?? null,
           trigger,
@@ -318,17 +365,23 @@ export class AutomationRunnerService
           options.shortcutInvocation.invocationKey,
         );
         if (prior) {
+          // A run on a container stores the id that its name had, which the shortcut does not know.
+          const isOnDevice =
+            workflowTargetOf(targetDeviceId, options).kind === 'device';
           if (
             prior.shortcutId !== options.shortcutInvocation.shortcutId ||
             prior.shortcutRevision !==
               options.shortcutInvocation.shortcutRevision ||
             prior.automationId !== runnable.entity.id ||
             prior.targetDeviceId !== targetDeviceId ||
-            (prior.targetAttachmentId ?? null) !==
-              (options.targetAttachmentId ?? null)
+            (prior.targetHostId ?? deviceHostId) !==
+              (options.targetHostId ?? deviceHostId) ||
+            (isOnDevice &&
+              (prior.targetAttachmentId ?? null) !==
+                (options.targetAttachmentId ?? null))
           ) {
             throw new ConflictException(
-              'This invocation belongs to a different shortcut, revision or attachment.',
+              'This invocation belongs to a different shortcut, revision, machine or attachment.',
             );
           }
           return prior;
@@ -338,8 +391,15 @@ export class AutomationRunnerService
         this.ephemeralAutomations.delete(runnable.entity.id);
       }
       if (error instanceof AutomationRunTargetConflictError) {
+        const { busyMessage } = this.targets.providerOf(
+          workflowTargetOf(targetDeviceId, options).kind,
+        );
         throw new ConflictException(
-          `An automation run is already active for target device "${targetDeviceId}".`,
+          busyMessage
+            ? errorBody('workflow_machine_busy', busyMessage, {
+                statusCode: 409,
+              })
+            : deviceBusy(targetDeviceId),
         );
       }
       throw error;
@@ -371,7 +431,7 @@ export class AutomationRunnerService
     const active = this.getOrCreateActiveRun(runId);
     const cancellation = Promise.resolve().then(async () => {
       active.abortController.abort();
-      // Keep the run's reservation while admitted Android operations settle.
+      // Keep the run's reservation while admitted operations settle.
       await Promise.allSettled(active.pendingTargetWork);
       await this.egressRoutes.restoreRun(runId);
       return this.persistCancellation(runId);

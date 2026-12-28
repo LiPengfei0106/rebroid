@@ -2,16 +2,25 @@ import type {
   AutomationConditionExpression,
   AutomationValueRef,
 } from '@rebroid/core/automation/definition';
+import { runContextOutputs } from '@rebroid/core/automation/metadata';
+import type {
+  AndroidAutomationApplication,
+  ManagedAutomationApplication,
+} from '../../android-apps/contracts/android-apps-automation.port';
+import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
+import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { deviceConditionValues } from '../../android-apps/workflows/android-workflow-target';
 import { AutomationConditionService } from './automation-condition.service';
 
 const service = new AutomationConditionService();
 
-const managedApp = {
+const managedApp: ManagedAutomationApplication = {
   id: 'device-1',
+  name: 'Pixel',
   ownerUserId: 'user-1',
-  status: 'running',
+  status: AndroidApplicationStatus.Running,
   statusMessage: null,
-  profileMode: 'persistent',
+  profileMode: ApplicationProfileMode.Persistent,
   profileName: 'work',
   containerId: 'container-1',
   containerName: 'rebroid-device-1',
@@ -20,7 +29,12 @@ const managedApp = {
   lastStartedAt: null,
   networkPolicyEnabled: false,
   networkPolicyAllowCidrs: '',
+  networkPolicyAllowInternet: true,
 };
+
+const conditionTarget = (app: AndroidAutomationApplication) => ({
+  conditionValues: () => deviceConditionValues(app),
+});
 
 const state = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -28,7 +42,7 @@ const state = (overrides: Record<string, unknown> = {}) =>
     trigger: 'manual',
     targetProfileMode: 'persistent',
     targetProfileName: 'work',
-    app: managedApp,
+    target: conditionTarget(managedApp),
     outputsByStepId: new Map<string, Record<string, unknown> | null>([
       ['read', { text: 'ready', items: ['a', { name: 'b' }], count: 2 }],
       ['empty', null],
@@ -172,6 +186,12 @@ describe('AutomationConditionService', () => {
       ).toBeUndefined();
     });
 
+    it('keeps a saved workflow with a retired run context key valid', () => {
+      const ref = runContext('device.packageName');
+      expect(() => service.validateValueRef(ref, outputs, 'ref')).not.toThrow();
+      expect(service.resolveValueRef(ref, state())).toBeUndefined();
+    });
+
     it('returns the referenced step output metadata', () => {
       expect(
         service.validateValueRef(output('text'), outputs, 'ref'),
@@ -231,14 +251,23 @@ describe('AutomationConditionService', () => {
       ).toBe('work');
     });
 
+    it.each(runContextOutputs.map(({ key }) => key))(
+      'has a value on a managed device for the offered key %s',
+      (key) => {
+        expect(service.resolveValueRef(runContext(key), state())).toEqual(
+          expect.any(String),
+        );
+      },
+    );
+
     it('exposes only id and kind for external devices', () => {
       const external = state({
-        app: {
+        target: conditionTarget({
           id: 'phone-1',
           kind: 'external',
           ownerUserId: 'user-1',
           attachmentId: 'attachment-1',
-        },
+        }),
       });
       expect(service.resolveValueRef(runContext('device.id'), external)).toBe(
         'phone-1',

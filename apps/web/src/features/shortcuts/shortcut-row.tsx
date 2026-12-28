@@ -5,9 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -19,6 +17,8 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
+import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
+import { deviceWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { useAutomationRunEvents } from '@/shared/ui/automation/use-automation-run-events'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -30,8 +30,24 @@ import type {
   ShortcutInputReview,
   WorkflowShortcut
 } from '@/shared/contracts/workflow-shortcut'
+import type { Route } from 'next'
 
-type Invocation = { key: string; runId?: string; viewerHref?: string | null }
+type Invocation = { key: string; runId?: string; viewerHref?: Route | null; runHref?: Route | null }
+
+const runEndpoint = (target: WorkflowShortcut['target'], runId: string) => {
+  const run = encodeURIComponent(runId)
+  return isDeviceShortcutTarget(target)
+    ? `${deviceWorkflowRunsPath(target.targetDeviceId)}/${run}`
+    : `/api/bff/automations/runs/${run}/status`
+}
+
+/** A device lists its own runs. For any other machine the answer to the run says where it is, if the account may look. */
+const runHrefFor = (target: WorkflowShortcut['target'], { runId, runHref }: Invocation) => {
+  if (!runId) return null
+  if (!isDeviceShortcutTarget(target)) return runHref ?? null
+  const deviceHref = target.kind === 'managed' ? appResourceHref : externalDeviceHref
+  return deviceHref(target.targetDeviceId, 'workflows', { run: runId })
+}
 
 function runOutcomeKey(completed: boolean, failed: boolean) {
   if (completed) return 'completed'
@@ -57,21 +73,21 @@ function remember(key: string, value: Invocation | null) {
   }
 }
 
+const isStoredHref = (href: unknown): href is Route | null | undefined =>
+  href === undefined ||
+  href === null ||
+  (typeof href === 'string' &&
+    href.startsWith('/') &&
+    new URL(href, window.location.origin).origin === window.location.origin)
+
 function readInvocation(key: string): Invocation | null {
   try {
     const stored: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (!stored || typeof stored !== 'object') return null
-    const { key: invocationKey, runId, viewerHref } = stored as Record<string, unknown>
+    const { key: invocationKey, runId, viewerHref, runHref } = stored as Record<string, unknown>
     if (typeof invocationKey !== 'string' || (runId !== undefined && typeof runId !== 'string')) return null
-    if (
-      viewerHref !== undefined &&
-      viewerHref !== null &&
-      (typeof viewerHref !== 'string' ||
-        !viewerHref.startsWith('/') ||
-        new URL(viewerHref, window.location.origin).origin !== window.location.origin)
-    )
-      return null
-    return { key: invocationKey, runId, viewerHref }
+    if (!isStoredHref(viewerHref) || !isStoredHref(runHref)) return null
+    return { key: invocationKey, runId, viewerHref, runHref }
   } catch {
     return null
   }
@@ -121,9 +137,10 @@ export function ShortcutRow({
     task: async signal => {
       if (!runId) return
       try {
-        const target = encodeURIComponent(shortcut.target.targetDeviceId)
-        const endpoint = `/api/bff/devices/${target}/workflow-runs/${encodeURIComponent(runId)}`
-        const refreshed = await getBff<ApplicationWorkflowRun>(endpoint, signal)
+        const refreshed = await getBff<Pick<ApplicationWorkflowRun, 'id' | 'status'>>(
+          runEndpoint(shortcut.target, runId),
+          signal
+        )
         if (!signal.aborted) setSnapshot({ id: refreshed.id, status: refreshed.status })
       } catch (cause) {
         if (
@@ -228,21 +245,20 @@ export function ShortcutRow({
       setPending(false)
     }
   }
+  const hasConsole = shortcut.target.kind === 'virtual-machine'
+  const runHref = invocation && runHrefFor(shortcut.target, invocation)
   const summary = [
     shortcut.workflowName === shortcut.name
       ? t('onTarget', { target: shortcut.targetName })
       : t('workflowOnTarget', { workflow: shortcut.workflowName, target: shortcut.targetName }),
     shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? t('startsApp') : '',
     shortcut.inputSettings?.askBeforeRun ? t('reviewsInputs') : '',
-    shortcut.presentation === 'open-viewer-on-success' ? t('opensViewer') : t('staysHere')
+    shortcut.presentation === 'open-viewer-on-success' ? t(hasConsole ? 'opensConsole' : 'opensViewer') : t('staysHere')
   ]
     .filter(Boolean)
     .join(' · ')
   const completed = feed.status === 'success'
-  const targetHref = shortcut.target.kind === 'managed' ? appResourceHref : externalDeviceHref
-  const historyHref = targetHref(shortcut.target.targetDeviceId, 'workflows')
   const closeReview = () => {
-    if (pending) return
     setReview(undefined)
     if (!error) {
       setInvocation(null)
@@ -261,59 +277,37 @@ export function ShortcutRow({
         onRun={() => void run()}
       />
       {review ? (
-        <Dialog
+        <FormDialog
           open
           onOpenChange={open => {
             if (!open) closeReview()
           }}
+          finalFocus={() => runButton.current}
+          title={t('reviewTitle', { name: shortcut.name })}
+          description={t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
         >
-          <DialogContent finalFocus={() => runButton.current}>
-            <DialogHeader>
-              <DialogTitle>{t('reviewTitle', { name: shortcut.name })}</DialogTitle>
-              <DialogDescription>
-                {t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
-              </DialogDescription>
-            </DialogHeader>
-            <form
-              className='grid gap-4'
-              onSubmit={event => {
-                event.preventDefault()
-                if (!missingShortcutInputs(review.workflow, review.values).length)
-                  void run({
-                    values: review.values,
-                    inputRevision: review.workflow.inputRevision ?? 0,
-                    attachmentId: review.attachmentId
-                  })
-              }}
-            >
-              <fieldset
-                disabled={pending}
-                className='grid gap-3'
-              >
-                <WorkflowRunInputs
-                  inputs={review.workflow.inputs}
-                  configuredSecrets={review.workflow.configuredSecrets}
-                  values={review.values}
-                  onChange={values => setReview({ ...review, values })}
-                />
-              </fieldset>
-              {error ? (
-                <Notice
-                  tone='danger'
-                  title={error}
-                />
-              ) : null}
-              <DialogActions
-                cancelVariant='outline'
-                onCancel={closeReview}
-                pending={pending}
-                pendingLabel={t('starting')}
-                disabled={!!missingShortcutInputs(review.workflow, review.values).length}
-                submitLabel={t('runWorkflow')}
-              />
-            </form>
-          </DialogContent>
-        </Dialog>
+          <DialogForm
+            submitLabel={t('runWorkflow')}
+            pendingLabel={t('starting')}
+            pending={pending}
+            submitDisabled={missingShortcutInputs(review.workflow, review.values).length > 0}
+            failure={error ? { message: error } : null}
+            onSubmit={() =>
+              void run({
+                values: review.values,
+                inputRevision: review.workflow.inputRevision ?? 0,
+                attachmentId: review.attachmentId
+              })
+            }
+          >
+            <WorkflowRunInputs
+              inputs={review.workflow.inputs}
+              configuredSecrets={review.workflow.configuredSecrets}
+              values={review.values}
+              onChange={values => setReview({ ...review, values })}
+            />
+          </DialogForm>
+        </FormDialog>
       ) : null}
       {!review && (error || pending || runId) ? (
         <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm'>
@@ -349,19 +343,21 @@ export function ShortcutRow({
               ) : (
                 <span role='status'>{t(runOutcomeKey(completed, feed.status === 'failed'))}</span>
               )}
-              <Button
-                asChild
-                size='sm'
-                variant='link'
-                className='min-h-11 px-0'
-              >
-                <Link
-                  href={historyHref + '&' + new URLSearchParams({ run: runId }).toString()}
-                  prefetch={false}
+              {runHref ? (
+                <Button
+                  asChild
+                  size='sm'
+                  variant='link'
+                  className='min-h-11 px-0'
                 >
-                  {t('viewRun')}
-                </Link>
-              </Button>
+                  <Link
+                    href={runHref}
+                    prefetch={false}
+                  >
+                    {t('viewRun')}
+                  </Link>
+                </Button>
+              ) : null}
               {completed && invocation?.viewerHref ? (
                 <Button
                   asChild
@@ -373,7 +369,7 @@ export function ShortcutRow({
                     href={invocation.viewerHref}
                     prefetch={false}
                   >
-                    {t('openViewer')}
+                    {t(hasConsole ? 'openConsole' : 'openViewer')}
                   </Link>
                 </Button>
               ) : null}

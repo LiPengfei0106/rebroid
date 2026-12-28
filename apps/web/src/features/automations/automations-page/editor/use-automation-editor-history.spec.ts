@@ -28,7 +28,34 @@ describe('workflow editor history', () => {
     act(() => result.current.undo())
     expect(result.current.secretChanges).toEqual({})
     act(() => result.current.undo())
-    expect(result.current.form.inputs ?? []).toEqual([])
+    expect(result.current.form.inputs).toEqual([{ key: 'machine', type: 'android', required: true }])
+  })
+
+  it('keeps the machine in front of the inputs while others are added, edited and removed', () => {
+    const machine = { key: 'machine', type: 'virtual-machine', required: true } as const
+    const title = { key: 'title', type: 'text' } as const
+    const { result } = renderHook(() =>
+      useAutomationEditorHistory({ ...defaultForm(), inputs: [{ key: 'old', type: 'text' }, machine] })
+    )
+    for (const values of [[title], [{ ...title, default: 'beta' }, { key: 'pin', type: 'secret' } as const], []]) {
+      act(() => result.current.editInputs(values))
+      expect(result.current.form.inputs).toEqual([machine, ...values])
+    }
+    act(() => result.current.undo())
+    expect(result.current.form.inputs[0]).toEqual(machine)
+  })
+
+  it('changes only the type of the machine, as one undoable edit', () => {
+    const pin = { key: 'pin', type: 'secret' } as const
+    const { result } = renderHook(() =>
+      useAutomationEditorHistory({ ...defaultForm(), inputs: [{ key: 'host', type: 'android', required: true }, pin] })
+    )
+    act(() => result.current.changeMachineType('virtual-machine'))
+    expect(result.current.form.inputs).toEqual([{ key: 'host', type: 'virtual-machine', required: true }, pin])
+    expect(result.current.hasUnsavedChanges).toBe(true)
+    act(() => result.current.undo())
+    expect(result.current.form.inputs[0]).toMatchObject({ key: 'host', type: 'android' })
+    expect(result.current.hasUnsavedChanges).toBe(false)
   })
 
   it('undoes and redoes a committed change as one entry under Strict Mode', () => {

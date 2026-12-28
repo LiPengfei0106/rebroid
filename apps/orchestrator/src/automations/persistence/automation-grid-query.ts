@@ -1,6 +1,6 @@
+import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { Repository } from 'typeorm';
-import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import {
   Automation,
   AutomationLastStatus,
@@ -10,7 +10,10 @@ import {
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
 import type { AutomationTrigger } from '../entities/automation-trigger.entity';
-import { latestAutomationRunId } from './automation-runs.repository';
+import {
+  deviceHostId,
+  latestAutomationRunId,
+} from './automation-runs.repository';
 
 type GridResource = Automation | AutomationTrigger;
 type GridKind = 'workflows' | 'triggers';
@@ -42,8 +45,8 @@ const gridStatus = (kind: GridKind) => {
   return `CASE ${enqueueFailure}
     WHEN run.id IS NULL THEN '${AutomationLastStatus.NeverRun}'
     WHEN run.status = '${AutomationRunStatus.Success}' THEN '${AutomationLastStatus.Success}'
-    WHEN run.status IN ('${AutomationRunStatus.Failed}', '${AutomationRunStatus.Canceled}')
-      THEN '${AutomationLastStatus.Failed}'
+    WHEN run.status = '${AutomationRunStatus.Failed}' THEN '${AutomationLastStatus.Failed}'
+    WHEN run.status = '${AutomationRunStatus.Canceled}' THEN '${AutomationLastStatus.Canceled}'
     ELSE '${AutomationLastStatus.Running}' END`;
 };
 
@@ -52,10 +55,27 @@ const sortedStrings = (rows: { value: string }[]) =>
     .map(({ value }) => value)
     .sort((left, right) => left.localeCompare(right));
 
+export interface GridTargetRow {
+  kind: AutomationTrigger['targetKind'];
+  hostId: string;
+  id: string;
+}
+
+/** Splits the targets of schedules by kind. */
+export const gridTargets = (rows: readonly GridTargetRow[]) => ({
+  targetDeviceIds: rows.filter(({ kind }) => kind === null).map(({ id }) => id),
+  targetVirtualMachines: rows
+    .filter(({ kind }) => kind === 'virtual-machine')
+    .map(({ hostId, id }) => ({ hostId, uuid: id })),
+  targetContainers: rows
+    .filter(({ kind }) => kind === 'container')
+    .map(({ id }) => ({ name: id })),
+});
+
 export const readAutomationGridPage = async <T extends GridResource>(
   repository: Repository<T>,
   kind: GridKind,
-  input: ListAutomationsGridQueryDto & { enabled?: string },
+  input: AutomationsGridQuery & { enabled?: string },
 ) => {
   const ownerUserId = input.ownerUserId.trim();
   const page = Math.max(Math.trunc(input.page ?? 1), 1);
@@ -120,9 +140,12 @@ export const readAutomationGridPage = async <T extends GridResource>(
     const targetCondition = workflows
       ? `EXISTS (SELECT 1 FROM automation_triggers target
            WHERE target.ownerUserId = resource.ownerUserId AND target.automationId = resource.id
-           AND target.targetDeviceId = :targetDeviceId)`
-      : 'resource.targetDeviceId = :targetDeviceId';
-    query.andWhere(targetCondition, { targetDeviceId: input.targetDeviceId });
+           AND target.targetHostId = :targetHostId AND target.targetDeviceId = :targetDeviceId)`
+      : 'resource.targetHostId = :targetHostId AND resource.targetDeviceId = :targetDeviceId';
+    query.andWhere(targetCondition, {
+      targetHostId: input.targetHostId ?? deviceHostId,
+      targetDeviceId: input.targetDeviceId,
+    });
   }
   if (!workflows && input.enabled) {
     query.andWhere('resource.enabled = :enabled', {
@@ -169,6 +192,7 @@ export const readAutomationGridPage = async <T extends GridResource>(
     .select('DISTINCT target.targetDeviceId', 'value')
     .from('automation_triggers', 'target')
     .where('target.ownerUserId = :ownerUserId', { ownerUserId })
+    .andWhere('target.targetHostId = :deviceHostId', { deviceHostId })
     .getRawMany<{ value: string }>();
 
   return {

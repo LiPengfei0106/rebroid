@@ -51,15 +51,15 @@
         },
         "sound": {
           "label": "Sound on",
-          "description": "Requested only when the stream supports audio."
+          "description": "Enable audio if the stream supports it."
         }
       },
       "lists": {
         "title": "Lists",
-        "description": "How the console keeps device and run lists current.",
+        "description": "Lists of managed devices update as soon as a device changes.",
         "refreshInterval": {
           "label": "List refresh interval",
-          "description": "Shorter intervals add load on the orchestrator.",
+          "description": "Refresh the Android device list this often when live updates are unavailable.",
           "unit": "seconds"
         }
       },
@@ -68,18 +68,12 @@
         "description": "Return every value on this page to its built-in default.",
         "restoreTitle": "Restore viewer defaults",
         "restoreDescription": "Discards unsaved edits and immediately restores these settings for everyone.",
-        "restoreAction": "Restore defaults…"
+        "restoreAction": "Restore defaults"
       }
     }
   },
   "overview": {
-    "unavailableTitle": "Overview",
     "unavailableDescription": "Device health, recent activity, workflow runs and capacity.",
-    "addDevice": {
-      "chooser": "Add device",
-      "managed": "Create virtual device",
-      "external": "Connect existing device"
-    },
     "alerts": {
       "needsAttention": "Needs attention",
       "inProgress": "In progress",
@@ -94,6 +88,10 @@
         "offline": "{service} offline",
         "unhealthy": "{service} unhealthy"
       },
+      "engineMissing": {
+        "title": "No container engine",
+        "detail": "Docker is turned on, but this deployment has no container engine."
+      },
       "host": {
         "cpu": {
           "title": "Host CPU at {percent, number}%",
@@ -102,6 +100,16 @@
         "memory": {
           "title": "Host memory at {percent, number}%",
           "detail": "{used} of {total} in use. Devices may not start."
+        },
+        "disk": {
+          "low": {
+            "title": "Server disk space is low",
+            "detail": "{free} free. The minimum is {minimum}."
+          },
+          "short": {
+            "title": "Server disk space is below the minimum",
+            "detail": "{free} free. The minimum is {minimum}. New devices, containers, images, APK uploads and backups are refused."
+          }
         },
         "storage": {
           "title": "Docker storage is low",
@@ -140,19 +148,15 @@
   },
   "runtimeInventory": {
     "containers": {
-      "title": "Containers",
       "description": "View Rebroid-managed containers or switch to all Docker resources on this host."
     },
     "networks": {
-      "title": "Networks",
       "description": "Docker networks visible to the platform, including application isolation networks."
     },
     "volumes": {
-      "title": "Volumes",
-      "description": "Docker volumes, including the device profile data Rebroid keeps. Sizes are from the last measurement."
+      "description": "Docker volumes, including persistent device profiles. Sizes reflect the last measurement."
     },
     "images": {
-      "title": "Images",
       "description": "Local images available to application containers, custom runtimes, and platform sidecars."
     }
   },

@@ -1,4 +1,5 @@
 import type { ScreenOrientation } from '@rebroid/core/android/screen-orientation';
+import type { ScreenUiTree } from '../../workflow-targets/contracts/screen-ports';
 import type { ApplicationViewerControlCommand } from './application-viewer-control';
 import type { ApplicationProfileMode } from './application-profile-mode';
 import type { AndroidApplicationStatus } from './android-application-status';
@@ -7,6 +8,7 @@ export const ANDROID_APPS_AUTOMATION = Symbol('ANDROID_APPS_AUTOMATION');
 
 export interface ManagedAutomationApplication {
   id: string;
+  name?: string;
   kind?: 'managed';
   ownerUserId: string | null;
   status: AndroidApplicationStatus;
@@ -27,6 +29,7 @@ export interface ManagedAutomationApplication {
 
 export interface ExternalAutomationApplication {
   id: string;
+  name?: string;
   kind: 'external';
   ownerUserId: string;
   attachmentId: string | null;
@@ -62,12 +65,7 @@ export interface AndroidAutomationCidrChange {
   cidr: string;
 }
 
-export interface AndroidAutomationAdbPort {
-  launchPackage?(
-    app: AndroidAutomationApplication,
-    packageName: string,
-    signal?: AbortSignal,
-  ): Promise<{ installed: boolean; launched: boolean }>;
+interface AndroidAutomationAdbPort {
   getClipboard(
     app: AndroidAutomationApplication,
     signal?: AbortSignal,
@@ -187,7 +185,7 @@ interface AndroidAutomationUiDumpAttempt {
   rawNodeCount: number;
 }
 
-export interface AndroidAutomationDisplayPort {
+interface AndroidAutomationDisplayPort {
   viewerControl(
     app: AndroidAutomationApplication,
     command: ApplicationViewerControlCommand,
@@ -195,7 +193,7 @@ export interface AndroidAutomationDisplayPort {
   ): Promise<void>;
 }
 
-export interface AndroidAutomationNetworkPolicyPort {
+interface AndroidAutomationNetworkPolicyPort {
   updateNetworkPolicy(
     id: string,
     input: AndroidAutomationNetworkPolicyUpdate,
@@ -210,6 +208,112 @@ export interface AndroidAutomationAdapters {
   adb: AndroidAutomationAdbPort;
   display: AndroidAutomationDisplayPort;
   networkPolicy: AndroidAutomationNetworkPolicyPort;
+}
+
+/** The operations that the broker offers on a connected device. */
+export interface AndroidConnectedAdapters {
+  adb: Pick<
+    AndroidAutomationAdbPort,
+    | 'tap'
+    | 'swipe'
+    | 'inputText'
+    | 'key'
+    | 'getClipboard'
+    | 'setClipboard'
+    | 'screenshot'
+    | 'dumpUi'
+  > & {
+    launchPackage(
+      app: AndroidAutomationApplication,
+      packageName: string,
+      signal?: AbortSignal,
+    ): Promise<{ installed: boolean; launched: boolean }>;
+  };
+  display: AndroidAutomationDisplayPort;
+}
+
+export interface AndroidOperationLimits {
+  timeoutMs: number;
+  signal?: AbortSignal;
+  deadline?: number;
+}
+
+export interface AndroidPackageLaunch {
+  installed: boolean;
+  launched: boolean;
+  /** Why the package was not launched. */
+  reason: string | null;
+  exitCode?: number;
+}
+
+/** What only Android has, on every device. */
+export interface AndroidControlPort {
+  key(key: string, signal?: AbortSignal): Promise<void>;
+  viewerControl(
+    command: ApplicationViewerControlCommand,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  launchPackage(
+    packageName: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidPackageLaunch>;
+}
+
+export interface AndroidShellPort {
+  run(
+    command: string,
+    limits: AndroidOperationLimits,
+  ): Promise<{ stdout: string; stderr: string; exitCode: number }>;
+}
+
+interface AndroidFilesPort {
+  push(
+    path: string,
+    contentBase64: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  pull(
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<{ path: string; contentBase64: string; sizeBytes: number }>;
+  delete(path: string, signal?: AbortSignal): Promise<void>;
+  exists(path: string, signal?: AbortSignal): Promise<boolean>;
+  list(path: string, signal?: AbortSignal): Promise<string[]>;
+}
+
+/** The network of the container that a managed device runs in. */
+interface AndroidNetworkPort {
+  readonly deviceId: string;
+  updatePolicy(update: AndroidAutomationNetworkPolicyUpdate): Promise<void>;
+  changeAllowedCidr(change: AndroidAutomationCidrChange): Promise<void>;
+  /** Keeps the route that a step set, for the conditions after it. */
+  noteEgressGateway(gatewayId: string | null): void;
+}
+
+interface AndroidUiPort {
+  dump(signal?: AbortSignal): Promise<ScreenUiTree>;
+  findText(
+    input: AndroidAutomationUiTextInput,
+    signal?: AbortSignal,
+  ): Promise<AndroidAutomationUiTextResult>;
+}
+
+interface AndroidSystemPort {
+  rotateDisplay(
+    orientation: ScreenOrientation,
+    signal?: AbortSignal,
+  ): Promise<void>;
+}
+
+declare module '../../workflow-targets/contracts/workflow-targets.port' {
+  interface TargetAdapters {
+    android?: AndroidControlPort;
+    shell?: AndroidShellPort;
+    files?: AndroidFilesPort;
+    network?: AndroidNetworkPort;
+    androidUi?: AndroidUiPort;
+    androidSystem?: AndroidSystemPort;
+  }
 }
 
 export interface AndroidAutomationEgressRouteChange {
@@ -267,8 +371,6 @@ export interface AndroidAppsAutomationPort {
     signal: AbortSignal | undefined,
     operation: (app: AndroidAutomationApplication) => Promise<T>,
   ): Promise<T>;
-  automationAdapters(
-    canUseInternet: boolean,
-    device?: AndroidAutomationApplication,
-  ): AndroidAutomationAdapters;
+  automationAdapters(canUseInternet: boolean): AndroidAutomationAdapters;
+  connectedDeviceAdapters(): AndroidConnectedAdapters;
 }

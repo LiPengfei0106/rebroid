@@ -1,37 +1,42 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  LOCAL_ENGINE_HOST,
+  isEngineUnavailable,
+  type EnginePorts,
+} from '@rebroid/engine-adapter/contracts';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformImage, PlatformImageDetails } from '../../docker.types';
-import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import { platformImageFromInspect } from '../../utils/platform-image.utils';
-import { DockerImageRuntimeService } from './docker-image-runtime.service';
+import { fromLocalEngine } from '../../hosts/engine-errors';
+import { LOCAL_ENGINE_PORTS, localRef } from '../../hosts/local-engine-ports';
+import { relatedContainerFrom } from '../../utils/platform-container.utils';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
-import type {
-  DockerPlatformImagesPort,
-  UpdatePlatformImageRuntimeMetadataInput,
-} from '../../contracts/docker-platform-images.port';
+import type { DockerPlatformImagesPort } from '../../contracts/docker-platform-images.port';
 
 @Injectable()
 export class DockerPlatformImagesService implements DockerPlatformImagesPort {
   constructor(
     private readonly engine: DockerEngineService,
-    private readonly images: DockerImageRuntimeService,
+    @Inject(LOCAL_ENGINE_PORTS) private readonly ports: EnginePorts,
     private readonly metadata: DockerImageRuntimeMetadataService,
-    private readonly inventory: DockerInventoryService,
   ) {}
 
   async listPlatformImages(): Promise<PlatformImage[]> {
-    const { images, managedImageIds } = await this.loadInventory();
+    const { images, managedImageIds } = await this.engine.readForPage(() =>
+      this.loadInventory(),
+    );
     return this.metadata.enrichPlatformImages(
       images.map((image) => this.withManagedStatus(image, managedImageIds)),
     );
   }
 
   private async loadInventory() {
-    const [images, containers] = await Promise.all([
-      this.inventory.listImages(),
-      this.inventory.listContainers(),
-    ]);
+    const [images, containers] = await fromLocalEngine(
+      Promise.all([
+        this.ports.images.list(LOCAL_ENGINE_HOST),
+        this.ports.containers.list(LOCAL_ENGINE_HOST),
+      ]),
+    );
     const managedImageIds = new Set(
       containers
         .filter((container) => container.managed)
@@ -53,28 +58,26 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
   async getPlatformImageDetails(
     imageId: string,
   ): Promise<PlatformImageDetails> {
-    const image = this.engine.docker.getImage(imageId);
-    const [inspect, { images, containers, managedImageIds }] =
+    const [{ image, inspect }, { images, containers, managedImageIds }] =
       await Promise.all([
-        this.engine.read(
-          () => image.inspect(),
-          `Inspect platform image ${imageId}`,
-        ),
+        fromLocalEngine(this.ports.images.inspect(localRef(imageId))),
         this.loadInventory(),
       ]);
-    const inventoryItem = images.find((item) => item.id === inspect.Id);
+    const inventoryItem = images.find((item) => item.id === image.id);
     const listItem = await this.metadata.enrichPlatformImage(
       inventoryItem
         ? this.withManagedStatus(inventoryItem, managedImageIds)
-        : platformImageFromInspect(inspect),
+        : image,
       imageId,
     );
-    const relatedContainers = containers.filter(
-      (container) =>
-        container.imageId === listItem.id ||
-        container.imageId === inspect.Id ||
-        listItem.repoTags.includes(container.image),
-    );
+    const relatedContainers = containers
+      .filter(
+        (container) =>
+          container.imageId === listItem.id ||
+          container.imageId === image.id ||
+          listItem.repoTags.includes(container.image),
+      )
+      .map(relatedContainerFrom);
 
     return {
       image: listItem,
@@ -85,7 +88,9 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
 
   async removePlatformImage(image: string, force = false) {
     try {
-      await this.images.removeImage(image, force);
+      await fromLocalEngine(
+        this.ports.images.remove(localRef(image), { force }),
+      );
     } catch (error) {
       this.throwImageRemovalError(error);
     }
@@ -93,17 +98,9 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
   }
 
   private throwImageRemovalError(error: unknown): never {
+    if (error instanceof RequestRejectedError) throw error;
     const message = this.engine.errorMessage(error).toLowerCase();
-    if (this.engine.isDockerNotFound(error)) {
-      throw new RequestRejectedError(
-        'not_found',
-        'This image no longer exists.',
-      );
-    }
-
     if (
-      this.engine.isDockerConflict(error) ||
-      this.engine.isDockerForbidden(error) ||
       message.includes('is being used by') ||
       message.includes('image is referenced') ||
       message.includes('conflict')
@@ -115,6 +112,7 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
     }
 
     if (
+      isEngineUnavailable(error) ||
       this.engine.isTransientDockerTransportError(error) ||
       message.includes('connect') ||
       message.includes('socket') ||
@@ -131,43 +129,5 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
       'conflict',
       'Docker could not remove this image. Check whether it is still in use, then try again.',
     );
-  }
-
-  async updateRuntimeMetadata(
-    imageRef: string,
-    input: UpdatePlatformImageRuntimeMetadataInput,
-  ) {
-    const inspect = await this.images.inspectImage(imageRef);
-    const existing = await this.metadata.resolveForReference(imageRef, {
-      imageId: inspect.Id,
-      labels: inspect.Config?.Labels ?? null,
-    });
-    const runtimeKind = input.runtimeKind ?? existing.metadata.runtimeKind;
-    const gmsMode =
-      input.gmsMode ??
-      (runtimeKind === 'generic' ? 'none' : existing.metadata.gmsMode);
-    const signatureSpoofing =
-      input.signatureSpoofing ??
-      (runtimeKind === 'generic'
-        ? 'not_applicable'
-        : existing.metadata.signatureSpoofing);
-
-    await this.metadata.upsert({
-      imageRef,
-      imageId: inspect.Id,
-      runtimeKind,
-      androidVersion:
-        input.androidVersion !== undefined
-          ? input.androidVersion
-          : existing.metadata.androidVersion,
-      architecture:
-        input.architecture !== undefined
-          ? input.architecture
-          : existing.metadata.architecture,
-      gmsMode,
-      signatureSpoofing,
-    });
-
-    return this.getPlatformImageDetails(imageRef);
   }
 }

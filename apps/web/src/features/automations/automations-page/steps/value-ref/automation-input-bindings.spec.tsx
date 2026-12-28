@@ -30,6 +30,7 @@ function Field({
     description: '',
     requiredPermissions: [],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: { properties: { [field]: { type: 'string' } } },
     outputs: [],
     editor: { inputDefaults: {}, inputFieldOrder: [field], yamlSnippetFields: [] }
@@ -67,7 +68,7 @@ it('offers compatible workflow inputs and step outputs and restores the fixed va
   const patch = vi.fn()
   render(
     <Field
-      uses='android.inputText'
+      uses='screen.typeText'
       patch={patch}
     />
   )
@@ -79,6 +80,8 @@ it('offers compatible workflow inputs and step outputs and restores the fixed va
   fireEvent.click(screen.getByRole('option', { name: /releaseName/ }))
   expect(patch).toHaveBeenLastCalledWith({ text: { $input: 'releaseName' } })
   expect(screen.getByRole('status', { name: 'Value' })).toHaveTextContent('Text input')
+  // The picker returns focus to its trigger once it has closed.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Change source for Value' })).toHaveFocus())
   fireEvent.click(screen.getByRole('button', { name: 'Use a fixed value for Value' }))
   expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('Original text')
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Value' })).toHaveFocus())
@@ -88,7 +91,7 @@ it('binds a secret by key in a supported assertion', async () => {
   const patch = vi.fn()
   render(
     <Field
-      uses='assert.textExists'
+      uses='android.assertTextExists'
       patch={patch}
     />
   )

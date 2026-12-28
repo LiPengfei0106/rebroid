@@ -9,23 +9,32 @@ import {
   assertExternalCommandPermission,
   assertRunProfilePermission
 } from '@/server/orchestrator/automations/action-helpers'
-import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+
+interface ExecutionGrant {
+  maxOpenApps: number | null
+  maxSessionSeconds?: number | null
+  canUseInternet: boolean
+  defaultAiCapabilities?: string[]
+}
 
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string
   definition: AutomationDefinition
-  targetDeviceId: string
+  /** A device. A virtual machine or a container comes in `target` instead. */
+  targetDeviceId?: string
+  target?: ContainerTargetRef | VirtualMachineTargetRef
   attachmentId?: string
   command?: string
   profileMode?: string | null
   profileName?: string | null
   webhook?: boolean
+  apiTokenId?: string
   operation: 'attach' | 'start' | 'connect'
-}) => {
+}): Promise<ExecutionGrant> => {
   const account = await userService.getUserById(input.ownerUserId)
   if (!account || account.disabled || account.passwordChangeRequired) {
     throw new PublicActionError('Account is not authorized.', { code: 'forbidden', status: 403 })
@@ -38,10 +47,16 @@ export const authorizeAutomationExecution = async (input: {
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
+  if (input.target?.kind === 'container') return authorizeOnContainer(input, user)
+  if (input.target) return authorizeOnVirtualMachine(input, user)
+  const { targetDeviceId } = input
+  if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation' })
   const external = input.attachmentId !== undefined || input.operation === 'connect'
-  const defaultAiCapabilities = external
-    ? await assertDefinitionPermissions(user, input.definition, true)
-    : await assertDefinitionPermissions(user, input.definition)
+  const defaultAiCapabilities = await assertDefinitionPermissions(
+    user,
+    input.definition,
+    external ? 'external-device' : 'device'
+  )
   if (input.attachmentId) {
     if (input.operation !== 'attach' || input.profileMode || input.profileName) {
       throw new PublicActionError('Verified external devices support attachment only.', {
@@ -49,46 +64,76 @@ export const authorizeAutomationExecution = async (input: {
         status: 403
       })
     }
-    if (input.command) assertExternalCommandPermission(user, input.command)
-    await externalDeviceClient.attachment(input.targetDeviceId, input.attachmentId, {
+    if (input.command) await assertExternalCommandPermission(user, input.command)
+    await externalDeviceClient.attachment(targetDeviceId, input.attachmentId, {
       userId: account.id,
       administrator: account.isPlatformAdmin
     })
     return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
   }
-  if (input.operation === 'connect') return authorizeUnattendedConnect(input, user, defaultAiCapabilities)
+  if (input.operation === 'connect')
+    return authorizeUnattendedConnect({ ...input, targetDeviceId }, user, defaultAiCapabilities)
   assertRunProfilePermission(user, input)
-  const app = await orchestratorAppCatalogClient.getApplication(input.targetDeviceId)
+  const app = await orchestratorAppCatalogClient.getApplication(targetDeviceId)
   if (app.ownerUserId !== account.id)
     throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
   if (input.operation === 'start') {
     assertAutomationPermission(user, 'applications:start')
-    const quotas = await enforceRuntimeQuotas(app.runtime, user.quotas)
-    const limit = quotas.maxOpenApps
-    if (limit !== null) {
-      const [apps, runs, externalDevices] = await Promise.all([
-        orchestratorAppCatalogClient.listApplicationGallery(account.id),
-        orchestratorAutomationsClient.listActiveRuns(account.id),
-        listExternalWorkflowDevices({ ...user, isPlatformAdmin: account.isPlatformAdmin }, true)
-      ])
-      const reserved = new Set(runs.map(run => run.targetDeviceId))
-      for (const item of apps) {
-        if (item.ownerUserId === account.id && (item.status === 'running' || item.status === 'provisioning'))
-          reserved.add(item.id)
-      }
-      for (const device of externalDevices) {
-        if (device.connection.attemptId) reserved.add(device.id)
-      }
-      reserved.add(app.id)
-      if (reserved.size > limit)
-        throw new PublicActionError('Open application quota exceeded.', { code: 'forbidden', status: 403 })
-    }
+    await enforceRuntimeQuotas(app.runtime, user.quotas)
   }
   return {
     maxOpenApps: user.quotas.maxOpenApps,
     canUseInternet: hasPermission(user.permissions, 'applications:use-internet'),
     ...(defaultAiCapabilities === undefined ? {} : { defaultAiCapabilities })
   }
+}
+
+/**
+ * A run on a virtual machine. The orchestrator knows who owns the machine and checks that itself, before this and
+ * again before each step, so only the account's permissions for the steps are checked here. A start asks for the
+ * account's limit on its own.
+ */
+const authorizeOnVirtualMachine = async (
+  input: Pick<
+    Parameters<typeof authorizeAutomationExecution>[0],
+    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName'
+  >,
+  user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
+) => {
+  if (input.operation !== 'attach' || input.attachmentId || input.profileMode || input.profileName) {
+    throw new PublicActionError('Virtual machines take no attachment, startup or profile options.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  assertAutomationPermission(user, 'virtual-machines:view')
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'virtual-machine')
+  return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
+}
+
+/**
+ * A run on a container. Containers have no owner, so the account has to be an administrator, whatever the steps do.
+ * The orchestrator checks the container itself.
+ */
+const authorizeOnContainer = async (
+  input: Parameters<typeof authorizeAutomationExecution>[0],
+  user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
+) => {
+  if (
+    input.operation !== 'attach' ||
+    input.attachmentId ||
+    input.profileMode ||
+    input.profileName ||
+    input.webhook ||
+    input.apiTokenId
+  ) {
+    throw new PublicActionError('Workflows for containers are started by hand or by a schedule, without options.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container')
+  return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
 }
 
 /**

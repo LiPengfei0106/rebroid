@@ -1,3 +1,5 @@
+import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { parseDocument, type ParsedNode } from 'yaml'
 import { automationYamlCompletionContext, type AutomationYamlCompletionContext } from './automation-yaml-context'
 import {
@@ -5,9 +7,11 @@ import {
   propertiesOf,
   schemaContextForCurrentProperty,
   schemaForCurrentProperty,
+  workflowContext,
   type JsonSchema,
   yamlScalar
 } from './automation-yaml-language-utils'
+import { declaredMachineType } from './automation-yaml-machine'
 import { commandStepSnippet, commandWithBlockSnippet } from './automation-yaml-snippets'
 import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -28,14 +32,17 @@ export const createAutomationYamlCompletionProvider = ({
   triggerCharacters: [':', ' ', '.', '-'],
   provideCompletionItems(model, position) {
     const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
-    const { contents: root } = parseDocument(model.getValue(), { prettyErrors: false })
+    const document = parseDocument(model.getValue(), { prettyErrors: false })
+    const root = document.contents
     const context = automationYamlCompletionContext(model, position, root)
     const range = completionRange(monaco, position, linePrefix)
+    const type = declaredMachineType(document)
+    const offered = commands.filter(({ needs }) => type === null || worksOnType(type, needs))
     const suggestions = [
-      ...usesSuggestions(monaco, context, position, commands),
-      ...stepSkeletonSuggestions(t, monaco, context, position, commands),
+      ...usesSuggestions(monaco, context, position, offered),
+      ...stepSkeletonSuggestions(t, monaco, context, position, offered),
       ...tagSkeletonSuggestions(t, monaco, context, position),
-      ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema),
+      ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema, type),
       ...propertyNameSuggestions(monaco, model, position, root, context, linePrefix, range, commands, schema)
     ]
 
@@ -208,7 +215,8 @@ const propertyValueSuggestions = (
   linePrefix: string,
   range: Monaco.IRange,
   commands: AutomationCommand[],
-  schema: JsonSchema
+  schema: JsonSchema,
+  type: WorkflowMachineType | null
 ) => {
   const match = linePrefix.match(/^\s*(?:-\s*)?([\w-]+):\s*([\w.-]*)$/)
   if (!match) return []
@@ -218,7 +226,11 @@ const propertyValueSuggestions = (
 
   const query = match[2] ?? ''
   const propertySchema = schemaForCurrentProperty(model, position, root, propertyName, commands, schema)
-  const values = enumValues(propertySchema)
+  const kind = type && machineTypeTargets[type]
+  const uses = workflowContext(model, position)?.uses ?? ''
+  const values = enumValues(propertySchema).filter(
+    value => !kind || !waitsInVain(kind, { uses, with: { [propertyName]: value } })
+  )
 
   return values
     .filter(value => value.startsWith(query))

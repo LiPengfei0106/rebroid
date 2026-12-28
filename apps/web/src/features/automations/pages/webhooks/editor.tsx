@@ -7,28 +7,32 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { PageBackLink, PageBreadcrumbRow, PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
+import { PageBackLink, PageBreadcrumbRow } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { DeliverySettings } from './delivery-settings'
 import { WebhookDeliveriesGrid, WebhookListenersGrid } from './editor-grids'
 import { RemoveListener } from './endpoint-actions'
 import { WebhookListenerDialog } from './listener-dialog'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from './webhook-status'
-import type { TriggerApplication } from '../../automations-page/triggers/automation-trigger-resource-options'
-import type { AutomationOption } from '@/shared/contracts/automation'
+import type { ListenerMachines } from './listener-target'
+import type { AutomationOption, WorkflowMachine } from '@/shared/contracts/automation'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 type WebhookEditorData = {
   endpoint: WebhookEndpoint
   workflows: AutomationOption[]
-  targets: TriggerApplication[]
+  /** The machines to choose from. */
+  choices: ListenerMachines
+  /** What the listeners and deliveries can name. */
+  machines: WorkflowMachine[]
   deliveries: WebhookDelivery[]
   canRun: boolean
-  canStart: boolean
-  canSwitchProfile: boolean
   enabled: boolean
 }
 
@@ -36,21 +40,12 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
   const t = useTranslations('automationPages')
   const stateLabel = useWebhookStateLabel()
   const router = useRouter()
-  const {
-    endpoint,
-    workflows = [],
-    targets = [],
-    deliveries = [],
-    canRun = false,
-    canStart = false,
-    canSwitchProfile = false,
-    enabled = false
-  } = data ?? {}
+  const { endpoint, workflows = [], machines = [], deliveries = [], canRun = false, enabled = false } = data ?? {}
   const name = endpoint?.name
   const now = useWebhookStatusTime(endpoint ? [endpoint] : [])
   const status = endpoint && webhookState(endpoint, now)
   const workflowNames = new Map(workflows.map(item => [item.id, item.name]))
-  const targetNames = new Map(targets.map(item => [item.id, item.name]))
+  const machineByTarget = machinesByTarget(machines)
   const listenersById = new Map(endpoint?.listeners.map(listener => [listener.id, listener]))
   const onRename =
     endpoint && enabled
@@ -63,12 +58,9 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
     <StandardPage className='gap-2'>
       <header className='grid min-w-0 gap-3 px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-4'>
         <PageBreadcrumbRow className='hidden sm:flex'>
-          <PageBreadcrumbs
-            items={[
-              { label: t('sections.automations') },
-              { label: t('routes.webhooks'), href: '/automations/webhooks' },
-              { label: name ?? t('routes.webhook') }
-            ]}
+          <PageTrail
+            page='/automations/webhooks/[id]'
+            resource={name}
           />
         </PageBreadcrumbRow>
         <PageHeadingRow
@@ -76,7 +68,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
           titleClassName='gap-2.5'
         >
           <PageBackLink
-            href='/automations/webhooks'
+            href={pagePath('/automations/webhooks')}
             label={t('webhooks.editor.back')}
             className='sm:hidden'
           />
@@ -103,101 +95,117 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         <DeliverySettings
           endpoint={endpoint}
           disabled={!enabled}
-        />
-        <Section
-          surface='plain'
-          title={t('webhooks.editor.listeners')}
-          actions={
-            data ? (
-              canRun && (
-                <WebhookListenerDialog
-                  endpointId={data.endpoint.id}
-                  {...{ workflows, targets, canStart, canSwitchProfile }}
-                />
-              )
-            ) : (
-              <Skeleton className='h-9 w-24' />
-            )
-          }
         >
-          <WebhookListenersGrid
-            listeners={endpoint?.listeners ?? []}
-            workflowNames={workflowNames}
-            targetNames={targetNames}
-            loading={!data}
-            actions={listener =>
-              endpoint && (
-                <>
-                  {canRun && (
-                    <WebhookListenerDialog
-                      review={listener.needsReview}
-                      endpointId={endpoint.id}
-                      listener={listener}
-                      {...{ workflows, targets, canStart, canSwitchProfile }}
-                    />
-                  )}
-                  <RemoveListener
-                    compact
-                    endpointId={endpoint.id}
-                    listenerId={listener.id}
-                    name={workflowNames.get(listener.workflowId) ?? listener.workflowId}
+          <Section
+            surface='plain'
+            title={t('webhooks.editor.listeners')}
+            actions={
+              data ? (
+                canRun && (
+                  <WebhookListenerDialog
+                    endpointId={data.endpoint.id}
+                    workflows={workflows}
+                    machines={data.choices}
                   />
-                </>
+                )
+              ) : (
+                <Skeleton className='h-9 w-24' />
               )
             }
-          />
-        </Section>
-        <Section
-          surface='plain'
-          title={t('webhooks.editor.recentDeliveries')}
-          actions={
-            <WorkflowListRefresh
-              label={t('webhooks.editor.refreshDeliveries')}
-              version={data?.deliveries}
-              variant='ghost'
-              className='max-sm:size-11'
-              disabled={!data}
+          >
+            <WebhookListenersGrid
+              listeners={endpoint?.listeners ?? []}
+              workflowNames={workflowNames}
+              machines={machineByTarget}
+              loading={!data}
+              actions={listener =>
+                data && (
+                  <>
+                    {canRun && (
+                      <WebhookListenerDialog
+                        review={listener.needsReview}
+                        endpointId={data.endpoint.id}
+                        listener={listener}
+                        workflows={workflows}
+                        machines={data.choices}
+                      />
+                    )}
+                    <RemoveListener
+                      compact
+                      endpointId={data.endpoint.id}
+                      listenerId={listener.id}
+                      name={workflowNames.get(listener.workflowId) ?? listener.workflowId}
+                    />
+                  </>
+                )
+              }
             />
-          }
-        >
-          <WebhookDeliveriesGrid
-            deliveries={deliveries}
-            targetNames={targetNames}
-            reviewBindings={outcome => {
-              const listener = listenersById.get(outcome.listenerId)
-              if (!listener || listener.workflowId !== outcome.workflowId) {
-                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.listenerRemoved')}</span>
-              }
-              if (!endpoint || !enabled)
-                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.workflowsDisabled')}</span>
-              if (!canRun)
-                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
-              const workflow = workflows.find(item => item.id === listener.workflowId)
-              const target = targets.find(item => item.id === listener.targetDeviceId)
-              if (workflow?.inputRevision === undefined || !target)
-                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
-              if (
-                (listener.startPolicy === 'start-if-needed' && !canStart) ||
-                (listener.profileMode && !canSwitchProfile)
-              ) {
-                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.devicePermission')}</span>
-              }
-              return (
-                <div className='grid justify-items-end'>
-                  <span className='text-xs text-foreground-muted'>{target.name}</span>
+          </Section>
+          <Section
+            surface='plain'
+            title={t('webhooks.editor.recentDeliveries')}
+            actions={
+              <WorkflowListRefresh
+                label={t('webhooks.editor.refreshDeliveries')}
+                version={data?.deliveries}
+                variant='ghost'
+                className='max-sm:size-11'
+                disabled={!data}
+              />
+            }
+          >
+            <WebhookDeliveriesGrid
+              deliveries={deliveries}
+              machines={machineByTarget}
+              reviewBindings={outcome => {
+                const listener = listenersById.get(outcome.listenerId)
+                if (!listener || listener.workflowId !== outcome.workflowId) {
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.listenerRemoved')}
+                    </span>
+                  )
+                }
+                if (!data || !enabled)
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.workflowsDisabled')}
+                    </span>
+                  )
+                if (!canRun)
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
+                  )
+                const workflow = workflows.find(item => item.id === listener.workflowId)
+                if (workflow?.inputRevision === undefined)
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
+                  )
+                if (
+                  (listener.startPolicy === 'start-if-needed' && !data.choices.canStart) ||
+                  (listener.profileMode && !data.choices.canSwitchProfile)
+                ) {
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.devicePermission')}
+                    </span>
+                  )
+                }
+                return (
                   <WebhookListenerDialog
                     review
-                    endpointId={endpoint.id}
+                    endpointId={data.endpoint.id}
                     listener={listener}
-                    {...{ workflows, targets, canStart, canSwitchProfile }}
+                    workflows={workflows}
+                    machines={data.choices}
                   />
-                </div>
-              )
-            }}
-            workflowNames={workflowNames}
-            loading={!data}
-          />
-        </Section>
+                )
+              }}
+              workflowNames={workflowNames}
+              loading={!data}
+            />
+          </Section>
+        </DeliverySettings>
       </PageContent>
     </StandardPage>
   )

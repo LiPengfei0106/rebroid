@@ -1,21 +1,24 @@
 import { createHash } from 'node:crypto';
 import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
-import type { DeviceAgentAction } from './core/device-decision';
+import type {
+  DeviceAgentAction,
+  DeviceAgentDecision,
+} from './core/device-decision';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 
 const SCREEN_MUTATING_COMMANDS = new Set([
   'android.adbShell',
-  'android.inputText',
+  'screen.typeText',
   'android.key',
   'android.rotateDisplay',
-  'android.setClipboard',
+  'clipboard.write',
   'android.collapsePanels',
   'android.expandQuickSettings',
   'android.launchPackage',
   'android.swipe',
-  'android.swipeNormalized',
+  'screen.swipe',
   'android.tap',
-  'android.tapNormalized',
+  'screen.tap',
   'android.viewerCommand',
 ]);
 
@@ -38,12 +41,12 @@ const systemSurfaceCommands = {
 
 export const permittedActionPrompt = (allowed: (uses: string) => boolean) => {
   const actions = [
-    ['android.tapNormalized', 'tap'],
-    ['android.swipeNormalized', 'swipe'],
-    ['android.inputText', 'input_text'],
+    ['screen.tap', 'tap'],
+    ['screen.swipe', 'swipe'],
+    ['screen.typeText', 'input_text'],
     ['android.key', 'key'],
     ['android.launchPackage', 'launch_app'],
-    ['android.wait', 'wait'],
+    ['flow.wait', 'wait'],
   ]
     .filter(([uses]) => allowed(uses))
     .map(([, type]) => type);
@@ -64,16 +67,16 @@ export const resolveActionCommand = (
       const point = action.candidateId
         ? candidateCenter(observation.candidates, action.candidateId)
         : action.point;
-      return point ? screenAction('android.tapNormalized', point) : null;
+      return point ? screenAction('screen.tap', point) : null;
     }
     case 'swipe':
-      return screenAction('android.swipeNormalized', {
+      return screenAction('screen.swipe', {
         start: action.start,
         end: action.end,
         durationMs: action.durationMs ?? 300,
       });
     case 'input_text':
-      return screenAction('android.inputText', { text: action.text });
+      return screenAction('screen.typeText', { text: action.text });
     case 'key':
       return screenAction('android.key', { key: action.key });
     case 'launch_app':
@@ -86,7 +89,7 @@ export const resolveActionCommand = (
       }
       return screenAction(systemSurfaceCommands[action.surface]);
     case 'wait':
-      return screenAction('android.wait', { durationMs: action.durationMs });
+      return screenAction('flow.wait', { durationMs: action.durationMs });
     case 'invoke_capability':
       return {
         uses: action.uses,
@@ -101,8 +104,8 @@ export const outcomeAllowsEvidence = (outcome: AutomationCommandOutcome) =>
 
 export const expectsScreenChange = (action: ResolvedAiAction) =>
   action.screenMutating &&
-  action.uses !== 'android.wait' &&
-  action.uses !== 'android.setClipboard';
+  action.uses !== 'flow.wait' &&
+  action.uses !== 'clipboard.write';
 
 export const screenFingerprint = (observation: AutomationScreenObservation) =>
   createHash('sha256')
@@ -121,6 +124,30 @@ const candidateCenter = (
   return {
     x: clamp(candidate.bounds.left + candidate.bounds.width / 2),
     y: clamp(candidate.bounds.top + candidate.bounds.height / 2),
+  };
+};
+
+const typedText = (decision: DeviceAgentDecision) => {
+  if (decision.kind !== 'act') return undefined;
+  const { action } = decision;
+  if (action.type === 'input_text') return action.text;
+  if (action.type !== 'invoke_capability') return undefined;
+  const { text } = action.input;
+  return typeof text === 'string' ? text : undefined;
+};
+
+/** The decision as history keeps it when the text the agent types may be a secret: with its length only. */
+export const withoutTypedText = <Decision extends DeviceAgentDecision>(
+  decision: Decision,
+): Decision => {
+  const text = typedText(decision);
+  if (!text || decision.kind !== 'act') return decision;
+  const hide = (value: string) =>
+    value.replaceAll(text, `[${text.length} characters]`);
+  return {
+    ...decision,
+    intent: hide(decision.intent),
+    expectedOutcome: hide(decision.expectedOutcome),
   };
 };
 

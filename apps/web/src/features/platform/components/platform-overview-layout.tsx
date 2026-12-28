@@ -3,6 +3,7 @@ import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -18,7 +19,8 @@ export const PlatformOverviewLayout = ({
   devices,
   activity,
   runs,
-  capacity
+  capacity,
+  diagnostics = true
 }: {
   status?: ReactNode
   /** Sits at the top right, beside the title, like every other page's refresh. */
@@ -29,14 +31,17 @@ export const PlatformOverviewLayout = ({
   activity?: ReactNode
   runs?: ReactNode
   capacity?: ReactNode
+  /** Links Capacity to the Docker page, which exists only while Docker is on. */
+  diagnostics?: boolean
 }) => {
   const t = useTranslations('platform.overview')
+  const tPages = useTranslations('shell.navigation.pages')
   const side = runs || capacity
   return (
     <StandardPage className='gap-3 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-ring'>
-      {/* Overview is the top of the console: no breadcrumbs, so the title takes their row. */}
+      {/* The top of the console: naming no page leaves out the breadcrumbs, so the title takes their row. */}
       <PageHeader
-        title={t('title')}
+        title={tPages('administration')}
         subtitle={status}
         actions={refresh}
       />
@@ -64,16 +69,18 @@ export const PlatformOverviewLayout = ({
                       className='min-w-0'
                       contentClassName='gap-4'
                       actions={
-                        <ResourceLink
-                          href='/runtime/docker'
-                          className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
-                        >
-                          {t('capacity.diagnostics')}
-                          <IconArrowRight
-                            aria-hidden
-                            className='size-4'
-                          />
-                        </ResourceLink>
+                        diagnostics ? (
+                          <ResourceLink
+                            href={pagePath('/admin/docker')}
+                            className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
+                          >
+                            {t('capacity.diagnostics')}
+                            <IconArrowRight
+                              aria-hidden
+                              className='size-4'
+                            />
+                          </ResourceLink>
+                        ) : undefined
                       }
                       titleClassName='items-center'
                       headingSpacing='compact'

@@ -6,59 +6,58 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
-import { useFailureText } from '@/hooks/use-failure-text'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
+import { useAction } from '@/hooks/use-action'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 export type Issued = { endpoint: WebhookEndpoint; capability: string }
-export type FinalFocus = ComponentProps<typeof DialogContent>['finalFocus']
+export type FinalFocus = ComponentProps<typeof ResponsiveDialogContent>['finalFocus']
 export function WebhookUrlDialog({
   url,
-  continueLabel,
   onClose,
   finalFocus
 }: {
   url: string
-  continueLabel?: string
   onClose: () => void
   finalFocus?: FinalFocus
 }) {
   const t = useTranslations('automationPages.webhooks.urlDialog')
   return (
-    <Dialog
+    <ResponsiveDialog
       open={Boolean(url)}
       onOpenChange={open => {
         if (!open) onClose()
       }}
     >
-      <DialogContent finalFocus={finalFocus}>
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
-        <SecretReveal value={url} />
-        <DialogFooter>
-          <CopyButton
-            value={url}
-            label={t('copy')}
-          />
-          <Button onClick={onClose}>{continueLabel ?? t('done')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <ResponsiveDialogContent finalFocus={finalFocus}>
+        <ResponsiveDialogBody>
+          <DialogHeader>
+            <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+          </DialogHeader>
+          <SecretReveal value={url} />
+          <DialogFooter>
+            <CopyButton
+              value={url}
+              label={t('copy')}
+            />
+            <Button onClick={onClose}>{t('done')}</Button>
+          </DialogFooter>
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -83,21 +82,13 @@ export function WebhookChangeDialog({
   onClosed?: () => void
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   async function confirm() {
-    if (!change || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!change) return
+    await run(async () => {
       await change.confirm()
       onDismiss()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <ConfirmMutationDialog
@@ -106,7 +97,7 @@ export function WebhookChangeDialog({
         if (!open) onDismiss()
       }}
       onClosed={() => {
-        setError('')
+        clearFailure()
         onClosed?.()
       }}
       finalFocus={finalFocus}
@@ -115,7 +106,7 @@ export function WebhookChangeDialog({
       confirmLabel={change?.label ?? ''}
       pendingLabel={t('saving')}
       pending={pending}
-      error={error}
+      error={failure?.message}
       tone={change?.danger ? 'danger' : 'warning'}
       onConfirm={() => void confirm()}
     />
@@ -132,83 +123,55 @@ export function RenameWebhookDialog({
   finalFocus: FinalFocus
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(true)
   const [name, setName] = useState(endpoint.name)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure } = useAction()
   async function submit() {
-    if (!name.trim() || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!name.trim()) return
+    await run(async () => {
       unwrapActionResult(await renameWebhookAction(endpoint.id, name.trim()))
       setOpen(false)
       router.refresh()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!pending) setOpen(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (!next) onClosed()
-      }}
+      onOpenChange={setOpen}
+      onClosed={onClosed}
+      title={t('rename.title')}
+      description={t('rename.description', { name: endpoint.name })}
+      initialFocus={inputRef}
+      finalFocus={finalFocus}
     >
-      <DialogContent
-        initialFocus={inputRef}
-        finalFocus={finalFocus}
+      <DialogForm
+        browserValidation
+        submitLabel={t('rename.save')}
+        pendingLabel={t('saving')}
+        submitDisabled={!name.trim() || name.trim() === endpoint.name}
+        pending={pending}
+        failure={failure}
+        onSubmit={() => void submit()}
       >
-        <DialogHeader>
-          <DialogTitle>{t('rename.title')}</DialogTitle>
-          <DialogDescription>{t('rename.description', { name: endpoint.name })}</DialogDescription>
-        </DialogHeader>
-        <form
-          className='grid gap-4'
-          onSubmit={event => {
-            event.preventDefault()
-            void submit()
-          }}
+        <FormField
+          layout='vertical'
+          label={t('create.name')}
+          required
         >
-          <FormField
-            layout='vertical'
-            label={t('create.name')}
+          <Input
+            name='name'
+            ref={inputRef}
             required
-          >
-            <Input
-              name='name'
-              ref={inputRef}
-              required
-              maxLength={100}
-              autoComplete='off'
-              value={name}
-              onFocus={event => event.currentTarget.select()}
-              onChange={event => setName(event.target.value)}
-            />
-          </FormField>
-          {error && (
-            <Notice
-              tone='danger'
-              title={error}
-            />
-          )}
-          <DialogActions
-            onCancel={() => setOpen(false)}
-            disabled={!name.trim() || name.trim() === endpoint.name}
-            pending={pending}
-            pendingLabel={t('saving')}
-            submitLabel={t('rename.save')}
+            maxLength={100}
+            autoComplete='off'
+            value={name}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => setName(event.target.value)}
           />
-        </form>
-      </DialogContent>
-    </Dialog>
+        </FormField>
+      </DialogForm>
+    </FormDialog>
   )
 }

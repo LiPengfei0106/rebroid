@@ -1,6 +1,8 @@
 'use server'
 
+import { stopAndroidDeviceSchema, switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
 import { after } from 'next/server'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -20,30 +22,16 @@ import {
   getAccessibleApplication,
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
-import {
-  applicationProfileName,
-  applicationTarget,
-  lifecycleActionOptions,
-  switchProfileInput
-} from '../common/action-input'
+import { applicationTarget, switchProfileInput } from '../common/action-input'
 import { requestTrackedApplicationDeletion } from './deletion-cleanup'
 import type { ApplicationPowerAcknowledgement, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
-/**
- * A bulk change sends one action per device. Each can skip refreshing the
- * pages, and the caller refreshes them once when the batch ends.
- */
-export type LifecycleActionOptions = { refreshPages?: boolean }
-
-const refreshPages = (id: string, options?: LifecycleActionOptions) => {
-  if (options?.refreshPages === false) return
-  revalidateApplicationList()
-  revalidateApplicationDetail(id)
-}
-
 const startInput = applicationTarget.extend({ requested: switchProfileInput })
-const optionsInput = applicationTarget.extend({ options: lifecycleActionOptions })
-const profileInput = applicationTarget.extend({ profileName: applicationProfileName })
+const stopInput = applicationTarget.extend(stopAndroidDeviceSchema.shape)
+const profileInput = switchAndroidDeviceProfileSchema
+  .pick({ profileName: true })
+  .required()
+  .extend(applicationTarget.shape)
 
 const assertValidApplicationId = (id: string) => {
   if (!isApplicationId(id)) throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
@@ -93,19 +81,21 @@ export const requestApplicationStartAction = async (
     { fallbackMessage: 'Could not start app.' }
   )
 
-export const requestApplicationStopAction = async (applicationId: string, requestedOptions?: LifecycleActionOptions) =>
+/** `restart` refuses the stop when the start that follows it would be refused for lack of disk space. */
+export const requestApplicationStopAction = async (applicationId: string, options: { restart?: boolean } = {}) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
-      const { id, options } = parseActionInput(optionsInput, { id: applicationId, options: requestedOptions })
+      const { id, restart } = parseActionInput(stopInput, { id: applicationId, restart: options.restart })
       assertValidApplicationId(id)
       const user = await requireOwnedRuntimeContext(
         id,
         ownedRuntimeControlMessage,
         requireApplicationPermissions('You do not have permission to stop applications.', 'applications:stop')
       )
-      const command = await orchestratorAppLifecycleClient.stopApplication(id)
+      const command = await orchestratorAppLifecycleClient.stopApplication(id, { restart })
       recordApplicationAudit(user.ownerUserId, 'application.stop', { id, name: command.name })
-      refreshPages(id, options)
+      revalidateApplicationList()
+      revalidateApplicationDetail(id)
       return {
         status: command.status,
         lifecycleStage: command.lifecycleStage,
@@ -115,6 +105,10 @@ export const requestApplicationStopAction = async (applicationId: string, reques
     },
     { fallbackMessage: 'Could not stop app.' }
   )
+
+export const startApplicationsAction = async (ids: string[]) => runBulk(ids, id => requestApplicationStartAction(id))
+
+export const stopApplicationsAction = async (ids: string[]) => runBulk(ids, id => requestApplicationStopAction(id))
 
 export const recreateApplicationAction = async (applicationId: string) =>
   runSafeAction(
@@ -164,13 +158,10 @@ export const deleteApplicationProfileAction = async (applicationId: string, save
     { fallbackMessage: 'Could not remove the saved profile.' }
   )
 
-export const requestApplicationDeletionAction = async (
-  applicationId: string,
-  requestedOptions?: LifecycleActionOptions
-) =>
+export const requestApplicationDeletionAction = async (applicationId: string) =>
   runSafeAction(
     async requestId => {
-      const { id, options } = parseActionInput(optionsInput, { id: applicationId, options: requestedOptions })
+      const { id } = parseActionInput(applicationTarget, { id: applicationId })
       assertValidApplicationId(id)
       const { user } = await getAccessibleApplication(
         id,
@@ -189,8 +180,11 @@ export const requestApplicationDeletionAction = async (
         }
       }
       recordApplicationAudit(user.ownerUserId, 'application.delete', { id }, { removeData })
-      refreshPages(id, options)
+      revalidateApplicationList()
+      revalidateApplicationDetail(id)
       return acknowledgement
     },
     { fallbackMessage: 'Could not delete app.' }
   )
+
+export const deleteApplicationsAction = async (ids: string[]) => runBulk(ids, requestApplicationDeletionAction)

@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { serviceMeta, type ServiceId } from './service-definitions'
@@ -59,9 +59,9 @@ export const ServiceConnectionSection = ({
         error={errors?.timeoutMs && t('timeoutError', { min: 100, max: 120_000 })}
       >
         {loading ? (
-          <Skeleton className='touch-control h-9 w-44' />
+          <NumberInputSkeleton />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id={`${serviceId}-timeout`}
             unit='ms'
             min={100}

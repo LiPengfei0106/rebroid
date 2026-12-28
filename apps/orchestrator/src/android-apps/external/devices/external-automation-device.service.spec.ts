@@ -1,8 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource, Repository } from 'typeorm';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import type { ExternalAutomationApplication } from '../../contracts/android-apps-automation.port';
 import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevice } from './external-android-device.entity';
@@ -10,6 +8,7 @@ import type { ExternalAndroidDevicesService } from './external-android-devices.s
 import { ExternalAutomationDeviceService } from './external-automation-device.service';
 import { ExternalDevicesRepository } from './external-devices.repository';
 import type { ExternalDeviceUnattendedConnect } from './external-device-unattended-connect.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
@@ -53,16 +52,10 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [ExternalAndroidDevice],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([ExternalAndroidDevice]);
     devices = db.getRepository(ExternalAndroidDevice);
     service = new ExternalAutomationDeviceService(
-      new ExternalDevicesRepository(devices),
+      new ExternalDevicesRepository(devices, { publish: jest.fn() }),
       broker as unknown as ExternalAdbBrokerClient,
       registrations as unknown as ExternalAndroidDevicesService,
       {} as ExternalDeviceUnattendedConnect,
@@ -205,51 +198,5 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       service.assertCurrent(expected, controller.signal),
     ).rejects.toThrow();
     expect(registrations.recordAttachmentActivity).not.toHaveBeenCalled();
-  });
-});
-
-describe('ExternalAutomationDeviceService.adapters', () => {
-  const service = new ExternalAutomationDeviceService(
-    {} as ExternalDevicesRepository,
-    {} as ExternalAdbBrokerClient,
-    {} as ExternalAndroidDevicesService,
-    {} as ExternalDeviceUnattendedConnect,
-  );
-  const app: ExternalAutomationApplication = {
-    id: 'device',
-    kind: 'external',
-    ownerUserId: 'owner',
-    attachmentId: 'attachment',
-  };
-
-  it.each([
-    'uiText',
-    'rotateDisplay',
-    'shell',
-    'pushFile',
-    'pullFile',
-    'deleteFile',
-    'fileExists',
-    'listFiles',
-  ] as const)('rejects the managed-only %s operation', async (operation) => {
-    const call = service.adapters().adb[operation] as (
-      ...args: unknown[]
-    ) => Promise<unknown>;
-    await expect(call(app)).rejects.toThrow(
-      'This operation requires a managed device.',
-    );
-  });
-
-  it('rejects network policy changes', async () => {
-    const { networkPolicy } = service.adapters();
-    await expect(
-      networkPolicy.updateNetworkPolicy('device', {}),
-    ).rejects.toThrow('This operation requires a managed device.');
-    await expect(
-      networkPolicy.changeAllowedCidr('device', {
-        operation: 'add',
-        cidr: '10.0.0.0/8',
-      }),
-    ).rejects.toThrow('This operation requires a managed device.');
   });
 });

@@ -1,44 +1,28 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
-import { webhookMethods } from '@rebroid/core/automation/webhook';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
+import { maxWorkflowInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
-  maxWorkflowInputs,
-  maxWorkflowInputValueLength,
-  workflowInputKeyPattern,
-} from '@rebroid/core/automation/workflow-inputs';
+  workflowInputKeyPatternField,
+  workflowInputValueField,
+} from '@rebroid/core/contracts/automations';
+import type {
+  CreateWebhookListener,
+  WebhookMachine,
+} from '@rebroid/core/contracts/workflow-webhooks';
 import { z } from 'zod';
 import { errorBody } from '../../common/errors/error-body';
-
-export const allowedMethodsSchema = z
-  .array(z.enum(webhookMethods))
-  .min(1)
-  .max(webhookMethods.length)
-  .refine((methods) => new Set(methods).size === methods.length);
-export const webhookExpirySchema = z.iso.datetime({ offset: true }).nullable();
-export const webhookSettingsSchema = z
-  .strictObject({
-    allowedMethods: allowedMethodsSchema.optional(),
-    expiresAt: webhookExpirySchema.optional(),
-  })
-  .refine((value) => Object.keys(value).length > 0);
-export type WebhookSettings = z.infer<typeof webhookSettingsSchema>;
+import { requestedTarget } from '../services/requested-target';
+import { storedTargetColumns } from '../services/stored-target';
 
 const identifier = z.string().min(1).max(200);
 const pointer = z
   .string()
   .max(512)
   .regex(/^(?:\/(?:[^~/]|~[01])*)*$/);
-const inputKey = z.string().regex(workflowInputKeyPattern);
 const valuesSchema = z
-  .record(inputKey, z.string().max(maxWorkflowInputValueLength))
+  .record(workflowInputKeyPatternField, workflowInputValueField)
   .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
-const changesSchema = z
-  .record(
-    inputKey,
-    z.string().min(1).max(maxWorkflowInputValueLength).nullable(),
-  )
-  .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
-const workflowRevision = z.int().nonnegative();
 export const workflowReviewConflict = () =>
   new ConflictException(
     errorBody(
@@ -47,46 +31,50 @@ export const workflowReviewConflict = () =>
     ),
   );
 
-export const webhookListenerSchema = z.strictObject({
-  workflowRevision,
+/** What a listener keeps in its JSON. The kind and the host of the machine are columns. */
+export const listenerConfigSchema = z.strictObject({
   workflowId: identifier,
+  /** The UUID of a virtual machine. */
   targetDeviceId: identifier,
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().trim().min(1).max(64).optional(),
   startPolicy: z.enum(['require-running', 'start-if-needed']),
   values: valuesSchema.optional(),
-  secretChanges: changesSchema.optional(),
   mappings: z
-    .record(inputKey, pointer)
+    .record(workflowInputKeyPatternField, pointer)
     .refine((value) => Object.keys(value).length <= 32),
 });
 
-export const listenerPatchSchema = z.strictObject({
-  workflowRevision,
-  revision: z.number().int().positive(),
-  mappings: webhookListenerSchema.shape.mappings.optional(),
-  values: valuesSchema.optional(),
-  secretChanges: changesSchema.optional(),
-});
-export type ListenerPatch = z.infer<typeof listenerPatchSchema>;
-export function parseWebhook<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (!result.success)
-    throw new BadRequestException('Invalid webhook configuration.');
-  return result.data;
-}
-
-export type NewListener = z.infer<typeof webhookListenerSchema>;
-export type ListenerConfig = Omit<NewListener, 'workflowRevision'>;
-export interface StoredListener extends Omit<ListenerConfig, 'secretChanges'> {
+export type ListenerConfig = z.infer<typeof listenerConfigSchema>;
+/** A listener with its machine, ready to be checked and saved. */
+export type ListenerDraft = ListenerConfig &
+  Pick<CreateWebhookListener, 'workflowRevision' | 'secretChanges'> & {
+    target: WorkflowTargetRef;
+  };
+export interface StoredListener extends ListenerConfig {
+  target: WorkflowTargetRef;
   revision: number;
   inputSecretsJson: string;
   id: string;
   definitionHash: string;
 }
-export function listenerConfig(
-  listener: Omit<ListenerConfig, 'secretChanges'>,
-): Omit<ListenerConfig, 'secretChanges'> {
+type ListenerMachine = Pick<
+  ListenerConfig,
+  'targetDeviceId' | 'profileMode' | 'profileName' | 'startPolicy'
+> & { target: WorkflowTargetRef };
+
+/** The machine that a checked request names. Undefined when a patch leaves it as it is. */
+export const listenerMachine = (
+  request: WebhookMachine,
+): ListenerMachine | undefined => {
+  const target = requestedTarget(request);
+  if (!target) return undefined;
+  const { targetDeviceId } = storedTargetColumns(target);
+  const { profileMode, profileName, startPolicy = 'require-running' } = request;
+  return { target, targetDeviceId, profileMode, profileName, startPolicy };
+};
+
+export function listenerConfig(listener: ListenerConfig): ListenerConfig {
   const {
     workflowId,
     targetDeviceId,
@@ -105,20 +93,6 @@ export function listenerConfig(
     mappings,
     values,
   };
-}
-export const webhookOutcomeStatuses = [
-  'queued',
-  'target_busy',
-  'invalid_inputs',
-  'workflow_changed',
-  'unavailable',
-] as const;
-export interface WebhookOutcome {
-  targetDeviceId?: string;
-  listenerId: string;
-  workflowId: string;
-  status: (typeof webhookOutcomeStatuses)[number];
-  runId?: string;
 }
 export const hashWebhookValue = (value: string) =>
   createHash('sha256').update(value).digest('hex');

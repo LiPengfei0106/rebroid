@@ -1,0 +1,117 @@
+{
+  "protocol": {
+    "rdp": "RDP",
+    "vnc": "VNC",
+    "ssh": "SSH",
+    "unknown": "Unknown protocol"
+  },
+  "opened": "Opened {when}",
+  "neverOpened": "Not opened yet",
+  "connect": "Connect",
+  "fields": {
+    "protocol": "Protocol",
+    "protocolDetail": {
+      "rdp": "A Windows PC or another RDP server.",
+      "vnc": "A screen shared by a VNC server.",
+      "ssh": "A terminal on a server or another computer."
+    },
+    "address": "Address",
+    "addressDescription": "A host name or IP address that the Rebroid server can reach.",
+    "addressInvalid": "Enter a host name or an IP address, without a port.",
+    "port": "Port",
+    "portInvalid": "Enter a port from 1 to 65535.",
+    "name": "Name",
+    "nameInvalid": "Enter a name with {min, number} to {max, number} characters."
+  },
+  "new": {
+    "description": "Connect to a PC or server that already accepts RDP, VNC or SSH, and use it in your browser.",
+    "title": "Computer",
+    "submit": "Add remote desktop",
+    "pending": "Adding…",
+    "failed": "The remote desktop was not added",
+    "added": "{name} was added",
+    "machines": {
+      "title": "Is it one of your virtual machines?",
+      "description": "Do not add it here. Open its connections and add RDP, VNC or SSH there, beside the console it already has.",
+      "name": "Name",
+      "host": "Host",
+      "connections": "Connections",
+      "open": "Open",
+      "openNamed": "Open the connections of {name}"
+    }
+  },
+  "edit": {
+    "action": "Edit",
+    "title": "Edit {name}",
+    "description": "Only the connection in Rebroid changes. Nothing changes on the computer.",
+    "submit": "Save",
+    "pending": "Saving…",
+    "failed": "The changes were not saved",
+    "saved": "{name} was saved",
+    "forgets": "Changing the protocol, address or port closes open connections and forgets the remembered certificate or host key."
+  },
+  "delete": {
+    "action": "Delete",
+    "title": "Delete {name}?",
+    "description": "The connection is deleted from Rebroid, and its open sessions are closed. Nothing changes on the computer.",
+    "confirm": "Delete",
+    "pending": "Deleting…",
+    "failed": "The remote desktop was not deleted",
+    "deleted": "{name} was deleted"
+  },
+  "bulk": {
+    "consequence": "Connections are deleted from Rebroid, and their open sessions are closed. Nothing changes on the computers.",
+    "done": "Remote desktops deleted",
+    "failed": "Some remote desktops could not be deleted"
+  },
+  "relayMissing": {
+    "title": "Remote desktops cannot be opened",
+    "description": "The stream relay is not installed on this server. You can still add, edit and delete remote desktops."
+  },
+  "page": {
+    "screen": "Screen of {name}",
+    "refresh": "Refresh remote desktop",
+    "backToMachines": "Back to Machines",
+    "loadFailed": {
+      "title": "The remote desktop could not be loaded",
+      "description": "The orchestrator did not return its details."
+    },
+    "stage": {
+      "relayMissing": {
+        "title": "This remote desktop cannot be opened",
+        "description": "The stream relay is not installed on this server."
+      },
+      "noAccess": {
+        "title": "You cannot open this remote desktop",
+        "description": "Your account does not have the Open remote desktops permission."
+      },
+      "unknownProtocol": {
+        "title": "This remote desktop cannot be opened",
+        "description": "This version of Rebroid does not support its protocol."
+      }
+    },
+    "details": {
+      "title": "Details",
+      "protocol": "Protocol",
+      "address": "Address",
+      "lastOpened": "Last opened",
+      "owner": "Owner",
+      "ownerUnknown": "Unknown",
+      "added": "Added",
+      "certificate": "Certificate (SHA-256)",
+      "hostKey": "Host key (SHA-256)",
+      "notRemembered": "Saved at the first connection"
+    },
+    "views": {
+      "overview": "Overview",
+      "files": "Files"
+    },
+    "layout": {
+      "sections": "Remote desktop sections",
+      "screen": "Screen",
+      "openScreen": "Open the screen",
+      "backTo": "Back to {view}",
+      "remoteDesktop": "Remote desktop"
+    }
+  }
+}

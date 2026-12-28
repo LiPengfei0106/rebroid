@@ -1,4 +1,9 @@
+import { updateWebhookSettingsSchema } from '@rebroid/core/contracts/workflow-webhooks';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { assertTargetRuns } from '../runner/assert-target-runs';
+import { needsOf } from '../testing/command-registry';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
@@ -12,8 +17,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRun } from '../entities/automation-run.entity';
@@ -23,77 +26,70 @@ import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.rep
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { WorkflowWebhooksService } from './workflow-webhooks.service';
-import { mapDeliveryInputs, webhookSettingsSchema } from './workflow-webhook';
+import { mapDeliveryInputs } from './workflow-webhook';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
-const previousKeyring = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
 beforeEach(() => {
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '02'.repeat(32);
+  setWorkflowKeyring('02'.repeat(32));
 });
 afterEach(() => {
-  if (previousKeyring === undefined)
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeyring;
+  setWorkflowKeyring(null);
 });
 
 const fixture = async ({
   steps = [] as unknown[],
+  inputs = [
+    { key: 'tag', type: 'text', required: true, default: 'approved-default' },
+  ] as unknown[],
+  definitionJson = storedDefinitionJson({
+    metadata: { name: 'Release' },
+    spec: { steps, inputs },
+  }),
   features = { assertEnabled: (() => {}) as (feature: string) => void },
   admission = new InstanceAdmissionService(),
 } = {}) => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase([
+    Automation,
+    AutomationRun,
+    AutomationRunEvent,
+  ]);
   const repo = new WorkflowWebhooksRepository(db, new SerialQueue());
   const workflows = new AutomationsRepository(db.getRepository(Automation));
   const workflow = await workflows.save(
     workflows.create({
       ownerUserId: 'owner',
       name: 'Release',
-      definitionJson: storedDefinitionJson({
-        apiVersion: 'rebroid.io/automation/v2',
-        kind: 'AndroidAutomation',
-        metadata: { name: 'Release' },
-        spec: {
-          steps,
-          inputs: [
-            {
-              key: 'tag',
-              type: 'text',
-              required: true,
-              default: 'approved-default',
-            },
-          ],
-        },
-      }),
+      definitionJson,
     }),
   );
   const writer = new AutomationRunEventsRepository(
     db.getRepository(AutomationRunEvent),
     db,
     {} as never,
-    { readOwnedAttachmentId: async () => null },
+    androidWorkflowTargets(),
     new SerialQueue(),
   );
   const runner = {
     dispatchCommittedRun: jest.fn(),
     validateBoundFields: jest.fn(),
+    refusalOf: () => undefined,
+    assertRunsOn: (kind: 'device', definition: AutomationDefinition) =>
+      assertTargetRuns({ kind, noun: 'a device' }, definition, { needsOf }),
   };
   const auth = { assertAllowed: jest.fn(async () => ({})) };
   const service = new WorkflowWebhooksService(
     repo,
     workflows,
-    { assertOwnerAccess: async () => ({ kind: 'managed' }) } as never,
+    { assertOwnerAccess: async () => ({ offer: 'device' }) } as never,
     auth as never,
     features as never,
     writer,
-    new AutomationRunEventBus(writer),
+    new AutomationRunEventBus(writer, { publish: jest.fn() }),
     runner as never,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
     admission,
+    androidWorkflowTargets(),
   );
   const { endpoint, capability } = await repo.create('owner', 'Release');
   const listen = (target: string) =>
@@ -257,6 +253,7 @@ it('lists ordered listeners across owned endpoints with one listener query', asy
         startPolicy: 'require-running',
         mappings: {},
       },
+      target: { kind: 'device', id: 'private-target' },
       definitionHash: 'unused',
       inputSecretsJson: '{}',
       workflowRevision: privateWorkflow.inputRevision!,
@@ -383,12 +380,14 @@ it('provisions on demand, preserves missing or invalid keyrings protecting encry
   const keyfile = join(temp, 'workflow-secrets', 'input-keys');
   const previousFile = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
   const previousMode = process.env.NODE_ENV;
+  const previousSettings = process.env.SETTINGS_PATH;
   const unavailable = {
     status: 503,
     response: { code: 'webhook_key_unavailable' },
   };
   try {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
+    process.env.SETTINGS_PATH = join(temp, 'settings.json');
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
     process.env.NODE_ENV = 'production';
     await expect(repo.rotate('owner', endpoint.id)).rejects.toMatchObject(
@@ -431,6 +430,8 @@ it('provisions on demand, preserves missing or invalid keyrings protecting encry
     else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = previousFile;
     if (previousMode === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousMode;
+    if (previousSettings === undefined) delete process.env.SETTINGS_PATH;
+    else process.env.SETTINGS_PATH = previousSettings;
     await db.destroy();
     await rm(temp, { recursive: true, force: true });
   }
@@ -475,7 +476,9 @@ it('checks allowed methods before admission and replay, and separates request fi
       { allowedMethods: ['HEAD'] },
       { allowedMethods: ['OPTIONS'] },
     ])
-      expect(webhookSettingsSchema.safeParse(settings).success).toBe(false);
+      expect(updateWebhookSettingsSchema.safeParse(settings).success).toBe(
+        false,
+      );
   } finally {
     await db.destroy();
   }
@@ -705,8 +708,7 @@ it('rechecks the actor, isolates denied listeners, and fences a changed workflow
 it('preserves untouched saved secrets, checks edit revisions, and keeps plaintext out of listener projections', async () => {
   const { db, repo, workflow, endpoint, service, capability, runner } =
     await fixture();
-  const previous = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '01'.repeat(32);
+  setWorkflowKeyring('01'.repeat(32));
   try {
     const definition = JSON.parse(workflow.definitionJson) as {
       spec: { inputs: unknown[] };
@@ -775,9 +777,7 @@ it('preserves untouched saved secrets, checks edit revisions, and keeps plaintex
       (await repo.deliveries('owner', endpoint.id))[0].outcomes[0].status,
     ).toBe('invalid_inputs');
   } finally {
-    if (previous === undefined)
-      delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previous;
+    setWorkflowKeyring(null);
     await db.destroy();
   }
 });
@@ -836,6 +836,19 @@ it('requires the reviewed workflow revision on listener creation and update, inc
   }
 });
 
+it('refuses a listener on a device for a workflow for virtual machines', async () => {
+  const { db, listen } = await fixture({
+    inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+  });
+  try {
+    await expect(listen('first')).rejects.toThrow(
+      'This workflow is for virtual machines and cannot run on a device.',
+    );
+  } finally {
+    await db.destroy();
+  }
+});
+
 it('does not start a webhook run of an AI workflow while AI is off', async () => {
   let aiEnabled = true;
   const { db, repo, service, endpoint, capability, listen, runner } =
@@ -888,6 +901,98 @@ it('refuses a new delivery with the restore conflict once admission closes, and 
     );
     expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
     expect(await repo.deliveries('owner', endpoint.id)).toHaveLength(1);
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('never binds the machine of a workflow in a listener', async () => {
+  const machine = { key: 'machine', type: 'android', required: true };
+  const { db, service, workflow, endpoint, capability, runner } = await fixture(
+    { inputs: [machine] },
+  );
+  const add = (bindings: object) =>
+    service.addListener('owner', endpoint.id, {
+      workflowRevision: workflow.inputRevision!,
+      workflowId: workflow.id,
+      targetDeviceId: 'first',
+      startPolicy: 'require-running',
+      mappings: {},
+      ...bindings,
+    });
+  try {
+    await expect(add({ mappings: { machine: '/device' } })).rejects.toThrow();
+    await expect(add({ values: { machine: 'first' } })).rejects.toThrow();
+    await add({});
+    await service.deliver(capability, '');
+    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+    expect(runner.dispatchCommittedRun.mock.calls[0][2]).toMatchObject({
+      inputs: {},
+      targetDeviceId: 'first',
+    });
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('runs a listener of a workflow stored in format v2, whose text input is called machine', async () => {
+  const { db, repo, workflow, service, endpoint, capability, runner } =
+    await fixture({
+      definitionJson: JSON.stringify({
+        apiVersion: 'rebroid.io/automation/v2',
+        kind: 'AndroidAutomation',
+        metadata: { name: 'Release' },
+        spec: {
+          inputs: [{ key: 'machine', type: 'text', required: true }],
+          steps: [
+            { id: 'pause', uses: 'android.wait', with: { durationMs: 1 } },
+          ],
+        },
+      }),
+    });
+  try {
+    await service.addListener('owner', endpoint.id, {
+      workflowRevision: workflow.inputRevision!,
+      workflowId: workflow.id,
+      targetDeviceId: 'device',
+      startPolicy: 'require-running',
+      mappings: { machine: '/till' },
+    });
+    await service.deliver(capability, '{"till":"front"}');
+    const [{ outcomes }] = await repo.deliveries('owner', endpoint.id);
+    expect(outcomes).toMatchObject([{ status: 'queued' }]);
+    const [, runnable, options] = runner.dispatchCommittedRun.mock
+      .calls[0] as unknown[] as [
+      string,
+      { definition: AutomationDefinition },
+      { inputs: object },
+    ];
+    expect(options.inputs).toEqual({ machine: 'front' });
+    expect(runnable.definition.spec.steps).toMatchObject([
+      { uses: 'flow.wait' },
+    ]);
+  } finally {
+    await db.destroy();
+  }
+});
+
+it.each([
+  { mappings: { machine: '/machine' } },
+  { values: { machine: 'device' } },
+  { secretChanges: { machine: 'device' } },
+])('refuses the machine as an input of a listener: %j', async (source) => {
+  const { db, workflow, service, endpoint } = await fixture({ inputs: [] });
+  try {
+    await expect(
+      service.addListener('owner', endpoint.id, {
+        workflowRevision: workflow.inputRevision!,
+        workflowId: workflow.id,
+        targetDeviceId: 'device',
+        startPolicy: 'require-running',
+        mappings: {},
+        ...source,
+      }),
+    ).rejects.toThrow('"machine" is the machine of the run.');
   } finally {
     await db.destroy();
   }

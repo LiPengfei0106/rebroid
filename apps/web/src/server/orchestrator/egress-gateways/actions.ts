@@ -1,13 +1,20 @@
 'use server'
 
+import {
+  attachEgressGatewaySchema,
+  createEgressGatewaySchema,
+  rebuildEgressGatewaySchema,
+  updateEgressGatewaySchema
+} from '@rebroid/core/contracts/egress-gateways'
+import { egressGatewayIdField } from '@rebroid/core/contracts/fields'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { egressGatewayIdInput } from '../applications/actions/common/action-input'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { revalidateOrchestratorPages } from '../shared'
@@ -22,21 +29,14 @@ import type {
 } from '@/shared/contracts/egress-gateways'
 
 const egressGatewaysFeature = 'feature.egress-gateways'
-const gatewayName = z.string().trim().min(1).max(64)
-const gatewayTarget = z.strictObject({ id: egressGatewayIdInput })
-const containerName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
-const createInput = z.strictObject({ name: gatewayName, containerName })
-const updateInput = gatewayTarget
-  .extend({
-    name: gatewayName.optional(),
-    containerName: containerName.optional(),
-    keepAttached: z.boolean().optional()
-  })
+const gatewayTarget = z.strictObject({ id: egressGatewayIdField })
+const updateInput = updateEgressGatewaySchema
+  .extend(gatewayTarget.shape)
   .refine(input => input.name !== undefined || input.containerName !== undefined || input.keepAttached !== undefined, {
     message: 'Change the name, the container or Keep attached.'
   })
-const attachInput = gatewayTarget.extend({ keepAttached: z.boolean().optional(), restart: z.boolean().optional() })
-const rebuildInput = gatewayTarget.extend({ allowRestart: z.boolean().optional() })
+const attachInput = attachEgressGatewaySchema.extend(gatewayTarget.shape)
+const rebuildInput = rebuildEgressGatewaySchema.extend(gatewayTarget.shape)
 const nameMessages = { fieldMessages: { name: 'Enter a name of up to 64 characters.' } }
 
 /**
@@ -132,7 +132,7 @@ export const listEgressGatewayCandidatesAction = async () =>
 export const createEgressGatewayAction = async (request: CreateEgressGatewayInput) =>
   runSafeAction(
     () => {
-      const input = parseActionInput(createInput, request, nameMessages)
+      const input = parseActionInput(createEgressGatewaySchema, request, nameMessages)
       return runAuditedGatewayAction(
         {
           action: 'create',
@@ -181,6 +181,9 @@ export const deleteEgressGatewayAction = async (requestedId: string) =>
     { fallbackMessage: 'Could not delete the egress gateway.', logLabel: 'deleteEgressGatewayAction failed' }
   )
 
+export const deleteEgressGatewaysAction = async (gatewayIds: string[]) =>
+  runBulk(gatewayIds, deleteEgressGatewayAction, { concurrency: 1 })
+
 export const testEgressGatewayAction = async (requestedId: string) =>
   runSafeAction(
     () => {
@@ -198,7 +201,9 @@ export const testEgressGatewayAction = async (requestedId: string) =>
     { fallbackMessage: 'Could not test the egress gateway.', logLabel: 'testEgressGatewayAction failed' }
   )
 
-/** Only what the attach dialog shows; the response schema keeps the orchestrator's other fields. */
+export const testEgressGatewaysAction = async (gatewayIds: string[]) => runBulk(gatewayIds, testEgressGatewayAction)
+
+/** Only what the attach dialog shows of the orchestrator's plan. */
 const attachPlanForDialog = (plan: EgressGatewayAttachPlan): EgressGatewayAttachPlan => ({
   containerName: plan.containerName,
   containerFound: plan.containerFound,
@@ -290,3 +295,7 @@ export const rebuildEgressGatewayAction = async (requestedId: string, request: R
     },
     { fallbackMessage: 'Could not rebuild the egress gateway.', logLabel: 'rebuildEgressGatewayAction failed' }
   )
+
+/** Never restarts a VPN container: a gateway that needs it answers `restart-needed`. */
+export const rebuildEgressGatewaysAction = async (gatewayIds: string[]) =>
+  runBulk(gatewayIds, gatewayId => rebuildEgressGatewayAction(gatewayId), { concurrency: 1 })

@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { createCastingSessionColumns } from './casting-sessions-grid'
+import { castingDeviceHref, createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { CastingSidecarController } from './use-casting-sidecar-controller'
@@ -30,24 +30,19 @@ export const CastingSessionsSection = ({
   const {
     sessions,
     search,
-    setSearch,
-    submittedSearch,
-    setSubmittedSearch,
     statusFilter,
     setStatusFilter,
     applicationFilter,
     setApplicationFilter,
     ownerFilter,
     setOwnerFilter,
-    sorting,
-    setSorting,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
     appsById,
     selectedSessions,
-    sortedSessions,
+    visibleSessions,
     busy,
     endSessions
   } = controller
@@ -68,14 +63,10 @@ export const CastingSessionsSection = ({
       <DataGridWorkspace
         sectionTitle={t('title')}
         search={{
-          value: search,
-          applied: submittedSearch,
+          ...search,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: t('searchPlaceholder'),
-          items: controller.searchItems,
-          onChange: setSearch,
-          onSubmit: value => setSubmittedSearch(value.trim())
+          placeholder: t('searchPlaceholder')
         }}
         filter={{
           content: (
@@ -140,31 +131,32 @@ export const CastingSessionsSection = ({
         }}
         selection={{
           count: selectedSessions.length,
-          actions: (
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
-              onClick={() => setPendingEndSessions(selectedSessions)}
-            >
-              {t('endSelected', { count: selectedSessions.length })}
-            </Button>
-          )
+          bulkActions: [
+            {
+              id: 'end',
+              icon: IconPlugConnectedX,
+              label: t('endSelected', { count: selectedSessions.length }),
+              menuLabel: t('endSelectedMenu', { count: selectedSessions.length }),
+              tone: 'danger',
+              disabled: busy !== null || selectedSessions.length === 0,
+              disabledReason: canEndSelected ? null : t('serviceUnavailable'),
+              onSelect: () => setPendingEndSessions(selectedSessions)
+            }
+          ]
         }}
         disabled={loading || (!controller.health.ok && !sessions.some(session => session.provider === 'external'))}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sortedSessions}
+          data={visibleSessions}
           virtualized={{
             label: t('gridLabel'),
-            resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
+            resetKey: JSON.stringify([search.applied, statusFilter, applicationFilter, ownerFilter])
           }}
           focusRow={controller.focusRow}
           getRowId={session => session.id}
-          sorting={sorting}
-          onSortingChange={setSorting}
+          sorting={[{ id: 'lastActivityAt', desc: true }]}
           selection={{ disabled: loading, selectAllLimit: 100, selectedIds, onSelectedIdsChange: setSelectedIds }}
           minWidth='76rem'
           emptyState={
@@ -175,29 +167,35 @@ export const CastingSessionsSection = ({
             />
           }
           rowContextMenu={row => {
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
+            const session = row.original
+            const canEnd = activeStatuses.has(session.status)
+            if (!session.applicationId && !canEnd) return null
             return (
               <>
-                {hasBulkSelection ? (
-                  <ContextMenuItem
-                    disabled={busy !== null || !canEndSelected}
-                    onSelect={() => setPendingEndSessions(selectedSessions)}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('endSelectedMenu', { count: selectedSessions.length })}
+                {session.applicationId ? (
+                  <ContextMenuItem asChild>
+                    <Link href={castingDeviceHref(session.provider, session.applicationId)}>
+                      <IconDeviceMobile className='size-4' />
+                      {t('openDevice')}
+                    </Link>
                   </ContextMenuItem>
                 ) : null}
-                <ContextMenuItem
-                  disabled={
-                    busy !== null ||
-                    (!controller.health.ok && row.original.provider !== 'external') ||
-                    !activeStatuses.has(row.original.status)
-                  }
-                  onSelect={() => setPendingEndSessions([row.original])}
-                >
-                  <IconTrash className='size-4' />
-                  {t('endSession')}
-                </ContextMenuItem>
+                {canEnd ? (
+                  <>
+                    {session.applicationId ? <ContextMenuSeparator /> : null}
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={busy !== null}
+                      disabledReason={
+                        controller.health.ok || session.provider === 'external' ? null : t('serviceUnavailable')
+                      }
+                      onSelect={() => setPendingEndSessions([session])}
+                    >
+                      <IconPlugConnectedX className='size-4' />
+                      {t('endSession')}
+                    </ContextMenuItem>
+                  </>
+                ) : null}
               </>
             )
           }}

@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppNetworkPolicyEditorFields } from '@/features/applications/components/app-network-policy-editor-section'
-import { EgressRouteFields } from '@/features/applications/components/egress-route/egress-route-section'
+import { AppEgressRouteFields } from '@/features/applications/components/egress-route/egress-route-section'
 import { outboundDestinationEntries } from '@/features/applications/components/outbound-destinations'
 import { reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
 import { outboundAccessMode, outboundAccessPolicy } from '@/shared/model/network/outbound-policy'
 import { SettingsItem } from '@/shared/ui/settings/settings-layout'
 import type { CreateAppFormValues } from './create-app-form.types'
-import type { EgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
+import type { EgressGatewayOptions } from '@/hooks/use-egress-gateways'
 
 /**
  * Network access and the internet route as one row that summarizes them; Change opens the same editors as the
@@ -33,8 +33,8 @@ export const CreateAppNetworking = ({
   disabled: boolean
   canConfigureEgress: boolean
   canUseInternet: boolean
-  /** What the device gets when this person cannot change network access. */
-  networkSummary: string
+  /** The limit on the device when this person cannot change network access; null when there is none. */
+  networkSummary: string | null
   /** The gateways to choose from; the internet route is shown only when set. */
   egressGateways?: EgressGatewayOptions
   canManageGateways?: boolean
@@ -67,6 +67,8 @@ export const CreateAppNetworking = ({
     .filter(Boolean)
     .join(' · ')
   const changeable = canConfigureEgress || egressGateways !== undefined
+  // With no firewall every device has full access, so there is neither a choice nor a limit to show.
+  if (!changeable && networkSummary === null) return null
 
   return (
     <>
@@ -104,7 +106,7 @@ export const CreateAppNetworking = ({
             />
           ) : null}
           {egressGateways ? (
-            <EgressRouteFields
+            <AppEgressRouteFields
               heading={t('internetRoute')}
               route={null}
               value={values.egressGatewayId}

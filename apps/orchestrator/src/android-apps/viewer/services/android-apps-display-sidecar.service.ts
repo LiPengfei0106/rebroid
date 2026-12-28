@@ -5,6 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { DisplaySession } from '@rebroid/core/contracts/android-runtime';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
 import {
   displaySidecarJsonHeaders,
@@ -19,7 +20,6 @@ import { getErrorMessage } from '../../../common/error-message';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { AndroidApplication } from '../../android-application.entity';
 import type { ApplicationViewerControlCommand } from '../../contracts/application-viewer-control';
-import type { DisplaySessionDto } from '../dto/scrcpy-session.dto';
 import { AndroidAppsViewerNetworkService } from './android-apps-viewer-network.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
@@ -36,13 +36,8 @@ const DISPLAY_SIDECAR_MAX_RESPONSE_BYTES = 1024 * 1024;
 // Callers read the session id; the rest of the record passes through.
 const displaySession = z.looseObject({
   id: z.string().min(1),
-}) as unknown as z.ZodType<DisplaySessionDto>;
+}) as unknown as z.ZodType<DisplaySession>;
 const displaySessionResponse = z.object({ session: displaySession });
-const displayClipboardResponse = z.object({
-  text: z.string(),
-  supported: z.boolean(),
-  session: displaySession.optional(),
-});
 const displayResponse = z.unknown();
 
 interface CreateVirtualSurfaceInput {
@@ -89,7 +84,7 @@ export class AndroidAppsDisplaySidecarService {
     ],
     signal?: AbortSignal,
     prewarm?: DisplayStreamPrewarm,
-  ): Promise<DisplaySessionDto> {
+  ): Promise<DisplaySession> {
     const result = await this.request('/sessions', displaySessionResponse, {
       signal,
       method: 'POST',
@@ -116,7 +111,7 @@ export class AndroidAppsDisplaySidecarService {
     udid: string,
     capabilities?: string[],
     prewarm?: DisplayStreamPrewarm,
-  ): Promise<DisplaySessionDto | null> {
+  ): Promise<DisplaySession | null> {
     try {
       const session = await this.createSessionForPreparedTarget(
         app,
@@ -201,28 +196,6 @@ export class AndroidAppsDisplaySidecarService {
       code: 'control_outcome_unknown',
       message: `Display sidecar could not confirm whether control "${command}" executed.`,
     });
-  }
-
-  async setClipboard(app: AndroidApplication, text: string) {
-    const session = await this.ensureSession(app);
-    const response = await this.request(
-      `/sessions/${session.id}/clipboard`,
-      displayClipboardResponse,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ text }),
-      },
-    );
-    if (!response.session) {
-      throw new ConflictException(
-        'Display sidecar returned a malformed clipboard response.',
-      );
-    }
-    return {
-      session: response.session,
-      text: response.text,
-      supported: response.supported,
-    };
   }
 
   async releaseSessionsForApp(appId: string) {

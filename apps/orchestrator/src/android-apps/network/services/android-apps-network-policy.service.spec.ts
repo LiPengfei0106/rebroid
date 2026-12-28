@@ -2,17 +2,21 @@ import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsNetworkPolicyService } from './android-apps-network-policy.service';
-import { FirewallReconciliationSupersededError } from '../../../network-policy/services/network-policy.service';
+import type { NetworkPolicyTargetsPort } from '../../../network-policy/contracts/network-policy-targets.port';
+import {
+  FirewallReconciliationSupersededError,
+  NetworkPolicyService,
+} from '../../../network-policy/services/network-policy.service';
 
 it('applies workflow CIDR deltas to the latest administrative replacement', async () => {
   let stored = {
     id: 'app',
-    status: AndroidApplicationStatus.Stopped,
+    status: AndroidApplicationStatus.Stopped as AndroidApplicationStatus,
     networkPolicyEnabled: true,
     networkPolicyAllowCidrs: '["192.0.2.1/32"]',
   };
   const saveNetworkPolicyConfiguration = jest.fn(
-    async (_id: string, update: Partial<AndroidApplication>) => {
+    async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
       stored = { ...stored, ...update };
       return true;
     },
@@ -25,12 +29,14 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  saveNetworkPolicyConfiguration.mockImplementationOnce(async (_id, update) => {
-    entered();
-    await held;
-    stored = { ...stored, ...update };
-    return true;
-  });
+  saveNetworkPolicyConfiguration.mockImplementationOnce(
+    async (_app, update) => {
+      entered();
+      await held;
+      stored = { ...stored, ...update };
+      return true;
+    },
+  );
   const service = new AndroidAppsNetworkPolicyService(
     { reconcilePolicy: jest.fn() } as never,
     { decorate: (app: AndroidApplication) => app } as never,
@@ -86,10 +92,10 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
 });
 
 describe('reconcileNetworkPolicies', () => {
-  const create = (reconcile: jest.Mock, listStored: jest.Mock) =>
+  const create = (reconcile: jest.Mock, listStoredEntities: jest.Mock) =>
     new AndroidAppsNetworkPolicyService(
       {} as never,
-      { listStored } as never,
+      { listStoredEntities } as never,
       {} as never,
       {} as never,
       { reconcile } as never,
@@ -110,8 +116,57 @@ describe('reconcileNetworkPolicies', () => {
     await expect(
       create(reconcile, listStored).reconcileNetworkPolicies(),
     ).resolves.toEqual({ reconciled: 2 });
-    expect(reconcile).toHaveBeenLastCalledWith(
-      [{ id: 'old' }, { id: 'new' }],
+    expect(reconcile).toHaveBeenCalledTimes(2);
+    expect(reconcile).toHaveBeenLastCalledWith(expect.any(Number));
+  });
+
+  it('keeps the rules of the other kinds of machine and counts the devices', async () => {
+    const target = (id: string) => ({
+      id,
+      containerId: `container-${id}`,
+      networkName: `network-${id}`,
+      networkPolicyEnabled: true,
+      networkPolicyAllowCidrs: '[]',
+      networkPolicyAllowInternet: false,
+      networkPolicyRevision: 1,
+      egressGatewayId: null,
+    });
+    const sourceOf = (id: string): NetworkPolicyTargetsPort => ({
+      findRestrictedRuntimePolicyTargets: async () => [target(id)],
+    });
+    const agentReconcile = jest.fn().mockResolvedValue({ status: 'applied' });
+    const policies = new NetworkPolicyService(
+      { get: () => [] } as never,
+      {
+        observeStartupRuntime: async () => ({
+          state: 'live',
+          address: '10.1.0.2',
+        }),
+      } as never,
+      {} as never,
+      { getSidecarIp: async () => null } as never,
+      { reconcile: agentReconcile } as never,
+      { isEnabled: () => true } as never,
+      {} as never,
+      {} as never,
+      [sourceOf('device'), sourceOf('workspace')],
+    );
+    const reconcile = jest.fn((startedAt: number) =>
+      policies.reconcile(startedAt),
+    );
+
+    await expect(
+      create(
+        reconcile,
+        jest.fn().mockResolvedValue([target('device')]),
+      ).reconcileNetworkPolicies(),
+    ).resolves.toEqual({ reconciled: 1 });
+
+    expect(agentReconcile).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ applicationId: 'device' }),
+        expect.objectContaining({ applicationId: 'workspace' }),
+      ],
       expect.any(Number),
     );
   });
@@ -138,13 +193,13 @@ describe('internet-only access', () => {
   const setup = (networkPolicyAllowInternet: boolean) => {
     let stored = {
       id: 'app',
-      status: AndroidApplicationStatus.Stopped,
+      status: AndroidApplicationStatus.Stopped as AndroidApplicationStatus,
       networkPolicyEnabled: true,
       networkPolicyAllowCidrs: '[]',
       networkPolicyAllowInternet,
     };
     const saveNetworkPolicyConfiguration = jest.fn(
-      async (_id: string, update: Partial<AndroidApplication>) => {
+      async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
         stored = { ...stored, ...update };
         return true;
       },

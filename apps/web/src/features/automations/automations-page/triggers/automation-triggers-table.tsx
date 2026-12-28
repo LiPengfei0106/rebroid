@@ -1,51 +1,65 @@
 'use client'
 
 import { createContext, useContext, useMemo } from 'react'
-import { IconEdit, IconLoader2, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import {
+  IconEdit,
+  IconLoader2,
+  IconPlayerPlayFilled,
+  IconSchema,
+  IconToggleLeft,
+  IconToggleRight,
+  IconTrash
+} from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { cn } from '@/lib/utils'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
-import { AutomationTagBadge } from '../shared/automation-tag-badge'
+import { AutomationTags } from '../shared/automation-tag-badge'
 import { WorkflowRunResult } from '../shared/workflow-run-result'
 import { getScheduleCron } from './automation-trigger-utils'
-import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationOption, AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
+import type { AutomationOption, AutomationRun, AutomationTrigger, WorkflowMachine } from '@/shared/contracts/automation'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 import type { StateViewAction } from '@/shared/ui/state-view'
-import type { AutomationTag } from '@rebroid/core/automation/definition'
 import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export function EmptySchedules({
-  missingApps,
+  missingMachines,
   missingWorkflows,
+  containersOnly,
   canCreateApp
 }: {
-  missingApps: boolean
+  missingMachines: boolean
   missingWorkflows: boolean
+  /** Every workflow runs on containers, which are not on the Machines page. */
+  containersOnly: boolean
   canCreateApp: boolean
 }) {
   const t = useTranslations('automationTriggers.empty')
   let action: StateViewAction | undefined
-  if (missingWorkflows) action = { label: t('newWorkflow'), href: '/automations/create' }
-  else if (missingApps)
+  if (missingWorkflows) action = { label: t('newWorkflow'), href: pagePath('/automations/workflows/new') }
+  else if (missingMachines && containersOnly)
+    action = { label: t('viewContainers'), href: pagePath('/admin/docker/containers') }
+  else if (missingMachines)
     action = canCreateApp
-      ? { label: t('createDevice'), href: '/devices/new?kind=managed' }
-      : { label: t('viewDevices'), href: '/devices' }
+      ? { label: t('createDevice'), href: pagePath('/machines/new/android') }
+      : { label: t('viewDevices'), href: pagePath('/machines') }
   let description = t('description')
-  if (missingApps && missingWorkflows) description = t('missingBoth')
+  if (missingMachines && missingWorkflows) description = t('missingBoth')
   else if (missingWorkflows) description = t('missingWorkflow')
-  else if (missingApps) description = t('missingDevice')
+  else if (missingMachines) description = t('missingMachine')
   return (
     <DataGridEmptyState
       headingLevel={2}
@@ -89,22 +103,8 @@ const TriggerEnabledCell = ({ row }: DataGridCellContext<AutomationTrigger, unkn
   )
 }
 
-function TriggerTags({ tags }: { tags: AutomationTag[] }) {
-  if (tags.length === 0) return null
-  return (
-    <div className='flex flex-wrap gap-1'>
-      {tags.map(tag => (
-        <AutomationTagBadge
-          key={tag.name}
-          tag={tag}
-        />
-      ))}
-    </div>
-  )
-}
-
 export function AutomationTriggersTable({
-  applicationById,
+  machineByTarget,
   automationById,
   busyId,
   disabled = false,
@@ -115,18 +115,14 @@ export function AutomationTriggersTable({
   triggers,
   triggerRuns,
   onDelete,
-  onDeleteSelected,
-  onDisableSelected,
   onEdit,
-  onEnableSelected,
   onRun,
-  onRunSelected,
   onSelectedIdsChange,
   onSortingChange,
   onToggleEnabled,
   toggleFeedback
 }: {
-  applicationById: Map<string, ApplicationName & { external?: boolean }>
+  machineByTarget: ReadonlyMap<string, WorkflowMachine>
   automationById: Map<string, AutomationOption>
   busyId: string | null
   disabled?: boolean
@@ -138,20 +134,25 @@ export function AutomationTriggersTable({
   triggers: AutomationTrigger[]
   triggerRuns?: ReadonlyMap<string, AutomationRun | null>
   onDelete: (trigger: AutomationTrigger) => void
-  onDeleteSelected: () => void
-  onDisableSelected: () => Promise<void>
   onEdit: (trigger: AutomationTrigger) => void
-  onEnableSelected: () => Promise<void>
   onRun?: (trigger: AutomationTrigger) => Promise<void>
-  onRunSelected?: () => Promise<void>
   onSelectedIdsChange: (ids: Set<string>) => void
   onSortingChange: OnChangeFn<SortingState>
   toggleFeedback?: { pendingId: string | null; savedId: string | null }
   onToggleEnabled: (trigger: AutomationTrigger, enabled: boolean) => Promise<void>
 }) {
   const t = useTranslations('automationTriggers.table')
-  const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(
-    () => [
+  const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(() => {
+    /** The host of a virtual machine, that it is a container, or how a device is used. */
+    const targetDetail = ({ target, profileName, profileMode }: AutomationTrigger) => {
+      const machine = machineByTarget.get(workflowTargetKey(target))
+      if (machine?.kind === 'virtual-machine') return machine.hostName ?? machine.hostId
+      if (target.kind === 'virtual-machine') return target.hostId
+      if (target.kind === 'container') return t('container')
+      if (machine?.kind === 'external') return t('verifiedAttachmentRequired')
+      return t('profile', { name: profileName ?? 'default', mode: profileMode ?? 'persistent' })
+    }
+    return [
       {
         id: 'name',
         accessorFn: trigger => trigger.name,
@@ -164,31 +165,27 @@ export function AutomationTriggersTable({
           const automation = automationById.get(trigger.automationId)
           return (
             <div className={`grid gap-1 ${styles.settingsStack}`}>
-              <div className='flex flex-wrap items-center gap-2'>
-                <button
-                  type='button'
-                  disabled={disabled}
-                  onClick={() => onEdit(trigger)}
-                  className={cn(
-                    'text-left font-medium text-primary hover:underline',
-                    'focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
-                    styles.settingsTouchTarget
-                  )}
-                >
-                  {trigger.name}
-                </button>
-              </div>
-              <div className='grid gap-1'>
-                {trigger.description ? (
-                  <p className='line-clamp-2 text-xs text-foreground-muted'>{trigger.description}</p>
-                ) : null}
+              <button
+                type='button'
+                disabled={disabled}
+                data-grid-hint={trigger.description ? `${trigger.name}\n${trigger.description}` : undefined}
+                onClick={() => onEdit(trigger)}
+                className={cn(
+                  'justify-self-start truncate text-left font-medium text-primary hover:underline',
+                  'focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                  styles.settingsTouchTarget
+                )}
+              >
+                {trigger.name}
+              </button>
+              <div className='flex items-center gap-2'>
                 <ResourceLink
-                  href={`/automations/${encodeURIComponent(trigger.automationId)}`}
+                  href={pagePath('/automations/workflows/[id]', { id: trigger.automationId })}
                   className='truncate text-xs'
                 >
                   {automation?.name ?? trigger.automationId}
                 </ResourceLink>
-                <TriggerTags tags={trigger.tags} />
+                <AutomationTags tags={trigger.tags} />
               </div>
             </div>
           )
@@ -206,27 +203,14 @@ export function AutomationTriggersTable({
         },
         cell: ({ row }) => {
           const trigger = row.original
-          const application = applicationById.get(trigger.targetDeviceId)
           return (
             <div className='grid gap-1 text-sm text-foreground-muted'>
-              <ResourceLink
-                href={
-                  application?.external
-                    ? externalDeviceHref(trigger.targetDeviceId)
-                    : `/devices/${encodeURIComponent(trigger.targetDeviceId)}`
-                }
+              <TargetMachineLink
+                target={trigger.target}
+                machines={machineByTarget}
                 className='truncate'
-              >
-                {application?.name ?? trigger.targetDeviceId}
-              </ResourceLink>
-              <span className='truncate'>
-                {application?.external
-                  ? t('verifiedAttachmentRequired')
-                  : t('profile', {
-                      name: trigger.profileName ?? 'default',
-                      mode: trigger.profileMode ?? 'persistent'
-                    })}
-              </span>
+              />
+              <span className='truncate'>{targetDetail(trigger)}</span>
             </div>
           )
         }
@@ -277,21 +261,26 @@ export function AutomationTriggersTable({
           }
           if (receipt && trigger.lastRunId !== receipt.id && (trigger.lastRunAt ?? '') <= receipt.createdAt) {
             return (
-              <div className='grid justify-items-start gap-1'>
-                <span role='status'>
-                  <AutomationRunStatusBadge
-                    appearance='dot'
-                    status={receipt.status}
-                    runId={receipt.id}
-                  />
-                </span>
+              <div className='grid gap-1'>
+                <div className='flex items-center gap-2'>
+                  <span
+                    role='status'
+                    className='shrink-0'
+                  >
+                    <AutomationRunStatusBadge
+                      appearance='dot'
+                      status={receipt.status}
+                      runId={receipt.id}
+                    />
+                  </span>
+                  <ResourceLink
+                    href={workflowTraceHref(receipt.automationId, receipt.id)}
+                    className='truncate text-sm'
+                  >
+                    {t('openRun')}
+                  </ResourceLink>
+                </div>
                 <DataGridTime value={receipt.createdAt} />
-                <ResourceLink
-                  href={workflowTraceHref(receipt.automationId, receipt.id)}
-                  className='text-sm'
-                >
-                  {t('openRun')}
-                </ResourceLink>
               </div>
             )
           }
@@ -299,6 +288,7 @@ export function AutomationTriggersTable({
             <WorkflowRunResult
               status={trigger.lastStatus}
               at={trigger.lastRunAt}
+              skippedAt={trigger.lastSkippedAt}
               error={trigger.lastError}
               workflowId={trigger.automationId}
               runId={trigger.lastRunId}
@@ -315,9 +305,8 @@ export function AutomationTriggersTable({
         meta: { compactSlot: 'control', label: t('columns.enabled'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: TriggerEnabledCell
       }
-    ],
-    [applicationById, automationById, disabled, onEdit, t, triggerRuns]
-  )
+    ]
+  }, [machineByTarget, automationById, disabled, onEdit, t, triggerRuns])
 
   return (
     <TriggerSwitchContext.Provider value={{ busyId, disabled, toggleFeedback, onToggleEnabled }}>
@@ -339,70 +328,48 @@ export function AutomationTriggersTable({
           onSelectedIdsChange
         }}
         minWidth='72rem'
-        rowContextMenu={row => {
-          const hasBulkSelection = selectedIds.has(row.original.id) && selectedIds.size > 1
-          return (
-            <>
-              {hasBulkSelection ? (
-                <>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => void onEnableSelected()}
-                  >
-                    {t('enableSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => void onDisableSelected()}
-                  >
-                    {t('disableSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                  {onRunSelected ? (
-                    <ContextMenuItem
-                      disabled={disabled}
-                      onSelect={() => void onRunSelected()}
-                    >
-                      <IconPlayerPlayFilled className='size-4' />
-                      {t('runSelected', { count: selectedIds.size })}
-                    </ContextMenuItem>
-                  ) : null}
-                  <ContextMenuItem
-                    disabled={disabled}
-                    className='text-danger focus:text-danger'
-                    onSelect={onDeleteSelected}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('deleteSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                </>
-              ) : null}
+        rowContextMenu={row => (
+          <>
+            <ContextMenuItem
+              disabled={disabled}
+              onSelect={() => onEdit(row.original)}
+            >
+              <IconEdit className='size-4' />
+              {t('edit')}
+            </ContextMenuItem>
+            {onRun ? (
               <ContextMenuItem
-                disabled={disabled}
-                onSelect={() => onEdit(row.original)}
+                disabled={disabled || triggerRuns?.get(row.original.id) === null}
+                onSelect={() => void onRun(row.original)}
               >
-                <IconEdit className='size-4' />
-                {t('edit')}
+                <IconPlayerPlayFilled className='size-4' />
+                {t('runNow')}
               </ContextMenuItem>
-              {onRun ? (
-                <ContextMenuItem
-                  disabled={disabled || triggerRuns?.get(row.original.id) === null}
-                  onSelect={() => void onRun(row.original)}
-                >
-                  <IconPlayerPlayFilled className='size-4' />
-                  {t('runNow')}
-                </ContextMenuItem>
-              ) : null}
-              <ContextMenuItem
-                disabled={disabled}
-                className='text-danger focus:text-danger'
-                onSelect={() => onDelete(row.original)}
-              >
-                <IconTrash className='size-4' />
-                {t('delete')}
-              </ContextMenuItem>
-            </>
-          )
-        }}
+            ) : null}
+            <ContextMenuItem
+              disabled={disabled || busyId === row.original.id}
+              onSelect={() => void onToggleEnabled(row.original, !row.original.enabled)}
+            >
+              {row.original.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+              {t(row.original.enabled ? 'disable' : 'enable')}
+            </ContextMenuItem>
+            <ContextMenuItem asChild>
+              <Link href={pagePath('/automations/workflows/[id]', { id: row.original.automationId })}>
+                <IconSchema className='size-4' />
+                {t('openWorkflow')}
+              </Link>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem
+              disabled={disabled}
+              variant='danger'
+              onSelect={() => onDelete(row.original)}
+            >
+              <IconTrash className='size-4' />
+              {t('delete')}
+            </ContextMenuItem>
+          </>
+        )}
       />
     </TriggerSwitchContext.Provider>
   )

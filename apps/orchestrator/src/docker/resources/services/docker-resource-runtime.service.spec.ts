@@ -1,7 +1,8 @@
 import { SystemResourcesService } from '../../../system-resources/system-resources.service';
+import type { ManagedOwner } from '../../contracts/resource-labels';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import { DockerVolumeHolds } from '../../engine/utils/docker-volume-holds';
+import { DockerVolumeHolds } from '@rebroid/engine-adapter';
 import { DockerResourceRuntimeService } from './docker-resource-runtime.service';
 
 describe('Docker resource inventory and stats', () => {
@@ -24,6 +25,7 @@ describe('Docker resource inventory and stats', () => {
     const listContainers = jest.fn().mockResolvedValue(containers);
     const stats = jest.fn().mockResolvedValue({ memory_stats: { usage: 4 } });
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       info,
       docker: { listContainers, getContainer: () => ({ stats }) },
       read: <T>(operation: () => Promise<T>) => operation(),
@@ -34,7 +36,9 @@ describe('Docker resource inventory and stats', () => {
       engine,
       new DockerInventoryService(engine),
     );
-    const service = new SystemResourcesService(resources);
+    const service = new SystemResourcesService(resources, {
+      isInstalled: () => true,
+    } as never);
 
     await Promise.all([
       service.getUsage(),
@@ -89,6 +93,7 @@ describe('Docker resource inventory and stats', () => {
       .mockResolvedValueOnce(sample(300, 1000))
       .mockResolvedValueOnce(sample(400, 2000));
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: { getContainer: () => ({ stats }) },
       readStats: <T>(operation: (signal: AbortSignal) => Promise<T>) =>
         operation(new AbortController().signal),
@@ -117,7 +122,10 @@ describe('Docker resource inventory and stats', () => {
       .fn()
       .mockRejectedValueOnce(new Error('Docker unavailable'))
       .mockResolvedValue({ NCPU: 4 });
-    const engine = { info } as unknown as DockerEngineService;
+    const engine = {
+      info,
+      readForPage: <T>(read: () => Promise<T>) => read(),
+    } as unknown as DockerEngineService;
     const resources = new DockerResourceRuntimeService(
       engine,
       new DockerInventoryService(engine),
@@ -150,6 +158,7 @@ describe('Docker resource inventory and stats', () => {
     }));
     const visited: string[] = [];
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: {
         getContainer: (id: string) => ({
           stats: () => {
@@ -206,6 +215,7 @@ describe('Docker resource inventory and stats', () => {
       .mockReturnValue(blocked)
       .mockResolvedValueOnce({ memory_stats: { usage: 4 } });
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       info: async () => ({}),
       docker: {
         listContainers: async () => containers,
@@ -220,6 +230,7 @@ describe('Docker resource inventory and stats', () => {
         engine,
         new DockerInventoryService(engine),
       ),
+      { isInstalled: () => true } as never,
     );
 
     const overview = service.getUsage();
@@ -239,6 +250,7 @@ describe('Docker resource inventory and stats', () => {
     const createVolume = jest.fn(async (options: unknown) => options);
     let listed: { Name: string; Labels: Record<string, string> }[] = [];
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: {
         createVolume,
         listVolumes: async () => ({ Volumes: listed }),
@@ -246,9 +258,10 @@ describe('Docker resource inventory and stats', () => {
       },
       read: <T>(operation: () => Promise<T>) => operation(),
       mutate: <T>(operation: () => Promise<T>) => operation(),
-      labels: (applicationId: string, component: string) => ({
+      labels: (owner: ManagedOwner, component: string) => ({
         'com.rebroid.managed': 'true',
-        'com.rebroid.application-id': applicationId,
+        'com.rebroid.application-id': owner.id,
+        'com.rebroid.kind': owner.kind,
         'com.rebroid.component': component,
       }),
     } as unknown as DockerEngineService;
@@ -263,6 +276,7 @@ describe('Docker resource inventory and stats', () => {
       Labels: {
         'com.rebroid.managed': 'true',
         'com.rebroid.application-id': 'app-1',
+        'com.rebroid.kind': 'android',
         'com.rebroid.component': 'volume',
         'com.rebroid.profile': 'Work',
       },
@@ -283,6 +297,10 @@ describe('Docker resource inventory and stats', () => {
     await expect(
       resources.createVolume('app-2', 'rebroid-data-app1-work', 'Work'),
     ).rejects.toThrow('is not managed by this application');
+    listed[0].Labels['com.rebroid.kind'] = 'container-workspace';
+    await expect(
+      resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
+    ).rejects.toThrow('is not managed by this application');
     listed = [{ Name: 'rebroid-data-app1-work', Labels: {} }];
     await expect(
       resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
@@ -296,6 +314,7 @@ describe('Docker volume removal', () => {
     const remove = jest.fn().mockResolvedValue(undefined);
     const volumeHolds = new DockerVolumeHolds();
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: { getVolume: () => ({ remove }) },
       mutate: <T>(operation: () => Promise<T>) => operation(),
       volumeHolds,

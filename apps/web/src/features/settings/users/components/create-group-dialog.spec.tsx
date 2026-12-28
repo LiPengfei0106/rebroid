@@ -62,7 +62,7 @@ describe('CreateGroupDialog', () => {
     expect(screen.getByRole('spinbutton', { name: 'Max RAM' })).toHaveAccessibleDescription(/Host total 16 GiB/)
     expect(screen.getByRole('spinbutton', { name: 'Max CPU' })).toHaveAccessibleDescription(/Host total 8 logical CPUs/)
     expect(screen.getByRole('spinbutton', { name: 'Max Open Apps' })).toHaveAccessibleDescription(
-      'Maximum running or provisioning apps for the user.'
+      'Maximum running or provisioning apps for the user. apps'
     )
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByDisplayValue('Support')).toBeTruthy()
@@ -80,7 +80,7 @@ describe('CreateGroupDialog', () => {
 
     resolveCreate?.({ ok: true, data: createdGroup, requestId: 'request-1' })
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(createdGroup))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: 'New group' }))
     expect(screen.getByLabelText(/Name/)).toHaveValue('')

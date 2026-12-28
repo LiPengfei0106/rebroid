@@ -17,7 +17,7 @@ test('a device moves to an egress gateway and back from its Network tab', async 
   await networkTab(page)
   const section = routeSection(page)
   await expect(section.getByRole('radio', { name: /Direct/ })).toBeChecked()
-  await expect(section).toContainText('local addresses on networks this server is attached to')
+  await expect(section).toContainText("addresses on the host's local networks")
 
   await section.getByRole('radio', { name: /Through an egress gateway/ }).click()
   await chooseGateway(page, 'Netherlands')
@@ -71,7 +71,7 @@ test('the Overview names the gateway and links to the Network tab', async ({ pag
   await page.goto('/skeleton-contract-test?editor=app-resource&egress=unreachable')
   const route = page.getByRole('link', { name: 'Sweden VPN', exact: true })
   await expect(route).toBeVisible()
-  await expect(route).toHaveAttribute('href', /view=network/)
+  await expect(route).toHaveAttribute('href', /\/network$/)
   await expect(route.locator('xpath=..')).toContainText('Tunnel down')
 })
 
@@ -94,7 +94,7 @@ test('a new device can start on an egress gateway', async ({ page }) => {
 
 test('the device grid marks routed devices with a key that names the gateway', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=device-inventory')
-  const devices = page.getByRole('region', { name: 'Devices', exact: true })
+  const devices = page.getByRole('region', { name: 'Machines', exact: true })
   const connected = devices.getByRole('img', { name: 'Internet through Sweden VPN · Connected' })
   const down = devices.getByRole('img', { name: 'Internet through Netherlands · Tunnel down' })
   await expect(connected).toBeVisible()

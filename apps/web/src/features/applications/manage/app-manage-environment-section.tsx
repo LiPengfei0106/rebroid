@@ -18,6 +18,7 @@ import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/s
 import type { DeviceDisplayValues } from '@/features/applications/components/device-form/display-values'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { PlatformImage } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 
 type AppManageEnvironmentSectionProps = {
   app: AppDefinition
@@ -33,7 +34,7 @@ type AppManageEnvironmentSectionProps = {
   canChangeBaseImage: boolean
   canChangeContainerArgs: boolean
   canViewBackendDetails: boolean
-  networkHref: string
+  networkHref: Route
   disabled: boolean
   onContainerImageChange: (value: string) => void
   onContainerArgsChange: (value: string) => void
@@ -162,18 +163,12 @@ export const AppManageEnvironmentSection = ({
       {canChangeContainerArgs ? (
         <SettingsBlock>
           <AppContainerRuntimeSection
-            contentClassName='gap-4'
-            containerImage={containerImage}
-            showContainerImage={false}
-            containerImageMode='readonly'
-            showContainerArgs
-            collapsibleArgs
-            containerArgsLabel={t('runtimeArguments')}
-            containerArgsValue={containerArgs}
-            containerArgsModified={containerArgsModified}
-            onContainerArgsChange={onContainerArgsChange}
-            containerArgsDescription={isRedroid ? t('argsRedroid') : t('argsGeneric')}
-            containerArgsPlaceholder={isRedroid ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
+            label={t('runtimeArguments')}
+            value={containerArgs}
+            modified={containerArgsModified}
+            onChange={onContainerArgsChange}
+            description={isRedroid ? t('argsRedroid') : t('argsGeneric')}
+            placeholder={isRedroid ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
           />
         </SettingsBlock>
       ) : null}

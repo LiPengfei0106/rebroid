@@ -2,9 +2,8 @@
   "name": "@rebroid/core",
   "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
-  "description": "Framework-neutral access vocabulary, Android runtime, automation and firewall policy shared by Rebroid applications.",
+  "description": "Framework-neutral access vocabulary, capability definitions, Android runtime, automation, firewall policy and virtual machine contracts shared by Rebroid applications.",
   "private": true,
-  "type": "commonjs",
   "sideEffects": false,
   "exports": {
     "./access/*.spec": null,
@@ -26,11 +25,42 @@
       "types": "./dist/automation/*.d.ts",
       "default": "./dist/automation/*.js"
     },
+    "./machines/*.spec": null,
+    "./machines/*": {
+      "@rebroid/source": "./src/machines/*.ts",
+      "types": "./dist/machines/*.d.ts",
+      "default": "./dist/machines/*.js"
+    },
     "./logging/*.spec": null,
     "./logging/*": {
       "@rebroid/source": "./src/logging/*.ts",
       "types": "./dist/logging/*.d.ts",
       "default": "./dist/logging/*.js"
+    },
+    "./text/*.spec": null,
+    "./text/*": {
+      "@rebroid/source": "./src/text/*.ts",
+      "types": "./dist/text/*.d.ts",
+      "default": "./dist/text/*.js"
+    },
+    "./virtual-machines/*.spec": null,
+    "./virtual-machines/testing/*": null,
+    "./virtual-machines/*": {
+      "@rebroid/source": "./src/virtual-machines/*.ts",
+      "types": "./dist/virtual-machines/*.d.ts",
+      "default": "./dist/virtual-machines/*.js"
+    },
+    "./capabilities/*.spec": null,
+    "./capabilities/*": {
+      "@rebroid/source": "./src/capabilities/*.ts",
+      "types": "./dist/capabilities/*.d.ts",
+      "default": "./dist/capabilities/*.js"
+    },
+    "./contracts/*.spec": null,
+    "./contracts/*": {
+      "@rebroid/source": "./src/contracts/*.ts",
+      "types": "./dist/contracts/*.d.ts",
+      "default": "./dist/contracts/*.js"
     },
     "./firewall/policy": {
       "@rebroid/source": "./src/firewall/policy.ts",
@@ -43,6 +73,9 @@
     "format:check": "prettier --check \"src/**/*.ts\"",
     "test": "node --test \"dist/**/*.spec.js\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

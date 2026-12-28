@@ -2,8 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { isDrmRenderDevice } from '@rebroid/core/android/redroid-runtime';
-import { viewerTransport } from '@rebroid/core/android/viewer-control';
+import {
+  androidCgroupnsModes,
+  androidContainerProfiles,
+  isDrmRenderDevice,
+  type AndroidContainerSecuritySettings,
+} from '@rebroid/core/android/redroid-runtime';
 import {
   defaultExternalDeviceTrustPolicy,
   isExternalAdbTcpAllowlistEntry,
@@ -12,6 +16,7 @@ import {
   type ExternalAdbTcpPolicy,
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
+import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings';
 import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
@@ -33,23 +38,24 @@ import {
   defaultAiProviders,
   normalizeAiProviders,
 } from './ai-provider-settings';
-import {
-  OcrServiceSettingsDto,
-  OptionalServiceSettingsDto,
-  OptionalServicesSettingsDto,
-  OrchestratorSettingsDto,
-} from './dto/orchestrator-settings.dto';
-import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
+import type { StoredAiProvider } from './ai-provider-keys';
 import type {
   FeatureFlagSettingsStorage,
+  FeatureSettingsSection,
   FirewallServiceSettingsReader,
+  OcrServiceSettings,
   OcrServiceSettingsReader,
   PersistedSettingsSection,
   SettingsSectionCodec,
+  UsageSetupSettings,
 } from './contracts/settings-ports';
+import { isRecord } from '../common/object-record';
 
-export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
-  aiProviders: AutomationAiProvider[];
+type ServicesSettings = OrchestratorSettings['services'];
+type OptionalServiceSettings = ServicesSettings['firewall'];
+
+export type StoredOrchestratorSettings = OrchestratorSettings & {
+  aiProviders: StoredAiProvider[];
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;
@@ -57,6 +63,31 @@ export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
   externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
+  setup: UsageSetupSettings;
+};
+
+/** A fresh install asks the initial administrator what it is for. */
+const freshUsageSetup = (): UsageSetupSettings => ({
+  status: 'pending',
+  completedAt: null,
+  completedBy: null,
+});
+
+/** A document stored without the section is from an upgrade or an older backup: it skips the usage setup. */
+const normalizeUsageSetup = (value: unknown): UsageSetupSettings => {
+  if (!isRecord(value) || value.status !== 'pending')
+    return {
+      status: 'done',
+      completedAt:
+        isRecord(value) && typeof value.completedAt === 'string'
+          ? value.completedAt
+          : null,
+      completedBy:
+        isRecord(value) && typeof value.completedBy === 'string'
+          ? value.completedBy
+          : null,
+    };
+  return freshUsageSetup();
 };
 
 /**
@@ -82,6 +113,11 @@ const normalizeLogLevels = (
     adjustableLogServices.map((service) => [service, legacy]),
   );
 };
+
+const isOneOf = <T extends string>(
+  values: readonly T[],
+  value: unknown,
+): value is T => (values as readonly unknown[]).includes(value);
 
 /**
  * Owns the settings file. The normalised document is read once and then kept
@@ -121,21 +157,27 @@ export class OrchestratorSettingsStore
 
   attachFeatureFlags<T>(
     codec: SettingsSectionCodec<T>,
-  ): PersistedSettingsSection<T> {
+  ): PersistedSettingsSection<FeatureSettingsSection<T>> {
     this.featureFlagsCodec = codec as SettingsSectionCodec<unknown>;
     this.invalidate();
+    const section = (
+      settings: StoredOrchestratorSettings,
+    ): FeatureSettingsSection<T> => ({
+      flags: settings.featureFlags as T,
+      setup: settings.setup,
+    });
     return {
-      defaults: () => codec.defaults(),
+      defaults: () => ({ flags: codec.defaults(), setup: freshUsageSetup() }),
       subscribeWithCurrent: (listener) =>
         this.subscribeWithCurrent((settings, initial) =>
-          listener(settings.featureFlags as T, initial),
+          listener(section(settings), initial),
         ),
       update: async (update) => {
-        const updated = await this.updateSettings((current) => ({
-          ...current,
-          featureFlags: update(current.featureFlags as T),
-        }));
-        return updated.featureFlags as T;
+        const updated = await this.updateSettings((current) => {
+          const next = update(section(current));
+          return { ...current, featureFlags: next.flags, setup: next.setup };
+        });
+        return section(updated);
       },
     };
   }
@@ -171,7 +213,10 @@ export class OrchestratorSettingsStore
   }
 
   private async load() {
-    let stored: Partial<StoredOrchestratorSettings> = {};
+    // Without a settings file the install is fresh, and its usage setup is still pending.
+    let stored: Partial<StoredOrchestratorSettings> = {
+      setup: freshUsageSetup(),
+    };
     try {
       const content = await readFile(this.settingsPath(), 'utf-8');
       stored = readSettingsFile(content) as Partial<StoredOrchestratorSettings>;
@@ -203,7 +248,11 @@ export class OrchestratorSettingsStore
   private async persistSettings(settings: StoredOrchestratorSettings) {
     const path = this.settingsPath();
     await mkdir(dirname(path), { recursive: true });
-    const file = { formatVersion: currentSettingsFileFormat, ...settings };
+    const file = {
+      formatVersion: currentSettingsFileFormat,
+      ...settings,
+      services: this.chosenServices(settings.services),
+    };
     await writePrivateFile(path, `${JSON.stringify(file, null, 2)}\n`);
     this.generation += 1;
     this.snapshot = structuredClone(settings);
@@ -211,14 +260,31 @@ export class OrchestratorSettingsStore
     this.subscribers.notify(settings);
   }
 
+  /** The deployment's `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE`, until an administrator saves a choice. */
+  private defaultContainerSecurity(): AndroidContainerSecuritySettings {
+    const profile = this.config.get<string>('app.redroid.containerProfile');
+    const cgroupnsMode = this.config
+      .get<string>('app.redroid.cgroupnsMode')
+      ?.trim()
+      .toLowerCase();
+    return {
+      profile: isOneOf(androidContainerProfiles, profile)
+        ? profile
+        : 'restricted',
+      cgroupnsMode: isOneOf(androidCgroupnsModes, cgroupnsMode)
+        ? cgroupnsMode
+        : 'private',
+    };
+  }
+
   defaults(): StoredOrchestratorSettings {
     return {
       androidRendering: { mode: 'software', renderDevice: null },
+      androidContainerSecurity: this.defaultContainerSecurity(),
       defaultContainerImage: this.config.getOrThrow<string>(
         'app.container.image',
       ),
       dockerImageRegistry: null,
-      defaultScrcpyTransport: viewerTransport.WebRTC,
       defaultInactivityTimeoutSeconds: this.config.getOrThrow<number>(
         'app.redroid.defaultInactivityTimeoutSeconds',
       ),
@@ -232,6 +298,7 @@ export class OrchestratorSettingsStore
         featureFlags: this.featureFlagsCodec.defaults(),
       }),
       externalDeviceTrustPolicy: { ...defaultExternalDeviceTrustPolicy },
+      setup: freshUsageSetup(),
     };
   }
 
@@ -250,12 +317,25 @@ export class OrchestratorSettingsStore
             : 'software',
         renderDevice,
       },
+      androidContainerSecurity: {
+        profile: isOneOf(
+          androidContainerProfiles,
+          value.androidContainerSecurity?.profile,
+        )
+          ? value.androidContainerSecurity.profile
+          : defaults.androidContainerSecurity.profile,
+        cgroupnsMode: isOneOf(
+          androidCgroupnsModes,
+          value.androidContainerSecurity?.cgroupnsMode,
+        )
+          ? value.androidContainerSecurity.cgroupnsMode
+          : defaults.androidContainerSecurity.cgroupnsMode,
+      },
       defaultContainerImage:
         value.defaultContainerImage?.trim() || defaults.defaultContainerImage,
       dockerImageRegistry: this.normalizeRegistry(
         value.dockerImageRegistry ?? defaults.dockerImageRegistry,
       ),
-      defaultScrcpyTransport: viewerTransport.WebRTC,
       defaultInactivityTimeoutSeconds: numberInRange(
         value.defaultInactivityTimeoutSeconds,
         defaults.defaultInactivityTimeoutSeconds,
@@ -288,6 +368,7 @@ export class OrchestratorSettingsStore
             defaults.featureFlags,
           )
         : value.featureFlags,
+      setup: normalizeUsageSetup(value.setup),
     };
   }
 
@@ -328,14 +409,12 @@ export class OrchestratorSettingsStore
     };
   }
 
-  toPublicSettings(
-    settings: StoredOrchestratorSettings,
-  ): OrchestratorSettingsDto {
+  toPublicSettings(settings: StoredOrchestratorSettings): OrchestratorSettings {
     return {
       androidRendering: settings.androidRendering,
+      androidContainerSecurity: settings.androidContainerSecurity,
       defaultContainerImage: settings.defaultContainerImage,
       dockerImageRegistry: settings.dockerImageRegistry,
-      defaultScrcpyTransport: settings.defaultScrcpyTransport,
       defaultInactivityTimeoutSeconds: settings.defaultInactivityTimeoutSeconds,
       removeRuntimeOnStop: settings.removeRuntimeOnStop,
       maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
@@ -352,7 +431,7 @@ export class OrchestratorSettingsStore
     return normalized.length > 0 ? normalized : null;
   }
 
-  private defaultServices(): OptionalServicesSettingsDto {
+  private defaultServices(): ServicesSettings {
     const ocrEndpoint = this.normalizeHttpEndpoint(
       this.config.get<string>('app.ocr.baseUrl') ?? null,
     );
@@ -374,10 +453,26 @@ export class OrchestratorSettingsStore
     };
   }
 
+  /** The services without the endpoints of the deployment, which are read from it on every start. */
+  private chosenServices(services: ServicesSettings) {
+    const defaults = this.defaultServices();
+    const chosen = <T extends OptionalServiceSettings>(
+      { endpoint, ...service }: T,
+      { endpoint: deployed }: OptionalServiceSettings,
+    ) =>
+      endpoint === null || endpoint === deployed
+        ? service
+        : { endpoint, ...service };
+    return {
+      ocr: chosen(services.ocr, defaults.ocr),
+      firewall: chosen(services.firewall, defaults.firewall),
+    };
+  }
+
   private normalizeServices(
-    value: Partial<OptionalServicesSettingsDto> | undefined,
-    defaults: OptionalServicesSettingsDto,
-  ): OptionalServicesSettingsDto {
+    value: Partial<ServicesSettings> | undefined,
+    defaults: ServicesSettings,
+  ): ServicesSettings {
     return {
       ocr: this.normalizeOcrService(value?.ocr, defaults.ocr),
       firewall: this.normalizeOptionalService(
@@ -389,9 +484,9 @@ export class OrchestratorSettingsStore
   }
 
   private normalizeOcrService(
-    value: Partial<OcrServiceSettingsDto> | undefined,
-    defaults: OcrServiceSettingsDto,
-  ): OcrServiceSettingsDto {
+    value: Partial<OcrServiceSettings> | undefined,
+    defaults: OcrServiceSettings,
+  ): OcrServiceSettings {
     const base = this.normalizeOptionalService(value, defaults, 'http');
     const minConfidence = Number(
       value?.minConfidence ?? defaults.minConfidence,
@@ -412,10 +507,10 @@ export class OrchestratorSettingsStore
   }
 
   private normalizeOptionalService(
-    value: Partial<OptionalServiceSettingsDto> | undefined,
-    defaults: OptionalServiceSettingsDto,
+    value: Partial<OptionalServiceSettings> | undefined,
+    defaults: OptionalServiceSettings,
     endpointKind: 'http' | 'plain',
-  ): OptionalServiceSettingsDto {
+  ): OptionalServiceSettings {
     const endpoint =
       endpointKind === 'http'
         ? this.normalizeHttpEndpoint(value?.endpoint ?? defaults.endpoint)

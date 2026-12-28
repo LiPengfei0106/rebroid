@@ -21,6 +21,10 @@ import {
   EgressRouteConflictError,
   type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../docker/contracts/engine-page-reads.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
   EgressGatewayAttachPlan,
@@ -153,11 +157,13 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     private readonly networks: DockerEgressNetworksPort,
     @Inject(DOCKER_EGRESS_ADAPTER)
     private readonly adapter: DockerEgressAdapterPort,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
 
   async list(): Promise<EgressGatewayList> {
     const [availability, gateways, counts] = await Promise.all([
-      this.availability.availability(),
+      this.availability.availabilityForList(),
       this.gateways.list(),
       this.devices.countRouted(),
     ]);
@@ -191,14 +197,10 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     return gateway ? this.viewWithCount(gateway) : null;
   }
 
-  getAvailability() {
-    return this.availability.availability();
-  }
-
   async listCandidates(): Promise<EgressGatewayCandidate[]> {
     this.features.assertEnabled('feature.egress-gateways');
     const [containers, gateways] = await Promise.all([
-      this.networks.listCandidateContainers(),
+      this.engine.readForPage(() => this.networks.listCandidateContainers()),
       this.gateways.list(),
     ]);
     const used = new Set(gateways.map(({ containerName }) => containerName));
@@ -358,6 +360,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
         if (uniqueViolationColumn(error) === 'name') throw this.nameTaken(name);
         throw error;
       }
+      this.devices.routeChanged(id);
     }
     if (containerName !== undefined && containerName !== gateway.containerName)
       await this.changeContainer(id, containerName);
@@ -829,7 +832,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     return new ConflictException(
       errorBody(
         'egress_gateway_in_use',
-        `Set these devices to Direct or another gateway before deleting ${gateway.name}: ${devices.map(({ name }) => name).join(', ')}.`,
+        `These still use ${gateway.name}. Set devices and workspaces to Direct or another gateway and stop the containers before deleting it: ${devices.map(({ name }) => name).join(', ')}.`,
         { statusCode: 409, details: { devices } },
       ),
     );

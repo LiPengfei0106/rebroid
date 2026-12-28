@@ -1,4 +1,6 @@
 import {
+  AUTOMATION_AI_CONVERSATION_MAX_MESSAGES,
+  AUTOMATION_AI_MESSAGE_MAX_LENGTH,
   AUTOMATION_AI_RUN_MAX_TIMEOUT_MS,
   isSelectableAiCapability,
 } from '@rebroid/core/automation/ai-run';
@@ -10,15 +12,15 @@ import {
 } from './automation-command.types';
 
 const aiRunSchema = z.strictObject({
-  prompt: z.string().trim().min(1).max(12_000),
+  prompt: z.string().trim().min(1).max(AUTOMATION_AI_MESSAGE_MAX_LENGTH),
   conversation: z
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string().trim().min(1).max(12_000),
+        content: z.string().trim().min(1).max(AUTOMATION_AI_MESSAGE_MAX_LENGTH),
       }),
     )
-    .max(40)
+    .max(AUTOMATION_AI_CONVERSATION_MAX_MESSAGES)
     .optional(),
   providerId: z.string().trim().min(1).max(80).optional(),
   modelId: z.string().trim().min(1).max(120).optional(),
@@ -54,6 +56,7 @@ export class AiAutomationCommandsService {
         description:
           'Runs an AI harness that can call permitted automation tools to satisfy a prompt.',
         requiredPermissions: ['automations:run-ai'],
+        needs: ['screen', 'ai'],
         schema: aiRunSchema,
         outputs: [
           {
@@ -96,8 +99,6 @@ export class AiAutomationCommandsService {
           },
         ],
         editor: {
-          category: 'AI',
-          iconKey: 'sparkles',
           inputDefaults: {
             prompt: 'Inspect the screen and complete the requested task.',
             maxActions: 20,
@@ -131,19 +132,21 @@ export class AiAutomationCommandsService {
             !context.stepId ||
             !context.path ||
             !context.executeCommand ||
+            !context.canExecute ||
             !context.withTarget
           ) {
             throw new Error('AI harness context is incomplete.');
           }
           return context.aiHarness.run(input, {
-            app: context.app,
-            adb: context.adb,
+            screen: context.screen,
+            canExecute: context.canExecute,
             abortSignal: context.abortSignal,
             recordOcrExchange: context.recordOcrExchange,
             runId: context.runId,
             ownerUserId: context.ownerUserId,
             stepId: context.stepId,
             parentStepId: context.parentStepId,
+            hasSecretInput: context.hasSecretInput,
             executeCommand: context.executeCommand,
             withTarget: context.withTarget,
           });

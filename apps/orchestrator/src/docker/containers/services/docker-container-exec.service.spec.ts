@@ -2,8 +2,10 @@ import { PassThrough } from 'node:stream';
 import type Dockerode from 'dockerode';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { DockerOperationExecutor } from '../../engine/services/docker-operation-executor.service';
-import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import {
+  DockerErrorClassifier,
+  DockerOperationExecutor,
+} from '@rebroid/engine-adapter';
 import { DockerMetricsObserver } from '../../engine/services/docker-metrics-observer.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
@@ -82,15 +84,11 @@ describe('Docker exec startup deadlines', () => {
     );
     await jest.advanceTimersByTimeAsync(0);
     const onDispatched = jest.fn();
-    const command = service.execInContainer(
-      'container',
-      ['sh', '-lc', 'start adbd'],
-      {
-        deadline: new OperationDeadline(10_000),
-        guestTimeoutMs: 10_000,
-        onDispatched,
-      },
-    );
+    const command = service.run('container', ['sh', '-lc', 'start adbd'], {
+      deadline: new OperationDeadline(10_000),
+      guestTimeoutMs: 10_000,
+      onDispatched,
+    });
     await jest.advanceTimersByTimeAsync(2_000);
     expect(create).not.toHaveBeenCalled();
     expect(onDispatched).not.toHaveBeenCalled();
@@ -115,14 +113,10 @@ describe('Docker exec startup deadlines', () => {
     const { service, exec, stream } = setup();
     const controller = new AbortController();
     let settled = false;
-    const command = service.execInContainer(
-      'container',
-      ['sh', '-lc', 'start adbd'],
-      {
-        guestTimeoutMs: 1_000,
-        signal: controller.signal,
-      },
-    );
+    const command = service.run('container', ['sh', '-lc', 'start adbd'], {
+      guestTimeoutMs: 1_000,
+      signal: controller.signal,
+    });
     const result = command
       .catch((error: unknown) => error)
       .finally(() => {
@@ -151,11 +145,9 @@ describe('Docker exec startup deadlines', () => {
         }),
     );
     let settled = false;
-    const command = service.execInContainer(
-      'container',
-      ['sh', '-lc', 'start adbd'],
-      { guestTimeoutMs: 1_000 },
-    );
+    const command = service.run('container', ['sh', '-lc', 'start adbd'], {
+      guestTimeoutMs: 1_000,
+    });
     const result = command
       .catch((error: unknown) => error)
       .finally(() => {
@@ -184,7 +176,7 @@ it('keeps timeoutMs-only exec execution-scoped for legacy callers', async () => 
         }),
     );
     await jest.advanceTimersByTimeAsync(0);
-    const command = service.execInContainer('container', ['legacy-command'], {
+    const command = service.run('container', ['legacy-command'], {
       timeoutMs: 1_000,
     });
     const result = expect(command).resolves.toBeUndefined();

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { IconPlayerPlay, IconSchema } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,8 @@ import { runAutomationAction } from '@/server/orchestrator/automations/automatio
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
-import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -42,7 +44,6 @@ export const AppAutomationRunAction = ({
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
-  const mutationPending = useRef(false)
   const cancelButton = useRef<HTMLButtonElement>(null)
   const [open, setDialogOpen] = useState(Boolean(initialWorkflowId))
   const setOpen = (next: boolean) => {
@@ -62,7 +63,7 @@ export const AppAutomationRunAction = ({
   const [profileMode, setProfileMode] = useState<ApplicationProfileMode>(() => app?.profileMode ?? 'persistent')
   const [profileName, setProfileName] = useState(() => app?.profileName ?? 'default')
   const [startIfNeeded, setStartIfNeeded] = useState(true)
-  const [running, setRunning] = useState(false)
+  const { start, pending: running } = useStartWorkflowRun()
 
   if (automationId === undefined && selectedWorkflow) setAutomationId(selectedWorkflow.id)
 
@@ -86,43 +87,37 @@ export const AppAutomationRunAction = ({
   }
 
   const run = async () => {
-    if (!selectedWorkflow || mutationPending.current) return
-    mutationPending.current = true
-    setRunning(true)
-    try {
-      const result = await runAutomationAction(selectedWorkflow.id, {
-        targetDeviceId: app.id,
-        ...inputs.payload,
-        ...(canPinProfile
-          ? { profileMode, profileName: profileName.trim() || 'default' }
-          : { useCurrentProfile: true }),
-        startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
-      })
-      if ('staleInputs' in result) {
-        inputs.setValues({})
-        retry()
-        toast({ title: t('failed'), description: staleRunInputsMessage, variant: 'danger' })
-        return
+    if (!selectedWorkflow) return
+    await start(
+      () =>
+        runAutomationAction(selectedWorkflow.id, {
+          targetDeviceId: app.id,
+          ...inputs.payload,
+          ...(canPinProfile
+            ? { profileMode, profileName: profileName.trim() || 'default' }
+            : { useCurrentProfile: true }),
+          startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+        }),
+      {
+        started: result => {
+          // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
+          if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
+          else
+            toast({
+              title: t('queued'),
+              description: t('queuedDescription', { run: result.id.slice(0, 8) }),
+              variant: 'success'
+            })
+          setOpen(false)
+        },
+        staleInputs: () => {
+          inputs.setValues({})
+          retry()
+        },
+        failed: t('failed'),
+        fallback: t('failedFallback')
       }
-      // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
-      if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
-      else
-        toast({
-          title: t('queued'),
-          description: t('queuedDescription', { run: result.id.slice(0, 8) }),
-          variant: 'success'
-        })
-      setOpen(false)
-    } catch (error) {
-      toast({
-        title: t('failed'),
-        ...failureText.toastFields(error, t('failedFallback')),
-        variant: 'danger'
-      })
-    } finally {
-      mutationPending.current = false
-      setRunning(false)
-    }
+    )
   }
 
   return (
@@ -227,7 +222,7 @@ export const AppAutomationRunAction = ({
                   canPinProfile={canPinProfile}
                   prefill={
                     selectedWorkflow && {
-                      name: selectedWorkflow.name.slice(0, 60),
+                      name: cutText(selectedWorkflow.name, 60),
                       inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                       automationId: selectedWorkflow.id,
                       presentation: 'stay-here',

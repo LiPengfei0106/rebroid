@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -21,9 +22,18 @@ type FeatureRowProps = {
   savedKey?: string | null
   loading: boolean
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+  onRetry?: (key: FeatureFlagKey) => void
 }
 
-const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
+const FeatureRow = ({
+  feature,
+  missingDependency,
+  pendingKey,
+  savedKey,
+  loading,
+  onUpdate,
+  onRetry
+}: FeatureRowProps) => {
   const t = useTranslations('platformFeatures')
   const label = featureLabel(feature.key, t)
   const status = getEffectiveFeatureStatus(feature, t)
@@ -40,7 +50,7 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
     <div
       id={feature.key}
       className={cn(
-        'grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-x-4 gap-y-2 px-5 py-4 max-sm:px-4 touch:py-5',
+        'grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-x-4 gap-y-2 px-6 py-4 max-sm:px-4 touch:py-5',
         'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"icon_text_link_switch"]',
         '@max-[34rem]/settings-panel:grid-cols-[minmax(0,1fr)_auto] @max-[34rem]/settings-panel:[grid-template-areas:"text_switch"_"link_link"]'
       )}
@@ -63,11 +73,20 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
             {label}
           </span>
           {!loading && exceptional ? <Badge variant={status.tone}>{status.label}</Badge> : null}
+          {!loading && status.retryable && onRetry ? (
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={pendingKey !== null}
+              aria-label={t('row.retry', { feature: label })}
+              onClick={() => onRetry(feature.key)}
+            >
+              {t('row.retryShort')}
+            </Button>
+          ) : null}
         </div>
-        <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
-          {description}
-          {!loading && !feature.mutable && feature.supported ? ` ${t('row.setByDeployment')}` : null}
-        </p>
+        <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{description}</p>
       </div>
       {destination && !loading ? (
         <ResourceLink
@@ -82,11 +101,11 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
         </ResourceLink>
       ) : null}
       <div className='flex justify-end [grid-area:switch] @max-[34rem]/settings-panel:self-start @max-[34rem]/settings-panel:pt-0.5'>
-        {loading ? <Skeleton className='h-5 w-9 rounded-full' /> : null}
+        {loading ? <Skeleton className='h-6 w-10 rounded-full' /> : null}
         {!loading && feature.supported ? (
           <MutationSwitch
             checked={feature.enabled}
-            disabled={!feature.mutable || pendingKey !== null || (!feature.enabled && missingDependency !== null)}
+            disabled={pendingKey !== null || (!feature.enabled && missingDependency !== null)}
             pending={pendingKey === feature.key}
             success={savedKey === feature.key}
             aria-label={feature.enabled ? t('row.disable', { feature: label }) : t('row.enable', { feature: label })}
@@ -103,12 +122,14 @@ export const FeaturesList = ({
   pendingKey,
   savedKey,
   onUpdate,
+  onRetry,
   loading = false
 }: {
   features: FeatureFlagState[]
   pendingKey: string | null
   savedKey?: string | null
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+  onRetry?: (key: FeatureFlagKey) => void
   loading?: boolean
 }) => {
   const t = useTranslations('platformFeatures')
@@ -129,6 +150,7 @@ export const FeaturesList = ({
               savedKey={savedKey}
               loading={loading}
               onUpdate={onUpdate}
+              onRetry={onRetry}
             />
           ))}
         </SettingsSection>

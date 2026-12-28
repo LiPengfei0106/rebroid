@@ -51,18 +51,16 @@ function TextAssertionEditor({
 
 const createTextAssertion = (uses: string, iconKey: 'check' | 'x'): AutomationActionDefinition => ({
   uses,
-  category: 'Assertions',
   iconKey,
   defaultInput: () => ({ text: '' }),
   summary: (input, t) => stringInputValue(input, 'text') || t('assertions.summaryEmpty'),
-  renderEditor: ({ input, patchInput }) => (
+  Editor: props => (
     <TextAssertionEditor
+      {...props}
       expectMissing={iconKey === 'x'}
-      input={input}
-      patchInput={patchInput}
     />
   )
 })
 
-export const textExistsAction = createTextAssertion('assert.textExists', 'check')
-export const textMissingAction = createTextAssertion('assert.textMissing', 'x')
+export const textExistsAction = createTextAssertion('android.assertTextExists', 'check')
+export const textMissingAction = createTextAssertion('android.assertTextMissing', 'x')

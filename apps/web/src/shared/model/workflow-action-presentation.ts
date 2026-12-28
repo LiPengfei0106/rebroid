@@ -1,7 +1,13 @@
+import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
+
 export const automationActionGroups = [
   'Flow control',
   'Device & apps',
+  'Power',
+  'Snapshots',
+  'Container',
   'Touch & gestures',
+  'Mouse & keyboard',
   'Text & clipboard',
   'Timing',
   'Checks',
@@ -18,7 +24,11 @@ type Group = (typeof automationActionGroups)[number]
 export const automationActionGroupKeys: Readonly<Record<Group, string>> = {
   'Flow control': 'flowControl',
   'Device & apps': 'deviceApps',
+  Power: 'power',
+  Snapshots: 'snapshots',
+  Container: 'container',
   'Touch & gestures': 'touchGestures',
+  'Mouse & keyboard': 'mouseKeyboard',
   'Text & clipboard': 'textClipboard',
   Timing: 'timing',
   Checks: 'checks',
@@ -41,44 +51,67 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'android.listPackages': ['Device & apps', 'List installed apps', 'package IDs'],
   'android.getSetting': ['Device & apps', 'Read Android setting', 'namespace'],
   'android.adbShell': ['Device & apps', 'Run ADB shell command', 'terminal'],
+  'machine.start': ['Power', 'Start machine', 'power on boot turn on virtual machine VM container Docker'],
+  'machine.waitForState': [
+    'Power',
+    'Wait for machine state',
+    'running shut off guest agent healthy health check virtual machine VM container Docker'
+  ],
+  'machine.shutdown': ['Power', 'Shut down machine', 'power off stop turn off virtual machine VM container Docker'],
+  'machine.restart': ['Power', 'Restart machine', 'reboot virtual machine VM container Docker'],
+  'machine.forceOff': ['Power', 'Force off machine', 'power off stop kill virtual machine VM container Docker'],
+  'machine.createSnapshot': ['Snapshots', 'Take snapshot', 'create save backup restore point virtual machine VM'],
+  'machine.revertSnapshot': ['Snapshots', 'Revert to snapshot', 'restore roll back undo reset virtual machine VM'],
+  'container.exec': ['Container', 'Run command in container', 'exec terminal shell program script Docker'],
   'android.tapText': ['Touch & gestures', 'Tap text', 'click label accessibility'],
-  'android.tapNormalized': ['Touch & gestures', 'Tap relative position', 'percent screen coordinates'],
-  'android.swipeNormalized': ['Touch & gestures', 'Swipe', 'direction relative position scroll up down left right'],
+  'screen.tap': ['Touch & gestures', 'Tap relative position', 'percent screen coordinates'],
+  'screen.swipe': ['Touch & gestures', 'Swipe', 'direction relative position drag scroll up down left right'],
   'android.tap': ['Touch & gestures', 'Tap by pixels', 'absolute coordinates'],
   'android.swipe': ['Touch & gestures', 'Swipe by pixels', 'drag absolute coordinates'],
-  'android.inputText': ['Text & clipboard', 'Type text', 'input keyboard'],
-  'android.setClipboard': ['Text & clipboard', 'Set Android clipboard', 'copy'],
-  'android.getClipboard': ['Text & clipboard', 'Read Android clipboard', 'paste'],
-  'android.wait': ['Timing', 'Wait for a duration', 'delay pause sleep'],
+  'mouse.click': [
+    'Mouse & keyboard',
+    'Click',
+    'mouse left right middle button double click context menu pointer press'
+  ],
+  'mouse.scroll': ['Mouse & keyboard', 'Scroll', 'mouse wheel up down page'],
+  'keyboard.press': [
+    'Mouse & keyboard',
+    'Press keys',
+    'keyboard key combination shortcut hotkey Enter Escape Tab Win Ctrl Alt Shift Delete F5'
+  ],
+  'screen.typeText': ['Text & clipboard', 'Type text', 'input keyboard'],
+  'clipboard.write': ['Text & clipboard', 'Set clipboard', 'copy'],
+  'clipboard.read': ['Text & clipboard', 'Read clipboard', 'paste'],
+  'flow.wait': ['Timing', 'Wait for a duration', 'delay pause sleep'],
   'android.waitForText': ['Timing', 'Wait for text', 'label ready visible'],
   'flow.stop': ['Flow control', 'End workflow successfully', 'stop return'],
   'flow.fail': ['Flow control', 'Fail workflow', 'error terminate'],
-  'assert.textExists': ['Checks', 'Require text on screen', 'assert text exists visible'],
-  'assert.textMissing': ['Checks', 'Require text off screen', 'assert text missing absent'],
+  'android.assertTextExists': ['Checks', 'Require text on screen', 'assert text exists visible'],
+  'android.assertTextMissing': ['Checks', 'Require text off screen', 'assert text missing absent'],
   'assert.fileExists': ['Checks', 'Require Android file', 'assert file exists'],
   'android.pushFile': ['Files', 'Write file to Android', 'push upload'],
   'android.pullFile': ['Files', 'Read file from Android', 'pull download'],
   'android.deleteFile': ['Files', 'Delete Android file', 'remove'],
   'android.fileExists': ['Files', 'Check whether file exists', 'check path'],
   'android.listFiles': ['Files', 'List Android files', 'directory contents'],
-  'android.screenshot': ['Screen & vision', 'Capture screenshot', 'screen image'],
+  'screen.capture': ['Screen & vision', 'Capture screenshot', 'save artifact screen image'],
   'vision.observe': ['Screen & vision', 'Observe screen', 'OCR detections'],
   'vision.locate': ['Screen & vision', 'Find on screen', 'locate OCR element text'],
-  'container.network.allowCidr': ['Network', 'Allow IPv4 address or range', 'CIDR allowlist'],
-  'container.network.removeAllowedCidr': ['Network', 'Remove allowed IPv4 address or range', 'CIDR allowlist'],
-  'container.network.clearAllowedCidrs': ['Network', 'Clear custom allowlist', 'CIDR'],
-  'container.network.setRestrictions': ['Network', 'Set network restrictions', 'firewall internet'],
-  'container.network.resetPolicy': ['Network', 'Reset network policy', 'firewall CIDR'],
-  'container.network.setEgressGateway': ['Network', 'Set egress gateway', 'VPN exit country IP route direct'],
+  'android.network.allowCidr': ['Network', 'Allow IPv4 address or range', 'CIDR allowlist'],
+  'android.network.removeAllowedCidr': ['Network', 'Remove allowed IPv4 address or range', 'CIDR allowlist'],
+  'android.network.clearAllowedCidrs': ['Network', 'Clear custom allowlist', 'CIDR'],
+  'android.network.setRestrictions': ['Network', 'Set network restrictions', 'firewall internet'],
+  'android.network.resetPolicy': ['Network', 'Reset network policy', 'firewall CIDR'],
+  'android.network.setEgressGateway': ['Network', 'Set egress gateway', 'VPN exit country IP route direct'],
   'debug.log': ['Debugging', 'Write to run log', 'message trace'],
-  'artifact.saveScreenshot': ['Debugging', 'Save screenshot in run', 'artifact screen image'],
   'ai.run': ['AI', 'Run a device agent task', 'AI prompt model']
 }
 
+/** Also names steps of finished runs, which keep the names of the format they ran in. */
 export const workflowRunStepLabel = (uses: string) => {
   if (uses === 'flow.condition') return 'Condition'
   if (uses === 'flow.switch') return 'Switch'
   if (uses === 'flow.repeat') return 'Repeat'
   if (uses === 'flow.ref') return 'Go back'
-  return automationActionPresentation[uses]?.[1] ?? 'Workflow step'
+  return automationActionPresentation[currentStepName(uses)]?.[1] ?? 'Workflow step'
 }

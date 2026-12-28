@@ -4,17 +4,19 @@ import { loadMessages } from '@/i18n/load-messages'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
+  measurableVolumes,
   orphanedVolumesNotice,
   unmeasuredVolumeNames,
   volumeHref,
   volumeNameBatches,
+  volumeRef,
   volumeRemovalBlock,
   volumeRemovalBlocker,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
 } from './runtime-volumes-section-model'
-import type { PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platform' })
 
@@ -27,6 +29,9 @@ const size = (overrides: Partial<PlatformVolumeSize> = {}): PlatformVolumeSize =
   ...overrides
 })
 
+const local = { hostId: 'local', hostName: 'This machine' }
+const remote = { hostId: '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90', hostName: 'Lab' }
+
 describe('runtime volumes section model', () => {
   it('builds compact hrefs from the grid query', () => {
     expect(
@@ -34,7 +39,7 @@ describe('runtime volumes section model', () => {
         gridQuery: { ownership: 'all', attachment: 'all', deviceStatus: 'all' },
         patch: { application: 'app-1' }
       })
-    ).toBe('/runtime/volumes?ownership=all&application=app-1')
+    ).toBe('/admin/docker/volumes?ownership=all&application=app-1')
   })
 
   it('describes a measured size with its age, a running measurement and an unmeasured volume', () => {
@@ -74,8 +79,10 @@ describe('runtime volumes section model', () => {
   })
 
   it('links a volume to its own page and names the ones never measured', () => {
-    expect(volumeHref('immich_app data')).toBe('/runtime/volumes/immich_app%20data')
-    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ name, size: size(patch) })
+    expect(volumeHref({ hostId: 'local', name: 'immich_app data' })).toBe(
+      '/admin/docker/volumes/local/immich_app%20data'
+    )
+    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ ...local, name, size: size(patch) })
     expect(
       unmeasuredVolumeNames([
         volume('new', {}),
@@ -86,9 +93,23 @@ describe('runtime volumes section model', () => {
     ).toEqual(['new'])
   })
 
+  it('keeps the host of a volume in its link and in what an action is sent', () => {
+    const volume = { ...remote, name: 'data' }
+    expect(volumeHref(volume)).toBe(`/admin/docker/volumes/${remote.hostId}/data`)
+    expect(volumeRef(volume)).toEqual({ hostId: remote.hostId, id: 'data' })
+  })
+
+  it('leaves the volumes of other hosts out of everything about sizes', () => {
+    const volumes = [local, remote].map(host => ({ ...host, name: 'data', size: size() }))
+    expect(measurableVolumes(volumes)).toEqual([volumes[0]])
+    expect(unmeasuredVolumeNames(volumes)).toEqual(['data'])
+    expect(unmeasuredVolumeNames([volumes[1]])).toEqual([])
+    expect(hasUnavailableVolumeSizes([{ ...remote, size: size({ state: 'unavailable' }) }])).toBe(false)
+  })
+
   it('removes only volumes no container mounts and no existing device owns', () => {
     const base = { managed: true, applicationId: 'app-1', orphaned: false, containers: [] }
-    expect(volumeRemovalBlocker(t, base)).toContain('existing device')
+    expect(volumeRemovalBlocker(t, base)).toContain('existing machine')
     expect(volumeRemovalBlocker(t, { ...base, orphaned: true })).toBeNull()
     expect(volumeRemovalBlocker(t, { ...base, managed: false, applicationId: null })).toBeNull()
     expect(volumeRemovalBlocker(t, { ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toBe(
@@ -106,10 +127,15 @@ describe('runtime volumes section model', () => {
     expect(volumeNameBatches([])).toEqual([])
   })
 
+  it('links the home folder of a container workspace to its page', () => {
+    const labels = { 'com.rebroid.kind': 'container-workspace' }
+    expect(volumeDeviceHref({ applicationId: 'one', labels, orphaned: false })).toBe('/machines/containers/one')
+  })
+
   it('links a volume to its device only while the device exists', () => {
-    expect(volumeDeviceHref({ applicationId: 'app 1', orphaned: false })).toBe('/devices/app%201')
-    expect(volumeDeviceHref({ applicationId: 'app-1', orphaned: true })).toBeUndefined()
-    expect(volumeDeviceHref({ applicationId: null, orphaned: false })).toBeUndefined()
+    expect(volumeDeviceHref({ applicationId: 'app 1', labels: {}, orphaned: false })).toBe('/machines/android/app%201')
+    expect(volumeDeviceHref({ applicationId: 'app-1', labels: {}, orphaned: true })).toBeUndefined()
+    expect(volumeDeviceHref({ applicationId: null, labels: {}, orphaned: false })).toBeUndefined()
   })
 
   it('reports how many sizes are left and the share done since the most seen waiting', () => {
@@ -130,7 +156,8 @@ describe('runtime volumes section model', () => {
   })
 
   it('tells when a listed size needs the helper image', () => {
-    const volume = (state: PlatformVolumeSize['state']) => ({ size: size({ state }) }) as PlatformVolume
+    const volume = (state: PlatformVolumeSize['state']) =>
+      ({ ...local, size: size({ state }) }) as OnDockerHost<PlatformVolume>
     expect(hasUnavailableVolumeSizes([volume('measured'), volume('failed')])).toBe(false)
     expect(hasUnavailableVolumeSizes([volume('measured'), volume('unavailable')])).toBe(true)
   })

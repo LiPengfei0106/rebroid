@@ -52,6 +52,24 @@ const schemaShape = (db: Database.Database) =>
         : { type, name, table, sql: sql?.replace(/\s+/g, ' ') ?? null }
     )
 
+/** The language each account had in a released database; none before v0.8.0, which added it. */
+const releasedLanguages = (path: string) => {
+  const db = new Database(path, { readonly: true })
+  try {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'locale'").get()) return new Map()
+    return new Map(
+      db
+        .prepare<[], { id: string; locale: string; localeSource: string }>(
+          'SELECT id, locale, locale_source AS localeSource FROM users'
+        )
+        .all()
+        .map(({ id, ...language }) => [id, language])
+    )
+  } finally {
+    db.close()
+  }
+}
+
 const freshSchemaShape = () => {
   const fresh = new Database(':memory:')
   try {
@@ -123,21 +141,22 @@ describe('fresh web database', () => {
     reopened.close()
   })
 
-  it('keeps a fixture database for every release since v0.7.0', () => {
-    expect(releaseFixtures).toContain('v0.7.0')
+  it('keeps the fixture databases of the releases since v0.7.0', () => {
+    expect(releaseFixtures).toEqual(expect.arrayContaining(['v0.7.0', 'v0.8.0', 'v1.0.0']))
   })
 
   it.each(releaseFixtures)('migrates the %s release database to the current schema', async release => {
     await copyFile(join(releaseFixtureDirectory, release, 'web.sqlite'), process.env.WEB_DATABASE_PATH!)
+    const languagesBefore = releasedLanguages(process.env.WEB_DATABASE_PATH!)
     const db = getDatabase()
     expect(db.pragma('user_version', { simple: true })).toBe(webSchemaVersion)
     expect(schemaShape(db)).toEqual(freshSchemaShape())
 
     const directory = readUsersFileFromDatabase()!
     expect(directory.groups.length).toBeGreaterThan(0)
-    expect(directory.users.map(({ locale, localeSource }) => ({ locale, localeSource }))).toEqual(
-      directory.users.map(() => ({ locale: 'en', localeSource: 'default' }))
-    )
+    for (const { id, locale, localeSource } of directory.users) {
+      expect({ locale, localeSource }).toEqual(languagesBefore.get(id) ?? { locale: 'en', localeSource: 'default' })
+    }
     expect(directory.users.some(user => user.mfaSecretEncrypted)).toBe(true)
     for (const user of directory.users) {
       listShortcuts(user.id, 'all')
@@ -146,6 +165,76 @@ describe('fresh web database', () => {
     }
     expect(listAuditEvents().total).toBeGreaterThan(0)
     await expect(getWebSettings()).resolves.toMatchObject({ defaultLocale: 'en' })
+  })
+
+  it.each(releaseFixtures)('keeps the shortcuts of %s, and makes room for more kinds of machine', async release => {
+    const path = process.env.WEB_DATABASE_PATH!
+    await copyFile(join(releaseFixtureDirectory, release, 'web.sqlite'), path)
+    const shortcuts = 'SELECT * FROM workflow_shortcuts ORDER BY id'
+    const table = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'workflow_shortcuts'"
+    const released = new Database(path, { readonly: true })
+    const before = released.prepare(shortcuts).all()
+    released.close()
+    expect(before.length).toBeGreaterThan(0)
+
+    const db = getDatabase()
+    expect(db.prepare(shortcuts).all()).toEqual(before)
+    const save = db.prepare(`INSERT INTO workflow_shortcuts
+      (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
+      SELECT ?, user_id, ?, 'Machine', 'Workflow', '', '' FROM workflow_shortcuts LIMIT 1`)
+    for (const kind of ['virtual-machine', 'container', 'container-workspace', 'remote-desktop'])
+      save.run(kind, JSON.stringify({ target: { kind } }))
+    expect(() => save.run('other', JSON.stringify({ target: { kind: 'other' } }))).toThrow('CHECK constraint failed')
+
+    const fresh = new Database(':memory:')
+    migrateWebDatabase(fresh)
+    const sqlOf = (source: Database.Database) =>
+      (source.prepare(table).pluck().get() as string).replace(/\s+/g, ' ').replace(/ \)$/, ')')
+    expect(sqlOf(db)).toBe(sqlOf(fresh))
+    fresh.close()
+  })
+
+  it('keeps the shortcuts to machines of version 12 when a shortcut can open the other kinds', () => {
+    const db = new Database(':memory:')
+    migrateWebDatabase(db)
+    db.exec(`
+      DROP TABLE workflow_shortcuts;
+      CREATE TABLE workflow_shortcuts (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+        settings TEXT NOT NULL CHECK (json_valid(settings)),
+        target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+          CHECK (target_kind IN ('managed', 'external', 'virtual-machine', 'container')),
+        target_name TEXT NOT NULL,
+        workflow_name TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+      CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
+      INSERT INTO users (id, username, name, disabled, password_change_required, session_version, accent_color,
+        password_hash, mfa_recovery_codes_json, created_at, updated_at)
+        VALUES ('owner', 'owner', 'Test', 0, 0, 1, 'blue', '', '[]', '', '');
+      PRAGMA user_version = 12;
+    `)
+    const insert = db.prepare(`INSERT INTO workflow_shortcuts
+      (id, user_id, revision, settings, target_name, workflow_name, created_at, updated_at)
+      VALUES (?, 'owner', 3, ?, 'Machine', 'Nightly', '2026-01-01', '2026-01-02')`)
+    for (const kind of ['managed', 'external', 'virtual-machine', 'container'])
+      insert.run(kind, JSON.stringify({ target: { kind } }))
+    const shortcuts = 'SELECT * FROM workflow_shortcuts ORDER BY id'
+    const before = db.prepare(shortcuts).all()
+
+    expect(migrateWebDatabase(db)).toEqual({ schemaVersionBefore: 12, schemaVersionAfter: webSchemaVersion })
+    expect(db.prepare(shortcuts).all()).toEqual(before)
+    const indexes =
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'workflow_shortcuts%' ORDER BY name"
+    expect(db.prepare(indexes).pluck().all()).toEqual(['workflow_shortcuts_owner', 'workflow_shortcuts_owner_kind'])
+    db.prepare("DELETE FROM users WHERE id = 'owner'").run()
+    expect(db.prepare('SELECT COUNT(*) FROM workflow_shortcuts').pluck().get()).toBe(0)
+    db.close()
   })
 
   it('rolls back an interrupted schema creation and can retry', () => {

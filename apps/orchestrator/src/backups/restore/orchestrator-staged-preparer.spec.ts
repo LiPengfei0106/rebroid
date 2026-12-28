@@ -345,6 +345,70 @@ describe('prepareStagedOrchestratorDatabase', () => {
     });
   });
 
+  it('stops the container workspaces, whose containers stayed behind', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO container_workspaces
+         (id, name, ownerUserId, imageId, imageDigest, selkiesVersion, desiredState, containerId,
+          networkName, subnet, address, homeVolume, memoryMb, cpus, reservation)
+       VALUES ('one', 'Browser', 'fixture-owner', 'browser', 'sha256:a', '2.3.1', 'running', 'container',
+               'network', '10.213.0.0/28', '10.213.0.2', 'home', 2048, 1, 'starting')`,
+      true,
+    );
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'rebroid',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, ownerUserId, desiredState, containerId, reservation, homeVolume FROM container_workspaces',
+      ),
+    ).toEqual([
+      {
+        id: 'one',
+        ownerUserId: 'fixture-owner',
+        desiredState: 'stopped',
+        containerId: null,
+        reservation: null,
+        homeVolume: 'home',
+      },
+    ]);
+  });
+
+  it('keeps the remote desktops with the identities they are trusted with', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO remote_desktops (id, ownerUserId, name, protocol, host, port, identity)
+       VALUES ('one', 'fixture-owner', 'Office PC', 'rdp', 'pc.test', 3389, 'fingerprint')`,
+      true,
+    );
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'rebroid',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, ownerUserId, host, port, identity FROM remote_desktops',
+      ),
+    ).toEqual([
+      {
+        id: 'one',
+        ownerUserId: 'fixture-owner',
+        host: 'pc.test',
+        port: 3389,
+        identity: 'fingerprint',
+      },
+    ]);
+  });
+
   it('clears host-local caches, backup jobs and active image builds of an already migrated database', async () => {
     const staged = await stage('v0.7.0');
     await query(
@@ -366,6 +430,12 @@ describe('prepareStagedOrchestratorDatabase', () => {
                'running', 'FROM redroid/redroid:14.0.0-latest', 'Building.')`,
     );
 
+    await query(
+      staged,
+      `INSERT INTO virtual_machine_claims (hostId, uuid, origin)
+       VALUES ('nas', 'a0000000-0000-4000-8000-000000000001', 'observed')`,
+    );
+
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
       imageExists: () => true,
@@ -373,6 +443,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     expect(summary.appliedMigrations).toEqual([]);
     for (const table of [
+      'virtual_machine_claims',
       'backup_jobs',
       'docker_volume_sizes',
       'container_image_runtime_metadata',
@@ -480,6 +551,74 @@ describe('prepareStagedOrchestratorDatabase', () => {
         containerName: 'vpn-1',
       },
     ]);
+  });
+
+  it('keeps the key of each host agent, clears open tokens and lists the agent hosts', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO libvirt_hosts (id, kind, name)
+       VALUES ('local', 'local', 'This host'), ('far', 'agent', 'Lab server'), ('new', 'agent', 'Annex')`,
+      true,
+    );
+    await query(
+      staged,
+      `INSERT INTO host_agents (hostId, keyHash, enrolmentTokenHash, enrolmentExpiresAt, enrolmentKeyHash)
+       VALUES ('far', 'key', 'token-far', '2026-12-22 10:00:00.000', 'next-key'),
+              ('new', NULL, 'token-new', '2026-12-22 10:00:00.000', NULL)`,
+    );
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    const cleared = {
+      enrolmentTokenHash: null,
+      enrolmentExpiresAt: null,
+      enrolmentKeyHash: null,
+      services: null,
+    };
+    expect(
+      await query(staged, 'SELECT * FROM host_agents ORDER BY hostId'),
+    ).toEqual([
+      { hostId: 'far', keyHash: 'key', ...cleared },
+      { hostId: 'new', keyHash: null, ...cleared },
+    ]);
+    expect(summary.agentHosts).toEqual([
+      { id: 'new', name: 'Annex' },
+      { id: 'far', name: 'Lab server' },
+    ]);
+  });
+
+  it('returns an SSH host with its keys and its pinned host key, as in the backup', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO libvirt_hosts
+         (id, kind, name, address, port, username, pinnedFingerprint, publicKey,
+          sealedPrivateKey, pendingPublicKey, pendingSealedPrivateKey, keyAuthorized)
+       VALUES ('kvm', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', 'SHA256:pin', 'key',
+               '{"sealed":1}', 'next', '{"sealed":2}', 1)`,
+      true,
+    );
+    await query(
+      staged,
+      `INSERT INTO host_agents (hostId, enrolmentTokenHash, enrolmentExpiresAt)
+       VALUES ('kvm', 'token', '2026-12-22 10:00:00.000')`,
+    );
+    const before = await query(staged, 'SELECT * FROM libvirt_hosts');
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    expect(await query(staged, 'SELECT * FROM libvirt_hosts')).toEqual(before);
+    expect(
+      await query(staged, 'SELECT enrolmentTokenHash FROM host_agents'),
+    ).toEqual([{ enrolmentTokenHash: null }]);
+    expect(summary.agentHosts).toEqual([]);
   });
 
   const addEgressRestore = (

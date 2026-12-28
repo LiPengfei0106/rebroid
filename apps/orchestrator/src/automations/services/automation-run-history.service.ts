@@ -1,25 +1,46 @@
+import type {
+  ActiveAutomationRun,
+  ApplicationWorkflowRun,
+  ApplicationWorkflowRunPage,
+  ApplicationWorkflowRunsQuery,
+  ApplicationWorkflowScope,
+  WorkflowRunHistoryQuery,
+} from '@rebroid/core/contracts/automation-runs';
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { virtualMachineTargetSchema } from '@rebroid/core/automation/targets';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type {
-  ApplicationWorkflowRunDto,
-  ApplicationWorkflowRunPageDto,
-  ListApplicationWorkflowRunsDto,
-} from '../dto/application-workflow-history.dto';
-import type {
-  ActiveAutomationRunDto,
-  WorkflowRunHistoryQueryDto,
-} from '../dto/automation-run.dto';
+import {
+  WORKFLOW_TARGETS,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
 import { AutomationRunDetailsService } from './automation-run-details.service';
-import { AutomationTargetApplicationService } from './automation-target-application.service';
-import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+import {
+  AutomationsDtoMapper,
+  targetKindOf,
+} from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { storedTargetColumns } from './stored-target';
+
+const historyTarget = (targetDeviceId: string, targetHostId?: string) => {
+  if (targetHostId === undefined)
+    return { kind: 'device' as const, id: targetDeviceId };
+  const machine = virtualMachineTargetSchema.safeParse({
+    kind: 'virtual-machine',
+    hostId: targetHostId,
+    uuid: targetDeviceId,
+  });
+  if (!machine.success)
+    throw new BadRequestException('The virtual machine is not valid.');
+  return machine.data;
+};
 
 /** Read models over stored runs: per-workflow history, active runs and per-application history. */
 @Injectable()
@@ -28,17 +49,10 @@ export class AutomationRunHistoryService {
     private readonly runs: AutomationRunsRepository,
     private readonly mapper: AutomationsDtoMapper,
     private readonly queries: AutomationsQueryService,
-    private readonly targetApplications: AutomationTargetApplicationService,
+    @Inject(WORKFLOW_TARGETS) private readonly targets: WorkflowTargetsPort,
     private readonly details: AutomationRunDetailsService,
     private readonly features: FeatureFlagsService,
   ) {}
-
-  async listRuns(ownerUserId: string, automationId: string, limit?: number) {
-    await this.queries.getEntity(ownerUserId, automationId);
-    return (
-      await this.runs.listForAutomation(ownerUserId, automationId, limit)
-    ).map((run) => this.mapper.run(run));
-  }
 
   async listRunHistory(
     ownerUserId: string,
@@ -58,7 +72,7 @@ export class AutomationRunHistoryService {
 
   async searchRunHistory(
     id: string | undefined,
-    input: WorkflowRunHistoryQueryDto,
+    input: WorkflowRunHistoryQuery,
   ) {
     const cursor =
       input.cursor === undefined
@@ -76,18 +90,11 @@ export class AutomationRunHistoryService {
     };
   }
 
-  async listActiveRuns(ownerUserId: string): Promise<ActiveAutomationRunDto[]> {
+  async listActiveRuns(ownerUserId: string): Promise<ActiveAutomationRun[]> {
     const rows = await this.runs.listActive(ownerUserId);
     const showNames = this.features.isEnabled('feature.workflows');
     return rows.flatMap(({ run, workflowName }) => {
-      const {
-        id,
-        automationId,
-        targetDeviceId,
-        targetKind,
-        status,
-        createdAt,
-      } = run;
+      const { id, automationId, targetDeviceId, status, createdAt } = run;
       if (
         status !== AutomationRunStatus.Queued &&
         status !== AutomationRunStatus.Running
@@ -98,7 +105,7 @@ export class AutomationRunHistoryService {
           id,
           automationId,
           targetDeviceId,
-          ...(targetKind === 'external' && { targetKind }),
+          ...targetKindOf(run),
           status,
           createdAt: createdAt.toISOString(),
           workflowName: showNames ? workflowName : null,
@@ -107,21 +114,30 @@ export class AutomationRunHistoryService {
     });
   }
 
-  async listApplicationWorkflowRuns({
+  /** The machine whose history is asked for, once its provider says that the account owns it. */
+  private async ownedTarget({
     ownerUserId,
     targetDeviceId,
+    targetHostId,
+  }: ApplicationWorkflowScope) {
+    const target = historyTarget(targetDeviceId, targetHostId);
+    const provider = this.targets.providerOf(target.kind);
+    if (!provider.find)
+      throw new BadRequestException('This kind of machine has no owner.');
+    await provider.find(target, ownerUserId);
+    return storedTargetColumns(target);
+  }
+
+  async listApplicationWorkflowRuns({
     page = 0,
     pageSize = 25,
     q = '',
     automationId,
-  }: ListApplicationWorkflowRunsDto): Promise<ApplicationWorkflowRunPageDto> {
-    await this.targetApplications.assertOwnerAccess(
-      ownerUserId,
-      targetDeviceId,
-    );
+    ...scope
+  }: ApplicationWorkflowRunsQuery): Promise<ApplicationWorkflowRunPage> {
     const { items, total } = await this.runs.listApplicationWorkflows(
-      ownerUserId,
-      targetDeviceId,
+      scope.ownerUserId,
+      await this.ownedTarget(scope),
       page,
       pageSize,
       q.trim(),
@@ -145,22 +161,17 @@ export class AutomationRunHistoryService {
   }
 
   async getApplicationWorkflowRun(
-    ownerUserId: string,
-    targetDeviceId: string,
+    scope: ApplicationWorkflowScope,
     runId: string,
-  ): Promise<ApplicationWorkflowRunDto> {
-    await this.targetApplications.assertOwnerAccess(
-      ownerUserId,
-      targetDeviceId,
-    );
+  ): Promise<ApplicationWorkflowRun> {
     const record = await this.runs.findApplicationWorkflow(
-      ownerUserId,
-      targetDeviceId,
+      scope.ownerUserId,
+      await this.ownedTarget(scope),
       runId,
     );
     if (!record)
       throw new NotFoundException(
-        'Workflow run was not found for this application.',
+        'Workflow run was not found for this machine.',
       );
     return {
       ...(await this.details.runDetails(record.run)),

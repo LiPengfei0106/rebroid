@@ -1,4 +1,7 @@
+import { withQuery } from '@/shared/navigation/path'
+import type { DockerHostsRead } from '@/shared/contracts/platform'
 import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
+import type { Route } from 'next'
 
 type PlatformGridQuery = {
   q?: string
@@ -7,7 +10,7 @@ type PlatformGridQuery = {
 }
 
 type PlatformGridHrefInput<TQuery extends PlatformGridQuery> = {
-  basePath: string
+  basePath: Route
   gridQuery: TQuery
   patch: Partial<TQuery>
 }
@@ -35,21 +38,29 @@ export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
     ownership: query.ownership ?? 'managed'
   })
 
-  return `${basePath}${params.size ? `?${params.toString()}` : ''}`
+  return withQuery(basePath, params)
 }
 
-export function createInventoryFilters<Q extends object>(push: (patch: Partial<Q>) => void) {
-  const activeFilters: DataGridFilterEntry[] = []
-  const defaults: Partial<Q> = {}
-  function add<K extends Extract<keyof Q, string>>(id: K, label: string, value: string | undefined, reset: Q[K]) {
-    defaults[id] = reset
-    if (value === undefined) return
-    const onRemove = () => {
-      const patch: Partial<Q> = {}
-      patch[id] = reset
-      push(patch)
-    }
-    activeFilters.push({ id, label, value, onRemove })
-  }
-  return { add, activeFilters, resetFilters: () => push(defaults) }
+/** What the filter by host shows: the host's name, or its id once Rebroid no longer knows the host. */
+export const hostFilterLabel = ({ hosts }: Pick<DockerHostsRead, 'hosts'>, hostId: string | undefined) =>
+  hostId ? (hosts.find(host => host.id === hostId)?.name ?? hostId) : undefined
+
+/** One filter of a list. Without a value it is off; removing it sets the query back to `reset`. */
+export type InventoryFilter<Q> = {
+  [K in keyof Q & string]-?: { id: K; label: string; value: string | undefined; reset?: Q[K] }
+}[keyof Q & string]
+
+/** The chips of the filters that are on, and one patch that resets them all. */
+export const inventoryFilterState = <Q extends object>(
+  filters: readonly InventoryFilter<Q>[],
+  push: (patch: Partial<Q>) => void
+) => {
+  const resetOf = (list: readonly InventoryFilter<Q>[]) =>
+    Object.fromEntries(list.map(filter => [filter.id, filter.reset])) as Partial<Q>
+  const activeFilters = filters.flatMap((filter): DataGridFilterEntry[] =>
+    filter.value === undefined
+      ? []
+      : [{ id: filter.id, label: filter.label, value: filter.value, onRemove: () => push(resetOf([filter])) }]
+  )
+  return { activeFilters, resetFilters: () => push(resetOf(filters)) }
 }

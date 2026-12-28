@@ -22,7 +22,19 @@
     "ocrEvents": "Zdarzenia OCR",
     "emptyTitle": "Brak zarejestrowanych kroków",
     "emptyDescription": "Zarejestrowana aktywność wykonania pojawia się w zakładce Zdarzenia.",
-    "gridLabel": "Kroki przepływu"
+    "gridLabel": "Kroki przepływu",
+    "commandOutput": {
+      "open": "Pokaż wynik",
+      "openFor": "Pokaż wynik kroku {step}",
+      "title": "Wynik polecenia",
+      "exitCode": "Kod wyjścia: {code}",
+      "stdout": "Standardowe wyjście",
+      "stderr": "Wyjście błędów",
+      "format": "tekst",
+      "empty": "Polecenie nic nie wypisało.",
+      "truncated": "Pominięto starszą część wyniku.",
+      "notText": "Wynik nie jest tekstem i nie jest wyświetlany."
+    }
   },
   "trace": {
     "tabsLabel": "Szczegóły uruchomienia",
@@ -37,6 +49,7 @@
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
     "failedStep": "Nieudany krok {number, number, ::group-off} · {label}",
+    "commandMayRun": "Rebroid przestał czekać. Polecenie może nadal działać w kontenerze.",
     "fields": {
       "runId": "ID uruchomienia",
       "requestId": "ID żądania",
@@ -46,7 +59,10 @@
       "created": "Utworzono",
       "started": "Rozpoczęto",
       "finished": "Zakończono",
-      "duration": "Czas trwania"
+      "duration": "Czas trwania",
+      "targetMachineId": "ID maszyny wirtualnej",
+      "targetContainerId": "ID kontenera",
+      "targetContainer": "Kontener"
     },
     "profileTemporary": "Tymczasowy",
     "profileDefault": "Domyślny",
@@ -54,25 +70,19 @@
     "trigger": "{trigger, select, manual {Ręcznie} schedule {Z harmonogramu} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
-    "workflows": "Przepływy",
-    "workflow": "Przepływ",
     "workflowRun": "Uruchomienie przepływu",
-    "section": "Automatyzacje",
     "runHistory": "Historia uruchomień",
-    "activeRuns": "Aktywne uruchomienia przepływów",
-    "allRuns": "Wszystkie uruchomienia",
-    "runDetails": "Szczegóły uruchomienia",
     "startedBy": "Uruchomione przez <source></source>",
     "recordedSource": "Zapisane źródło · {id}",
     "loadingFields": {
       "runId": "ID uruchomienia",
-      "targetDevice": "Urządzenie docelowe",
       "profile": "Profil",
       "trigger": "Wyzwalacz",
       "created": "Utworzono",
       "started": "Rozpoczęto",
       "finished": "Zakończono",
-      "duration": "Czas trwania"
+      "duration": "Czas trwania",
+      "target": "Maszyna"
     },
     "runUnavailable": "Uruchomienie przepływu jest niedostępne",
     "runUnavailableDescription": "Nie znaleziono tego uruchomienia w tym przepływie.",
@@ -80,7 +90,7 @@
     "deliveriesFailed": "Nie udało się wczytać ostatnich dostarczeń webhooków.",
     "deliveries": "Ostatnie dostarczenia webhooków ({count, number})",
     "deliveryRunQueued": "Uruchomienie w kolejce · Otwórz uruchomienie",
-    "deliveryNoRun": "Żądanie odebrano, nie rozpoczęto uruchomienia · {status, select, queued {Uruchomienie w kolejce} target_busy {Urządzenie zajęte} invalid_inputs {Nieprawidłowe dane wejściowe} workflow_changed {Pominięto, bo przepływ się zmienił} unavailable {Niedostępne} other {{status}}}",
+    "deliveryNoRun": "Żądanie odebrano, nie rozpoczęto uruchomienia · {status}",
     "reviewInputs": "Sprawdź dane wejściowe"
   },
   "history": {
@@ -93,7 +103,7 @@
     "columns": {
       "run": "Uruchomienie",
       "source": "Źródło",
-      "target": "Urządzenie docelowe",
+      "target": "Maszyna",
       "steps": "Kroki",
       "duration": "Czas trwania",
       "status": "Status"
@@ -103,21 +113,22 @@
     "externalAdb": "Zewnętrzne ADB",
     "profile": "{name} / {mode, select, persistent {trwały} temporary {tymczasowy} other {{mode}}}",
     "searchPlaceholder": "Szukaj uruchomień, urządzeń lub błędów",
-    "searchScope": "Historia uruchomień",
     "filters": {
       "status": "Status",
       "anyStatus": "Dowolny status",
       "source": "Źródło",
       "anySource": "Dowolne źródło",
-      "target": "Urządzenie docelowe",
-      "anyTarget": "Dowolne urządzenie"
+      "target": "Maszyna",
+      "anyTarget": "Dowolna maszyna"
     },
     "refresh": "Odśwież uruchomienia",
     "emptyFilteredTitle": "Brak pasujących uruchomień",
     "emptyTitle": "Nie ma jeszcze uruchomień",
     "emptyFilteredDescription": "Zmień wyszukiwanie lub filtry, aby znaleźć inne uruchomienie.",
-    "emptyDescription": "Uruchom ten przepływ na urządzeniu, aby zapisać jego pierwsze wykonanie.",
+    "emptyDescription": "Uruchom ten przepływ, aby zapisać jego pierwsze wykonanie.",
     "sectionLabel": "Wykonania przepływu",
-    "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia."
+    "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia.",
+    "virtualMachine": "Maszyna wirtualna",
+    "container": "Kontener Dockera"
   }
 }

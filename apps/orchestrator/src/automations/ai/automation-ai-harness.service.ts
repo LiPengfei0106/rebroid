@@ -3,7 +3,6 @@ import {
   Injectable,
   RequestTimeoutException,
 } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { DeviceAgentDecision } from './core/device-decision';
 import { providerProtocol } from '../../ai-provider/ai-provider-request';
 import type { AutomationAiRunInput } from './automation-ai.types';
@@ -13,12 +12,15 @@ import { AutomationPerceptionService } from '../vision/automation-perception.ser
 import { AutomationAiActionExecutor } from './automation-ai-action-executor.service';
 import {
   routeCapabilities,
+  withheldCapabilities,
   type RoutedAiCapabilities,
+  type WithheldAiCapabilities,
 } from './automation-ai-capability-policy';
 import {
   AutomationAiDecisionService,
   type AutomationAiDecisionContext,
 } from './automation-ai-decision.service';
+import { withoutTypedText } from './automation-ai-action-policy';
 import { emitAutomationAiEvent } from './automation-ai-events';
 import { verifyAutomationAiFinish } from './automation-ai-finish-verifier';
 import { sanitizeAiText } from './automation-ai-observation.utils';
@@ -44,6 +46,7 @@ type AutomationAiOutcome = {
 type DecisionLoopContext = AutomationAiDecisionContext & {
   context: AutomationAiHarnessContext & { abortSignal: AbortSignal };
   capabilities: RoutedAiCapabilities;
+  withheld: WithheldAiCapabilities;
 };
 
 @Injectable()
@@ -73,7 +76,7 @@ export class AutomationAiHarnessService {
     let outcome: AutomationAiOutcome;
     try {
       context.abortSignal.throwIfAborted();
-      const { provider, model, capabilities } = await this.start(
+      const { provider, model, capabilities, withheld } = await this.start(
         input,
         context,
       );
@@ -84,7 +87,7 @@ export class AutomationAiHarnessService {
         reason: 'initial',
       });
       state = new DeviceAgentRunState(
-        createTargetSession(context.app),
+        createTargetSession(context.screen),
         observed,
       );
       outcome = await this.runDecisions({
@@ -95,6 +98,7 @@ export class AutomationAiHarnessService {
         deadline,
         state,
         capabilities,
+        withheld,
       });
     } catch (error) {
       this.assertNotCanceled(runContext.abortSignal);
@@ -124,15 +128,15 @@ export class AutomationAiHarnessService {
       input.modelId,
       'controller',
     );
-    const commands = this.registry.listCommands();
-    const capabilities = routeCapabilities({
-      commands:
-        context.app.kind === 'external'
-          ? commands.filter(({ uses }) => externalAutomationCapability(uses))
-          : commands,
+    const routing = {
+      commands: this.registry
+        .listCommands()
+        .filter(({ uses }) => context.canExecute(uses)),
       goal: input.prompt,
       input,
-    });
+    };
+    const capabilities = routeCapabilities(routing);
+    const withheld = withheldCapabilities(routing, capabilities);
     await emitAutomationAiEvent(
       this.events,
       context,
@@ -144,12 +148,13 @@ export class AutomationAiHarnessService {
         protocol: providerProtocol(provider),
         capabilityCount: capabilities.length,
         routedCapabilities: capabilities.map(({ uses }) => uses),
+        withheldCapabilities: withheld,
         actionLimit: input.maxActions,
         clientMessageId: input.clientMessageId ?? null,
       },
     );
 
-    return { provider, model, capabilities };
+    return { provider, model, capabilities, withheld };
   }
 
   private async runDecisions(
@@ -209,7 +214,9 @@ export class AutomationAiHarnessService {
       this.events,
       context,
       'ai.action.decided',
-      decisionSummary(decision),
+      decisionSummary(
+        context.hasSecretInput ? withoutTypedText(decision) : decision,
+      ),
       {
         kind: decision.kind,
         snapshotId:

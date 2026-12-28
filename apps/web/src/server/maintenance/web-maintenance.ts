@@ -8,8 +8,12 @@ import {
   listDueWebMaintenance,
   markViewerRevocationComplete,
   retryWebMaintenance,
+  type ViewerRevocationKind,
   type WebMaintenanceJob
 } from '@/server/persistence/web-maintenance-repository'
+import { clearContainerWorkspaceOwners } from '@/server/users/clear-container-workspace-owners'
+import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
+import { deleteRemoteDesktopsOfUsers } from '@/server/users/delete-remote-desktops'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 
 interface MaintenanceState {
@@ -25,15 +29,38 @@ const state: MaintenanceState = (runtime.rebroidWebMaintenance ??= { active: new
 const finishJob = async (job: WebMaintenanceJob) => {
   const signal = AbortSignal.timeout(20_000)
   if (job.kind !== 'viewer-revocation') return cleanDeletedApplicationMetadata(job, signal)
-  const revoke = async (kind: 'managed' | 'external') => {
+  const revoke = async (kind: ViewerRevocationKind) => {
     if (job.completed.includes(kind)) return
-    if (kind === 'managed') await revokeViewerSessionsForUsers(job.userIds, signal)
-    if (kind === 'external' && externalDevicesConfigured()) {
+    if (kind !== 'external' || externalDevicesConfigured())
       await revokeViewerSessionsForUsers(job.userIds, signal, kind)
-    }
     markViewerRevocationComplete(job.id, kind)
   }
-  const results = await Promise.allSettled([revoke('managed'), revoke('external')])
+  const clearVirtualMachines = async () => {
+    if (job.completed.includes('virtual-machines') || job.deletedUserIds.length === 0) return
+    await clearVirtualMachineOwners(job.deletedUserIds, signal)
+    markViewerRevocationComplete(job.id, 'virtual-machines')
+  }
+  const clearContainerWorkspaces = async () => {
+    if (job.completed.includes('container-workspaces') || job.deletedUserIds.length === 0) return
+    await clearContainerWorkspaceOwners(job.deletedUserIds, signal)
+    markViewerRevocationComplete(job.id, 'container-workspaces')
+  }
+  const deleteRemoteDesktops = async () => {
+    if (job.completed.includes('remote-desktops') || job.deletedUserIds.length === 0) return
+    await deleteRemoteDesktopsOfUsers(job.deletedUserIds, signal)
+    markViewerRevocationComplete(job.id, 'remote-desktops')
+  }
+  const results = await Promise.allSettled([
+    revoke('managed'),
+    revoke('external'),
+    revoke('vm-console'),
+    revoke('container-workspace'),
+    revoke('remote-desktop'),
+    revoke('events'),
+    clearVirtualMachines(),
+    clearContainerWorkspaces(),
+    deleteRemoteDesktops()
+  ])
   const failure = results.find(result => result.status === 'rejected')
   if (failure) throw failure.reason
   return true

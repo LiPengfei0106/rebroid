@@ -1,6 +1,7 @@
 import { createRef } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { AiAgentToolsSection } from './ai-agent-tools-section'
 import { useAiAgentChatSession } from './use-ai-agent-chat-session'
 import type { ChatTurn } from './ai-agent-chat-utils'
@@ -39,7 +40,6 @@ const app: AppDefinition = {
   egressRoute: null,
   apkOriginalName: null,
   apkPackageName: null,
-  apkFilePath: null,
   uploadedApkId: null,
   scrcpyTransport: 'webrtc',
   adbPort: 5555,
@@ -48,9 +48,6 @@ const app: AppDefinition = {
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   imagePullProgress: null,
   failure: null,
-  apk: {
-    version: ''
-  },
   profileMode: 'temporary',
   savedProfiles: []
 }
@@ -264,11 +261,13 @@ describe('AiAgentToolsSection', () => {
 
   it('renders generated contextual suggestions when enabled', async () => {
     const generatePromptSuggestions = vi.fn<
-      (input: SuggestAdHocAiPromptsInput) => Promise<{ suggestions: AiPromptSuggestion[] }>
+      (input: SuggestAdHocAiPromptsInput) => Promise<ActionResult<{ suggestions: AiPromptSuggestion[] }>>
     >(() =>
-      Promise.resolve({
-        suggestions: [{ id: 'dynamic', label: 'Dynamic chip', prompt: 'Inspect the current screen.' }]
-      })
+      Promise.resolve(
+        actionOk({
+          suggestions: [{ id: 'dynamic', label: 'Dynamic chip', prompt: 'Inspect the current screen.' }]
+        })
+      )
     )
     const deviceModel = {
       id: 'device',
@@ -324,8 +323,7 @@ describe('AiAgentToolsSection', () => {
     const createObjectURL = vi.fn((_object: Blob | MediaSource) => 'blob:debug-export')
     const revokeObjectURL = vi.fn()
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
     vi.mocked(useAiAgentChatSession).mockReturnValue(
       chatSession({
         modelSettings: {
@@ -364,14 +362,15 @@ describe('AiAgentToolsSection', () => {
     expect(payload.app.id).toBe(app.id)
     expect(payload.turns[0]?.prompt).toBe('Turn on dark mode')
     expect(click).toHaveBeenCalledTimes(1)
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:debug-export')
+    // Revoking it right after the click can cancel the download.
+    expect(revokeObjectURL).not.toHaveBeenCalled()
     click.mockRestore()
   })
 
   it('uses static suggestions when contextual generation is disabled', () => {
     const generatePromptSuggestions = vi.fn<
-      (input: SuggestAdHocAiPromptsInput) => Promise<{ suggestions: AiPromptSuggestion[] }>
-    >(() => Promise.resolve({ suggestions: [] }))
+      (input: SuggestAdHocAiPromptsInput) => Promise<ActionResult<{ suggestions: AiPromptSuggestion[] }>>
+    >(() => Promise.resolve(actionOk({ suggestions: [] })))
     vi.mocked(useAiAgentChatSession).mockReturnValue(
       chatSession({
         modelSettings: {

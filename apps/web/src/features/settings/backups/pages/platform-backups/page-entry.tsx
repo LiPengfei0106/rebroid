@@ -1,19 +1,18 @@
 import { getTranslations } from 'next-intl/server'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { BackupsPage } from '../../backups-page'
-import { loadPlatformBackupsPageData } from './page-data.server'
+import { loadHostKinds, loadPlatformBackupsPageData } from './page-data.server'
 
 export async function PlatformBackupsPageEntry() {
-  const result = await loadPlatformBackupsPageData()
+  const [result, hostKinds] = await Promise.all([loadPlatformBackupsPageData(), loadHostKinds()])
 
   if (!result.ok) {
     const t = await getTranslations('settingsBackups.page')
     return (
       <PlatformRouteUnavailable
+        page='/admin/system/backups'
         requestId={result.requestId}
-        title={t('title')}
         description={t('unavailableDescription')}
-        section={{ label: t('section') }}
       />
     )
   }
@@ -23,6 +22,7 @@ export async function PlatformBackupsPageEntry() {
       files={result.data.files}
       jobs={result.data.jobs}
       restoreResult={result.data.restoreResult}
+      hostKinds={hostKinds}
     />
   )
 }

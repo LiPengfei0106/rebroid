@@ -1,6 +1,5 @@
 {
   "fields": {
-    "labelWithUnit": "{label} ({unit})",
     "outOfRangeBoth": "Enter a value that is at least {min, number} and at most {max, number}.",
     "outOfRangeMin": "Enter a value that is at least {min, number}.",
     "outOfRangeMax": "Enter a value that is at most {max, number}.",
@@ -12,7 +11,6 @@
     "no": "No",
     "useYaml": "Use Edit YAML from the step menu.",
     "editInYaml": "Edit {label} in YAML.",
-    "noVisualEditor": "This action does not have a visual editor yet.",
     "durationPresets": "{label} presets",
     "seconds": "{seconds, number} s",
     "timeout": "Timeout",
@@ -60,13 +58,13 @@
     "advanced": "Read timeout"
   },
   "clipboard": {
-    "get": "Returns clipboard text and whether the device supports clipboard reads.",
+    "get": "Returns the clipboard text and whether the clipboard can be read.",
     "setLabel": "Clipboard text",
-    "setDescription": "Replaces the Android clipboard contents."
+    "setDescription": "Replaces the contents of the clipboard."
   },
   "inputText": {
     "label": "Text to type",
-    "description": "Types into the focused Android field."
+    "description": "Types into the field that has the focus."
   },
   "key": {
     "label": "Key",
@@ -112,7 +110,7 @@
   },
   "swipeNormalized": {
     "summary": "{direction, select, up {Swipe up} down {Swipe down} left {Swipe left} right {Swipe right} other {Custom swipe}} · {duration, number} ms",
-    "fingerDirection": "Finger direction",
+    "direction": "Swipe direction",
     "up": "Up",
     "down": "Down",
     "left": "Left",
@@ -129,6 +127,36 @@
     "across": "Across",
     "down": "Down",
     "center": "Center"
+  },
+  "mouseClick": {
+    "button": "Button",
+    "left": "Left button",
+    "middle": "Middle button",
+    "right": "Right button",
+    "clicks": "Clicks",
+    "single": "Single click",
+    "double": "Double click",
+    "triple": "Triple click"
+  },
+  "mouseScroll": {
+    "summary": "{direction, select, up {Up} other {Down}}, {notches, plural, one {# notch} other {# notches}}",
+    "direction": "Direction",
+    "up": "Up",
+    "down": "Down",
+    "notches": "Wheel notches",
+    "position": "Pointer position"
+  },
+  "pressKeys": {
+    "keys": "Keys",
+    "custom": "Other keys",
+    "customLabel": "Key names",
+    "customDescription": "Names with a plus sign between them. All but the last are held down.",
+    "invalid": "Write keys with a plus sign between them, such as Ctrl+Alt+Delete, Win or F5.",
+    "repeat": "Repeat",
+    "times": "Presses",
+    "timesDescription": "How often the last key is pressed.",
+    "timesSummary": "{count, plural, one {# time} other {# times}}",
+    "summaryEmpty": "Choose keys"
   },
   "uiText": {
     "tapSummary": "“{text}” · {match, select, contains {contains text} other {exact label}}",
@@ -180,8 +208,7 @@
   },
   "debug": {
     "message": "Message",
-    "messageDescription": "Writes the message to this step’s run result.",
-    "saveScreenshot": "Captures a fresh screenshot for this step’s run result."
+    "messageDescription": "Writes the message to this step’s run result."
   },
   "flow": {
     "failLabel": "Failure message",
@@ -278,7 +305,13 @@
     "currentModel": "Device control model: {model}",
     "workflowDefault": "Workflow default",
     "capabilities": "Allowed capabilities",
-    "capabilitiesDescription": "Defaults follow your permissions. The agent receives up to five relevant routed capabilities per run.",
+    "capabilitiesDescription": "Defaults follow your permissions. Capabilities beyond the defaults are offered only when the task asks for them in English or Polish.",
+    "capabilityEffects": {
+      "look": "Look",
+      "control": "Control the device",
+      "files": "Change files",
+      "network": "Change the network"
+    },
     "resetCapabilities": "Reset allowed capabilities to defaults",
     "customize": "Customize capabilities",
     "capabilityUnavailable": "Unavailable to this account.",
@@ -292,5 +325,43 @@
     "deny": "Deny",
     "allowListed": "Allow listed commands",
     "maxActions": "Maximum actions"
+  },
+  "waitForState": {
+    "label": "{machine, select, container {Wait until the container} other {Wait until the machine}}",
+    "running": "Is running",
+    "shutOff": "Is shut off",
+    "guestAgent": "Has a guest agent that answers",
+    "healthy": "Passes its health check",
+    "runningDescription": "{machine, select, container {The program in the container may still be starting.} other {The guest system may still be starting.}}",
+    "shutOffDescription": "{machine, select, container {A container that ended by itself counts as shut off.} other {A crashed machine counts as shut off.}}",
+    "guestAgentDescription": "The guest system has started and its agent is reachable.",
+    "healthyDescription": "The step fails when the container has no health check.",
+    "waitUpTo": "Wait up to",
+    "summary": "{state}, up to {seconds, number} s"
+  },
+  "runCommand": {
+    "command": "Command",
+    "commandDescription": "Spaces separate arguments, and quotes keep them together. Variables, wildcards and pipes are not expanded.",
+    "incomplete": "Close the quotes, or remove the backslash at the end.",
+    "summaryEmpty": "Enter a command",
+    "options": "Command options",
+    "entries": "Program and arguments",
+    "user": "User",
+    "userDescription": "User name or ID, optionally followed by :group. Leave blank to use the container's default user.",
+    "workingDirectory": "Working directory",
+    "workingDirectoryDescription": "Leave blank to use the container's working directory.",
+    "absolutePath": "Enter an absolute path beginning with /.",
+    "timeLimit": "Time limit"
+  },
+  "snapshot": {
+    "name": "Snapshot name",
+    "createNameDescription": "The step fails when the machine already has a snapshot with this name.",
+    "revertNameDescription": "The step fails when the machine has no snapshot with this name.",
+    "invalidName": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+    "description": "Description",
+    "revertTitle": "Reverting discards the current state",
+    "revertWarning": "Reverting discards disk and memory changes made since the snapshot. The workflow will not ask for confirmation. The VM returns to the power state saved in the snapshot.",
+    "summaryEmpty": "Enter a snapshot name",
+    "revertSummary": "{name}, discards the current state"
   }
 }

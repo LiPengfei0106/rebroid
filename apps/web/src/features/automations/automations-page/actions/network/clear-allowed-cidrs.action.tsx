@@ -1,8 +1,7 @@
 import { createNoInputAction } from '../shared/definition-builders'
 
 export const clearAllowedCidrsAction = createNoInputAction({
-  uses: 'container.network.clearAllowedCidrs',
-  category: 'Network',
+  uses: 'android.network.clearAllowedCidrs',
   iconKey: 'network',
   noInputMessage: 'network.clearAllowed'
 })

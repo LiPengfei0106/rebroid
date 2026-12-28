@@ -1,25 +1,30 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  workflowMachineKey,
+  workflowMachineKinds,
+  workflowMachineType
+} from '@/shared/model/workflows/workflow-machine'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { useMachineIssue } from '@/shared/ui/automation/use-machine-issue'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 import { SavedSecretField } from '../editor/saved-secret-field'
-import { triggerApplicationOption } from './automation-trigger-resource-options'
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
 import { appProfileMode, appProfileName, appSavedProfiles } from './automation-trigger-utils'
-import type { TriggerApplication } from './automation-trigger-resource-options'
-import type { TriggerFormState } from './automation-trigger-types'
-import type { AutomationOption } from '@/shared/contracts/automation'
+import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
+import type { AutomationOption, MissingMachines } from '@/shared/contracts/automation'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 type TriggerFormFieldsProps = {
@@ -59,40 +64,48 @@ export function TriggerTargetFields({
   form,
   baseline,
   saving,
-  applications,
-  selectedApplication,
+  machines,
+  missing,
+  selectedMachine,
+  selectedWorkflow,
   onUpdateForm,
-  onUpdateTargetApplication
+  onUpdateMachine
 }: TriggerFormFieldsProps & {
   baseline?: TriggerFormState | null
-  applications: TriggerApplication[]
-  selectedApplication?: TriggerApplication
-  onUpdateTargetApplication: (targetDeviceId: string) => void
+  machines: readonly ScheduleMachine[]
+  missing: MissingMachines
+  selectedMachine?: ScheduleMachine
+  selectedWorkflow?: AutomationOption
+  onUpdateMachine: (machineKey: string) => void
 }) {
   const t = useTranslations('automationTriggers.fields')
-  const tOptions = useTranslations('automationTriggers.options')
+  const machineIssue = useMachineIssue()
+  const router = useRouter()
+  const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  const fits = !selectedMachine || workflowMachineKinds[selectedMachine.kind].type === type
+  const hint = () => {
+    const isGone = type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !missing[type]
+    if (isGone) return `${t('containerMissing')} ${t('containerByName')}`
+    if (type === 'docker') return t('containerByName')
+    return fits ? selectedMachine?.description : undefined
+  }
+  const app = fits ? selectedMachine?.app : undefined
   return (
     <>
-      <FormField
-        label={t('target')}
-        field='targetDeviceId'
-        className='wrap-anywhere'
-        description={
-          selectedApplication ? triggerApplicationOption(tOptions)(selectedApplication).description : t('targetHint')
-        }
-        error={form.targetDeviceId && !selectedApplication ? t('targetMissing') : undefined}
-        layout='vertical'
-        required
-      >
-        <SingleSelectCombobox
-          options={applications.map(triggerApplicationOption(tOptions))}
-          value={form.targetDeviceId}
-          disabled={saving}
-          placeholder={t('searchDevices')}
-          onValueChange={onUpdateTargetApplication}
-        />
-      </FormField>
-      {selectedApplication &&
+      <WorkflowMachineField
+        machines={machines}
+        type={type}
+        value={selectedMachine && fits ? workflowMachineKey(selectedMachine) : ''}
+        onValueChange={onUpdateMachine}
+        missing={missing}
+        onRetry={() => router.refresh()}
+        field='target'
+        description={hint()}
+        error={machineIssue({ type, target: form.target, machine: selectedMachine, missing })}
+        disabled={saving}
+        empty={<NoMachines type={type} />}
+      />
+      {app &&
         (form.external ? (
           <p className='text-sm text-foreground-muted'>{t('externalNote')}</p>
         ) : (
@@ -107,10 +120,10 @@ export function TriggerTargetFields({
               disabled={saving}
               mode={form.profileMode}
               name={form.profileName}
-              savedProfiles={appSavedProfiles(selectedApplication)}
+              savedProfiles={appSavedProfiles(app)}
               selectedProfile={{
-                mode: appProfileMode(selectedApplication),
-                name: appProfileName(selectedApplication)
+                mode: appProfileMode(app),
+                name: appProfileName(app)
               }}
               onModeChange={profileMode => onUpdateForm(current => ({ ...current, profileMode }))}
               onNameChange={profileName => onUpdateForm(current => ({ ...current, profileName }))}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
@@ -12,7 +13,8 @@ import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcu
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
-import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -33,8 +35,7 @@ export function ExternalWorkflowRun({
   const [workflow, setWorkflow] = useState(initialWorkflowId ?? '')
   const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { start, pending, failure } = useStartWorkflowRun()
   const selectedWorkflow = workflows.find(item => item.id === workflow)
   const inputs = useManualRunInputs(selectedWorkflow)
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, false, async () => {
@@ -44,28 +45,19 @@ export function ExternalWorkflowRun({
     }
   })
 
-  const start = async () => {
-    if (!selectedWorkflow || pending || active) return
-    setPending(true)
-    setError('')
-    try {
-      const result = await runAutomationAction(workflow, {
-        targetDeviceId: deviceId,
-        attachmentId,
-        ...inputs.payload
-      })
-      inputs.setValues({})
-      if ('staleInputs' in result) {
-        setError(staleRunInputsMessage)
+  const submit = async () => {
+    if (!selectedWorkflow || active) return
+    await start(() => runAutomationAction(workflow, { targetDeviceId: deviceId, attachmentId, ...inputs.payload }), {
+      started: result => {
+        inputs.setValues({})
+        setRun(result)
+      },
+      staleInputs: () => {
+        inputs.setValues({})
         router.refresh()
-        return
-      }
-      setRun(result)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('startFailed'))
-    } finally {
-      setPending(false)
-    }
+      },
+      fallback: t('startFailed')
+    })
   }
 
   return (
@@ -77,7 +69,7 @@ export function ExternalWorkflowRun({
         className='grid gap-3'
         onSubmit={event => {
           event.preventDefault()
-          void start()
+          void submit()
         }}
       >
         <FormField
@@ -126,7 +118,7 @@ export function ExternalWorkflowRun({
             disabled={pending}
             prefill={
               selectedWorkflow && {
-                name: selectedWorkflow.name.slice(0, 60),
+                name: cutText(selectedWorkflow.name, 60),
                 inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                 automationId: workflow,
                 presentation: 'stay-here',
@@ -135,7 +127,7 @@ export function ExternalWorkflowRun({
             }
           />
         </div>
-        {error || stopError ? <Notice tone='danger'>{error || stopError?.message}</Notice> : null}
+        {failure || stopError ? <Notice tone='danger'>{failure?.message ?? stopError}</Notice> : null}
         {run && active ? (
           <WorkflowRunProgress
             runId={run.id}

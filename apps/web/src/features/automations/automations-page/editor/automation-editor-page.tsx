@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { machineInputs, machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -24,6 +25,7 @@ import {
   type PendingAutomationDraft
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
 import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
@@ -37,11 +39,11 @@ import {
   automationToForm,
   buildYaml,
   defaultForm,
-  preferredWorkflowAction,
+  firstWorkflowAction,
   definitionToForm,
-  type AutomationFormState,
-  type AutomationStepForm
+  type AutomationFormState
 } from './builder-utils'
+import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationAiDraft } from './use-automation-ai-draft'
 import { useAutomationEditorDraft } from './use-automation-editor-draft'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
@@ -50,15 +52,35 @@ import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automati
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
+import type { WorkflowStartCounts } from './change-type-dialog'
+import type { AutomationStepForm } from './step-form'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
+
+/** The schedules and webhook listeners of a workflow. Null when they could not be read. */
+const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStartCounts | null => {
+  if (starts && !starts.ok) return null
+  const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
+  const byKind = (items: readonly { target: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
+    const counts = { device: 0, 'virtual-machine': 0, container: 0 }
+    for (const { target } of items) counts[target.kind] += 1
+    return counts
+  }
+  return { schedules: byKind(schedules), listeners: byKind(endpoints.flatMap(({ listeners }) => listeners)) }
+}
 
 export function AutomationEditorPage({
   initialAutomation,
   starts,
   draftOwnerUserId,
   initialCommands,
+  machineTypes,
+  newType = machineTypes[0] ?? 'android',
   canUseAi,
   canRun = false,
   canManageAi
@@ -70,7 +92,7 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(preferredWorkflowAction(initialCommands, 'android.viewerCommand') ?? null, t('newWorkflow'))
+      : defaultForm(firstWorkflowAction(initialCommands, newType), t('newWorkflow'), newType)
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
@@ -85,8 +107,13 @@ export function AutomationEditorPage({
     markEditorSaved
   } = history
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, initialCommands, form.inputs),
+    () => collectStepReferenceIssues(form.steps, initialCommands, valueInputs(form.inputs)),
     [form.steps, initialCommands, form.inputs]
+  )
+  const visualType = machineInputs(form.inputs)[0]?.type ?? newType
+  const unsupportedSteps = useMemo(
+    () => unsupportedStepsFor(visualType, form.steps, initialCommands),
+    [visualType, form.steps, initialCommands]
   )
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
@@ -100,7 +127,9 @@ export function AutomationEditorPage({
               label: schedule.name,
               paused: !schedule.enabled
             })),
-            ...starts.data.endpoints.map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
+            ...starts.data.endpoints
+              .filter(endpoint => endpoint.listeners.length > 0)
+              .map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
           ]
         : [],
     [starts]
@@ -133,11 +162,19 @@ export function AutomationEditorPage({
     yamlDraft,
     visualYaml,
     hasBrokenReferences: referenceIssues.size > 0,
+    hasUnsupportedSteps: unsupportedSteps.length > 0,
     saving,
     validateImmediately: incomingDraft?.yaml === yamlDraft,
     changeEditorView
   })
   const { currentYaml, yamlForSaveOrExport, toggleYamlEditor, visualError, yamlError, yamlPending } = draft
+  const yamlType = draft.validatedDefinition && machineTypeOf(draft.validatedDefinition)
+  const currentType = yamlOpen ? yamlType : visualType
+  // Text that is still being checked or has an error says nothing new, so the last answer stays.
+  const [lastType, setLastType] = useState<WorkflowMachineType | null>(visualType)
+  // A handed-over draft that is refused leaves no answer at all, so the type of the page stands in.
+  const machineType = currentType ?? lastType ?? (yamlError === null ? null : visualType)
+  if (machineType !== lastType) setLastType(machineType)
   const saveInFlight = useRef(false)
   const saveFeedback = useSaveFeedback(currentYaml)
   const navigation = useUnsavedNavigation({
@@ -175,6 +212,7 @@ export function AutomationEditorPage({
     canUseAi,
     commitEditorChange,
     setBusy,
+    machineType,
     workflowId: automation?.id ?? form.id
   })
   const { handleWorkflowImport, importWorkflow } = useAutomationWorkflowFiles({
@@ -200,6 +238,7 @@ export function AutomationEditorPage({
     // A draft handed over through browser storage is applied once, before the first paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIncomingDraft(pendingDraft)
+    setLastType(null)
     commitEditorChange(snapshot => ({ ...snapshot, yamlOpen: true, yamlDraft: pendingDraft.yaml }))
   }, [isNew, draftOwnerUserId, commitEditorChange])
 
@@ -233,7 +272,7 @@ export function AutomationEditorPage({
   const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[], review: boolean) => {
     const wasNew = !automation
     const configuredSecrets = automation?.configuredSecrets ?? []
-    let declarations = form.inputs
+    let declarations: WorkflowInputDeclaration[] | undefined = form.inputs
     if (yamlOpen && (configuredSecrets.length || Object.keys(secretChanges).length)) {
       const checked = await draft.validateYamlNow()
       if (checked.error !== null) return
@@ -279,7 +318,11 @@ export function AutomationEditorPage({
     if (wasNew) toast({ title: t('created'), variant: 'success' })
     if (review) setReviewRunOpen(true)
     if (wasNew) {
-      afterClosingBackEntry(() => router.replace(`/automations/${saved.id}${review ? '?test=1' : ''}`))
+      afterClosingBackEntry(() =>
+        router.replace(
+          withQuery(pagePath('/automations/workflows/[id]', { id: saved.id }), { test: review ? '1' : undefined })
+        )
+      )
     }
   }
 
@@ -310,7 +353,7 @@ export function AutomationEditorPage({
     try {
       unwrapActionResult(await deleteAutomationAction(automation.id))
       toast({ title: t('deleted'), variant: 'success' })
-      afterClosingBackEntry(() => router.replace('/automations'))
+      afterClosingBackEntry(() => router.replace(pagePath('/automations/workflows')))
     } catch (error) {
       toast({
         title: t('deleteFailed'),
@@ -344,7 +387,8 @@ export function AutomationEditorPage({
     runAction = (
       <TestWorkflowOnDevice
         workflow={automation}
-        inputs={form.inputs}
+        inputs={valueInputs(form.inputs)}
+        type={machineType}
         unsaved={hasUnsavedChanges}
         draftYaml={currentYaml}
         open={reviewRunOpen}
@@ -375,6 +419,7 @@ export function AutomationEditorPage({
     <>
       <WorkflowEditorWorkspace
         title={title}
+        type={machineType}
         onRename={name => updateForm({ name })}
         runAction={runAction}
         actions={
@@ -405,7 +450,7 @@ export function AutomationEditorPage({
               automation
                 ? () =>
                     navigation.requestNavigation(
-                      `/automations/triggers?create=1&workflow=${encodeURIComponent(automation.id)}`
+                      withQuery(pagePath('/automations/schedules'), { create: '1', workflow: automation.id })
                     )
                 : undefined
             }
@@ -441,7 +486,13 @@ export function AutomationEditorPage({
               </Notice>
             ) : null}
             <WorkflowInputsProvider
-              inputs={form.inputs ?? []}
+              inputs={form.inputs}
+              changeType={{
+                types: machineTypes,
+                unsupportedOn: type => unsupportedStepsFor(type, form.steps, initialCommands),
+                starts: countStarts(starts),
+                onChange: history.changeMachineType
+              }}
               configured={automation?.configuredSecrets ?? []}
               changes={secretChanges}
               onInputs={history.editInputs}
@@ -466,6 +517,7 @@ export function AutomationEditorPage({
                   startChips={startChips}
                   steps={form.steps}
                   referenceIssues={referenceIssues}
+                  unsupported={unsupportedSteps.length > 0 ? { type: visualType, steps: unsupportedSteps } : null}
                   commands={initialCommands}
                   selectedStepKey={selectedStepKey}
                   yamlStepKey={yamlStepKey}
@@ -484,6 +536,7 @@ export function AutomationEditorPage({
       <AiDraftDialog
         open={aiDraftOpen && canDraftFromPrompt}
         onOpenChange={setAiDraftOpen}
+        type={machineType ?? visualType}
         busy={busy}
         canManageAi={canManageAi}
         models={{

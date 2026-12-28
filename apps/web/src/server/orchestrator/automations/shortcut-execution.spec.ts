@@ -1,25 +1,32 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { containerFailures } from '@rebroid/core/automation/container-failures'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAppCatalogClient as apps } from '../applications/catalog-client'
 import { externalDeviceClient as devices } from '../external-devices/client'
+import { requireFeature } from '../features'
+import { orchestratorPlatformClient as platform } from '../platform/client'
+import { OrchestratorRequestError } from '../request'
+import { orchestratorVirtualMachinesClient as virtualMachines } from '../virtual-machines/client'
 import { orchestratorAutomationsClient as workflows } from './client'
 import { executeShortcut, validateShortcutExecution } from './shortcut-execution'
 import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
-vi.mock('../features', () => ({ requireFeature: vi.fn() }))
+vi.mock('../features', () => ({ requireFeature: vi.fn(), readWhileOn: vi.fn((_, read: () => unknown) => read()) }))
+vi.mock('../platform/client', () => ({ orchestratorPlatformClient: { listWorkflowContainers: vi.fn() } }))
+vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
 vi.mock('../applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
 }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
 vi.mock('./client', () => ({ orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn(), run: vi.fn() } }))
 
-const user = {
+const user = accountContext({
   ownerUserId: 'owner',
-  isPlatformAdmin: false,
-  permissions: { 'automations:run': true, 'devices:use-external': true, 'applications:start': true },
-  quotas: {}
-} as Parameters<typeof executeShortcut>[0]
+  permissions: { 'automations:run': true, 'devices:use-external': true, 'applications:start': true }
+}) as Parameters<typeof executeShortcut>[0]
 const managed: WorkflowShortcutInput = {
   name: 'Shop card',
   automationId: 'workflow',
@@ -35,12 +42,14 @@ const invocation = { shortcutId: 'shortcut', shortcutRevision: 2, invocationKey:
 const inputWorkflow = {
   id: 'workflow',
   name: 'Show card',
+  machineInputs: [{ key: 'machine', type: 'android' }],
   inputRevision: 2,
   configuredSecrets: ['savedKey'],
   definition: {
     spec: {
       steps: [],
       inputs: [
+        { key: 'machine', type: 'android', required: true },
         { key: 'city', type: 'text', required: true, default: 'Paris' },
         { key: 'savedKey', type: 'secret', required: true },
         { key: 'token', type: 'secret', required: true }
@@ -61,7 +70,8 @@ beforeEach(() => {
   vi.mocked(workflows.get).mockResolvedValue({
     id: 'workflow',
     name: 'Show card',
-    definition: { spec: { steps: [] } }
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as never)
   vi.mocked(workflows.listCommands).mockResolvedValue([])
   vi.mocked(apps.listApplicationSummaries).mockResolvedValue([target] as never)
@@ -87,7 +97,7 @@ it('saves an offline device but binds a run and viewer to its verified attachmen
   } as never)
   await expect(executeShortcut(user, external, invocation)).resolves.toEqual({
     runId: 'run',
-    viewerHref: '/devices/external/target?attachment=attachment'
+    viewerHref: '/machines/external/target?attachment=attachment'
   })
   expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
     targetDeviceId: 'target',
@@ -106,10 +116,49 @@ it('sends the current profile through managed startup and returns a silent resul
   })
 })
 
+it('runs a shortcut of a workflow whose only input is its machine without a review', async () => {
+  const machine = { key: 'machine', type: 'android', required: true }
+  const workflow = (inputs: object[]) => ({
+    ...inputWorkflow,
+    definition: { spec: { steps: [], inputs } }
+  })
+  vi.mocked(workflows.get).mockResolvedValue(workflow([machine]) as never)
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({ runId: 'run' })
+  expect(vi.mocked(workflows.run).mock.calls[0][2]).not.toHaveProperty('inputs')
+
+  vi.mocked(workflows.get).mockResolvedValue(
+    workflow([machine, { key: 'pin', type: 'secret', required: true }]) as never
+  )
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({
+    review: { workflow: { inputs: [{ key: 'pin' }] } }
+  })
+  await expect(
+    validateShortcutExecution(user, {
+      ...managed,
+      inputSettings: { revision: 2, textValues: { machine: 'target' }, askBeforeRun: false }
+    })
+  ).rejects.toMatchObject({
+    code: 'validation',
+    message: expect.stringContaining('"machine" is the machine of the run.')
+  })
+})
+
 it('opens a managed viewer through the successful run', async () => {
   await expect(
     executeShortcut(user, { ...managed, presentation: 'open-viewer-on-success' }, invocation)
   ).resolves.toEqual({ runId: 'run', viewerHref: '/viewer/devices/target?run=run' })
+})
+
+it('does not save a shortcut for a workflow for virtual machines', async () => {
+  vi.mocked(workflows.get).mockResolvedValue({
+    ...inputWorkflow,
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
+  } as never)
+  for (const shortcut of [managed, external])
+    await expect(validateShortcutExecution(user, shortcut)).rejects.toMatchObject({
+      code: 'validation',
+      message: 'This workflow is for virtual machines and cannot run on a device.'
+    })
 })
 
 it('rejects saved secret, undeclared and stale text fields before persistence', async () => {
@@ -188,4 +237,147 @@ it('rejects a revoked grant and a foreign target, including for an administrator
     code: 'not_found'
   })
   expect(workflows.run).not.toHaveBeenCalled()
+})
+
+describe('on a virtual machine or a container', () => {
+  const uuid = 'a0000000-0000-4000-8000-000000000001'
+  const containerId = 'f'.repeat(64)
+  const onMachine: WorkflowShortcutInput = {
+    ...managed,
+    presentation: 'open-viewer-on-success',
+    target: { kind: 'virtual-machine', hostId: 'lab', uuid }
+  }
+  const onContainer: WorkflowShortcutInput = { ...managed, target: { kind: 'container', name: 'web' } }
+  const permissions = { 'automations:run': true, 'virtual-machines:view': true }
+  const viewer = { ...user, permissions }
+  const administrator = { ...viewer, isPlatformAdmin: true }
+  const token = { ...administrator, tokenId: 'token', scopes: ['workflows:write'] as const }
+
+  beforeEach(() => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('virtual-machine'))
+    vi.mocked(virtualMachines.listMachines).mockResolvedValue({
+      hosts: [],
+      machines: [
+        { hostId: 'other', uuid, name: 'twin', displayName: null, ownerUserId: 'owner' },
+        { hostId: 'lab', uuid, name: 'debian', displayName: 'Build server', ownerUserId: 'owner' }
+      ]
+    } as never)
+    vi.mocked(platform.listWorkflowContainers).mockResolvedValue([{ id: containerId, name: 'web' }] as never)
+  })
+  const workflowFor = (type: string) =>
+    ({
+      id: 'workflow',
+      name: 'Nightly',
+      machineInputs: [{ key: 'machine', type }],
+      definition: { spec: { inputs: [{ key: 'machine', type, required: true }], steps: [] } }
+    }) as never
+
+  it('saves an own machine under its name, told apart from its UUID on another host', async () => {
+    await expect(validateShortcutExecution(viewer, onMachine)).resolves.toEqual({
+      targetName: 'Build server',
+      workflowName: 'Nightly'
+    })
+    expect(virtualMachines.listMachines).toHaveBeenCalledWith({ userId: 'owner', scope: 'owner' })
+    await expect(
+      validateShortcutExecution(viewer, { ...onMachine, target: { kind: 'virtual-machine', hostId: 'gone', uuid } })
+    ).rejects.toMatchObject({ code: 'not_found' })
+    await expect(
+      validateShortcutExecution({ ...viewer, permissions: { 'automations:run': true } }, onMachine)
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(validateShortcutExecution(token, onMachine)).rejects.toThrow('virtual-machines:use')
+    vi.mocked(requireFeature).mockRejectedValueOnce(new Error('off'))
+    await expect(validateShortcutExecution(viewer, onMachine)).rejects.toThrow('off')
+  })
+
+  it('runs on the machine without looking it up first, and links what the account may open', async () => {
+    await expect(executeShortcut(viewer, onMachine, invocation)).resolves.toEqual({
+      runId: 'run',
+      viewerHref: null,
+      runHref: null
+    })
+    expect(workflows.run).toHaveBeenCalledWith('owner', 'workflow', {
+      target: onMachine.target,
+      shortcutInvocation: invocation
+    })
+    vi.mocked(virtualMachines.listMachines).mockRejectedValue(new Error('The host is away.'))
+    const opener = {
+      ...user,
+      permissions: { ...permissions, 'virtual-machines:open-console': true, 'automations:manage': true }
+    }
+    await expect(executeShortcut(opener, onMachine, invocation)).resolves.toEqual({
+      runId: 'run',
+      viewerHref: `/viewer/vm/lab/${uuid}`,
+      runHref: '/automations/workflows/workflow/runs/run'
+    })
+    await expect(
+      executeShortcut(opener, { ...onMachine, presentation: 'stay-here' }, invocation)
+    ).resolves.toMatchObject({ viewerHref: null })
+  })
+
+  it('writes the machine of a run to the activity log', async () => {
+    await executeShortcut(viewer, onMachine, invocation)
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'automation.run',
+        details: {
+          runId: 'run',
+          targetKind: 'virtual-machine',
+          targetHostId: 'lab',
+          targetDeviceId: uuid,
+          targetName: 'Build server',
+          shortcutId: 'shortcut',
+          shortcutRevision: 2
+        }
+      })
+    )
+  })
+
+  it('saves the container that was picked, and none that took its name', async () => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('docker'))
+    const picked = (id: string) => ({ ...onContainer, target: { kind: 'container' as const, name: 'web', id } })
+    await expect(validateShortcutExecution(administrator, picked(containerId))).resolves.toMatchObject({
+      targetName: 'web'
+    })
+    await expect(validateShortcutExecution(administrator, picked('0'.repeat(64)))).rejects.toMatchObject({
+      code: 'conflict',
+      messageValues: { reason: 'replaced' }
+    })
+    vi.mocked(platform.listWorkflowContainers).mockResolvedValue([])
+    await expect(validateShortcutExecution(administrator, onContainer)).rejects.toMatchObject({
+      code: 'not_found',
+      messageValues: { reason: 'lost' }
+    })
+    await expect(
+      validateShortcutExecution(administrator, { ...onContainer, presentation: 'open-viewer-on-success' })
+    ).rejects.toMatchObject({ code: 'validation' })
+  })
+
+  it('keeps containers from everybody but a signed-in administrator, also one who was one before', async () => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('docker'))
+    for (const account of [viewer, token]) {
+      await expect(validateShortcutExecution(account, onContainer)).rejects.toMatchObject({ code: 'forbidden' })
+      await expect(executeShortcut(account, onContainer, invocation)).rejects.toMatchObject({ code: 'forbidden' })
+    }
+    expect(platform.listWorkflowContainers).not.toHaveBeenCalled()
+    expect(workflows.run).not.toHaveBeenCalled()
+    await expect(executeShortcut(administrator, onContainer, invocation)).resolves.toMatchObject({ runId: 'run' })
+    expect(platform.listWorkflowContainers).not.toHaveBeenCalled()
+  })
+
+  it('says why the engine refused the container of a run', async () => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('docker'))
+    vi.mocked(workflows.run).mockRejectedValue(new OrchestratorRequestError(containerFailures.engineAway, 503))
+    await expect(executeShortcut(administrator, onContainer, invocation)).rejects.toMatchObject({
+      code: 'upstream_unavailable',
+      messageValues: { reason: 'engineAway' }
+    })
+  })
+
+  it('does not run a workflow that is for another type of machine', async () => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('android'))
+    for (const shortcut of [onMachine, onContainer])
+      await expect(executeShortcut(administrator, shortcut, invocation)).rejects.toThrow(
+        'This workflow is for Android and cannot run on a'
+      )
+  })
 })

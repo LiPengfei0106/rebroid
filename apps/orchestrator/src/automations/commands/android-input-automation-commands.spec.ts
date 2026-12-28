@@ -1,3 +1,5 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import sharp from 'sharp';
 import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import type { AutomationCommandContext } from './automation-command.types';
@@ -13,16 +15,15 @@ describe('normalized Android input commands', () => {
   const screenshot = jest.fn();
   const tap = jest.fn();
   const swipe = jest.fn();
-  const context = {
-    app,
+  const context: AutomationCommandContext & TargetAdapters = managedPorts(app, {
     adb: { screenshot, tap, swipe },
-  } as unknown as AutomationCommandContext;
+  });
 
   beforeEach(() => jest.resetAllMocks());
 
   it.each([
-    ['android.tapNormalized', { x: 0.5, y: 0.5 }],
-    ['android.swipeNormalized', swipeInput],
+    ['screen.tap', { x: 0.5, y: 0.5 }],
+    ['screen.swipe', swipeInput],
   ])(
     'rejects %s before dispatch when the screenshot cannot be decoded',
     async (uses, input) => {
@@ -49,7 +50,7 @@ describe('normalized Android input commands', () => {
       dataUrl: `data:image/png;base64,${png.toString('base64')}`,
     });
     const command = commands.find(
-      (command) => command.uses === 'android.swipeNormalized',
+      (command) => command.uses === 'screen.swipe',
     )!;
 
     await command.execute(swipeInput, context);
@@ -62,14 +63,12 @@ describe('normalized Android input commands', () => {
   });
 
   it('measures an AI gesture against the observation it was chosen on', async () => {
-    const command = commands.find(
-      (command) => command.uses === 'android.tapNormalized',
-    )!;
+    const command = commands.find((command) => command.uses === 'screen.tap')!;
 
     await command.execute({ x: 0.25, y: 0.5 }, {
       ...context,
       visionSnapshot: { aiImage: { width: 1080, height: 2400 } },
-    } as unknown as AutomationCommandContext);
+    } as never);
 
     expect(screenshot).not.toHaveBeenCalled();
     expect(tap).toHaveBeenCalledWith(app, 270, 1200, undefined);

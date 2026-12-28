@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { pagePath } from '@/shared/navigation/path'
 import { RuntimeImagePullForm } from './runtime-image-pull-form'
 import { RuntimeImagesSection } from './runtime-images-section'
 import { createImageColumns } from './runtime-images-table-parts'
@@ -15,19 +16,22 @@ import { RuntimeInventoryPage } from './runtime-inventory-page'
 import type { PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeImagesPageClient = ({
-  imagesGrid,
+  grid,
   gridQuery
 }: {
-  imagesGrid: PlatformImagesGridResult
+  grid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
 }) => {
-  const refresh = useInventoryRefresh(imagesGrid)
+  const refresh = useInventoryRefresh(grid)
 
   return (
     <RuntimeImagesPage refresh={refresh}>
-      <RuntimeImagePullForm onPulled={refresh.onRefresh} />
+      <RuntimeImagePullForm
+        grid={grid}
+        onPulled={refresh.onRefresh}
+      />
       <RuntimeImagesSection
-        imagesGrid={imagesGrid}
+        grid={grid}
         gridQuery={gridQuery}
       />
     </RuntimeImagesPage>
@@ -50,7 +54,7 @@ const RuntimeImagesPage = ({
       actions={
         isFeatureEnabled('feature.image-builder') && (
           <Button asChild>
-            <Link href='/runtime/images/build'>
+            <Link href={pagePath('/admin/docker/images/build')}>
               <IconPlus className='size-4' />
               {t('buildImage')}
             </Link>
@@ -71,10 +75,8 @@ export const RuntimeImagesPageLoading = () => {
     <RuntimeImagesPage>
       <RuntimeImagePullForm loading />
       <RuntimeInventoryLoadingSection
-        actionLabels={[t('inventory.removeSelected')]}
+        resource='images'
         columns={columns}
-        searchScope='images'
-        searchPlaceholder={t('inventory.search.images')}
       />
     </RuntimeImagesPage>
   )

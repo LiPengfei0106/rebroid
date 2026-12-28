@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "concurrency": "3",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -26,21 +27,59 @@
       "outputs": []
     },
     "test": {
+      "outputs": []
+    },
+    "test:coverage": {
       "outputs": ["coverage/**"]
     },
     "@rebroid/core#test": {
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@rebroid/agent-protocol#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "@rebroid/libvirt-rpc#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "@rebroid/rfb#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
     "@rebroid/display-sidecar#test": {
       "dependsOn": ["^build", "build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../../packages/display-sidecar-contracts/openapi.json"
+      ],
       "outputs": []
     },
     "rebroid-firewall-agent#test": {
       "dependsOn": ["^build", "build"],
       "outputs": []
     },
+    "rebroid-stream-relay#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "rebroid-host-agent#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "rebroid-orchestrator#test": {
+      "dependsOn": ["rebroid-host-agent#build"],
+      "outputs": []
+    },
     "typecheck": {
+      "outputs": []
+    },
+    "rebroid-web#typecheck": {
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
+    "rebroid-web#lint": {
+      "dependsOn": ["typecheck"],
       "outputs": []
     }
   }

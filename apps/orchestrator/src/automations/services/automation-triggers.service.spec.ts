@@ -1,10 +1,10 @@
+import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
-import { ConflictException, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { CreateAutomationTriggerDto } from '../dto/automation-trigger.dto';
 import {
   AutomationStartPolicy,
   AutomationTrigger,
@@ -16,12 +16,20 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
+import {
+  WORKFLOW_TARGETS,
+  type FoundTarget,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
+import { needsOf } from '../testing/command-registry';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { AutomationTriggersService } from './automation-triggers.service';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 describe('trigger configuration', () => {
   let database: SerializedSqliteDataSource;
@@ -30,10 +38,11 @@ describe('trigger configuration', () => {
   const assertOwnerAccess = jest.fn();
   const getEntity = jest.fn();
   const enqueue = jest.fn();
+  const assertRunsOn = jest.fn();
   const unregister = jest.fn();
   const register = jest.fn();
   const findByOwnerAndId = jest.fn();
-  const input: CreateAutomationTriggerDto = {
+  const input: CreateAutomationTrigger = {
     ownerUserId: 'owner',
     name: 'Morning check',
     automationId: 'workflow',
@@ -76,7 +85,13 @@ describe('trigger configuration', () => {
         },
         {
           provide: AutomationRunnerService,
-          useValue: { enqueue, validateBoundFields: jest.fn() },
+          useValue: {
+            enqueue,
+            assertRunsOn,
+            validateBoundFields: jest.fn(),
+            refusalOf: (device: FoundTarget, request: object) =>
+              device.refusalOf?.({ ...request, needsOf } as never),
+          },
         },
         {
           provide: AutomationRunsRepository,
@@ -101,9 +116,122 @@ describe('trigger configuration', () => {
           provide: AutomationTargetApplicationService,
           useValue: { assertOwnerAccess },
         },
+        { provide: WORKFLOW_TARGETS, useValue: androidWorkflowTargets() },
       ],
     }).compile();
     service = module.get(AutomationTriggersService);
+  });
+
+  describe('of a workflow that no device can run', () => {
+    beforeEach(() => {
+      assertRunsOn.mockImplementation((kind: string) => {
+        throw new BadRequestException(`This workflow cannot run on ${kind}.`);
+      });
+    });
+    afterEach(() => assertRunsOn.mockReset());
+
+    it('is not created', async () => {
+      await expect(service.create(input)).rejects.toThrow(
+        'cannot run on device',
+      );
+      expect(await repository.findAll()).toEqual([]);
+    });
+
+    it.each([{ automationId: 'other-workflow' }, { targetDeviceId: 'other' }])(
+      'is not made by a change to %o, and stays possible to rename and turn off',
+      async (change) => {
+        assertRunsOn.mockImplementationOnce(() => undefined);
+        const { id } = await service.create(input);
+
+        await expect(service.update('owner', id, change)).rejects.toThrow(
+          'cannot run on device',
+        );
+        // A form sends the workflow and the device along with every change.
+        await expect(
+          service.update('owner', id, {
+            name: 'Renamed',
+            enabled: false,
+            automationId: input.automationId,
+            targetDeviceId: input.targetDeviceId,
+          }),
+        ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
+      },
+    );
+  });
+
+  it('can still be renamed and turned off on a connected phone after its workflow changed its type', async () => {
+    const phone = await androidWorkflowTargets({
+      get: async () => ({ kind: 'external', ownerUserId: 'owner' }),
+    })
+      .providerOf('device')
+      .find?.({ kind: 'device', id: 'app' }, 'owner');
+    assertOwnerAccess.mockResolvedValueOnce(phone).mockResolvedValueOnce(phone);
+    const { id } = await service.create(input);
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: storedDefinitionJson({
+        spec: {
+          inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+          steps: [{ id: 'start', uses: 'machine.start', with: {} }],
+        },
+      }),
+    });
+    await expect(
+      service.update('owner', id, { name: 'Renamed', enabled: false }),
+    ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
+  });
+
+  it('schedules a workflow whose only input is its machine without a value for it', async () => {
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: storedDefinitionJson({
+        spec: { inputs: [{ key: 'machine', type: 'android', required: true }] },
+      }),
+    });
+    enqueue.mockResolvedValueOnce({ id: 'run', createdAt: new Date() });
+    const { id } = await service.create(input);
+    await service.run('owner', id);
+    expect(enqueue.mock.calls[0][2]).not.toHaveProperty('inputs');
+  });
+
+  it('refuses the machine of the workflow as an input', async () => {
+    const message = '"machine" is the machine of the run.';
+    await expect(
+      service.create({
+        ...input,
+        triggerConfig: {
+          cronExpression: '0 9 * * *',
+          inputs: { machine: 'app' },
+        },
+      }),
+    ).rejects.toThrow(message);
+    await expect(
+      service.create({ ...input, secretChanges: { machine: 'app' } }),
+    ).rejects.toThrow(message);
+  });
+
+  it('passes the text input that a v2 workflow calls machine', async () => {
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: JSON.stringify({
+        apiVersion: 'rebroid.io/automation/v2',
+        kind: 'AndroidAutomation',
+        metadata: { name: 'Till' },
+        spec: { inputs: [{ key: 'machine', type: 'text' }], steps: [] },
+      }),
+    });
+    enqueue.mockResolvedValueOnce({ id: 'run', createdAt: new Date() });
+    const { id } = await service.create({
+      ...input,
+      triggerConfig: {
+        cronExpression: '0 9 * * *',
+        inputs: { machine: 'front' },
+      },
+    });
+    await service.run('owner', id);
+    expect(enqueue.mock.calls[0][2]).toMatchObject({
+      inputs: { machine: 'front' },
+    });
   });
 
   it('returns the accepted run when next-run bookkeeping fails', async () => {
@@ -125,8 +253,7 @@ describe('trigger configuration', () => {
   });
 
   it('keeps saved secrets write-only through reads, unrelated changes, stale writes and rotation', async () => {
-    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    setWorkflowKeyring('44'.repeat(32));
     try {
       const definitionJson = storedDefinitionJson({
         spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
@@ -184,17 +311,12 @@ describe('trigger configuration', () => {
         'have changed',
       );
     } finally {
-      if (originalKey === undefined)
-        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+      setWorkflowKeyring(null);
     }
   });
 
   it('preserves a rotated credential when another caller retargets a schedule without its current revision', async () => {
-    const env = jest.replaceProperty(process, 'env', {
-      ...process.env,
-      WORKFLOW_INPUT_ENCRYPTION_KEYS: '55'.repeat(32),
-    });
+    setWorkflowKeyring('55'.repeat(32));
     try {
       const source = {
         id: input.automationId,
@@ -250,13 +372,12 @@ describe('trigger configuration', () => {
         configuredSecrets: [],
       });
     } finally {
-      env.restore();
+      setWorkflowKeyring(null);
     }
   });
 
   it('repairs obsolete managed-schedule secrets explicitly and preserves other credentials', async () => {
-    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    setWorkflowKeyring('44'.repeat(32));
     try {
       const setKeys = (keys: string[]) =>
         getEntity.mockResolvedValue({
@@ -314,9 +435,7 @@ describe('trigger configuration', () => {
         inputs: { keep: 'kept-value' },
       });
     } finally {
-      if (originalKey === undefined)
-        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+      setWorkflowKeyring(null);
     }
   });
 
@@ -379,6 +498,40 @@ describe('trigger configuration', () => {
       } finally {
         warned.mockRestore();
       }
+    },
+  );
+
+  it.each([
+    [
+      'feature.android',
+      'Skipped (feature_disabled): Android is turned off, so its devices cannot run workflows.',
+    ],
+    ['feature.ai', undefined],
+  ] as const)(
+    'skips a schedule while %s is off and says so only for the kind of its target',
+    async (feature, message) => {
+      findByOwnerAndId.mockResolvedValue({
+        id: input.automationId,
+        ownerUserId: input.ownerUserId,
+        definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
+      });
+      enqueue.mockRejectedValueOnce(new FeatureDisabledException(feature));
+      const recorded = new Promise<string | undefined>((resolve) => {
+        jest
+          .spyOn(repository, 'updateSchedule')
+          .mockImplementationOnce(async (_trigger, _next, value) => {
+            resolve(value?.message);
+            return undefined as never;
+          });
+      });
+      await service.create(input);
+      const tick = register.mock.calls[0][1] as (value: {
+        cronExpression: string;
+        isCurrent: () => boolean;
+      }) => void;
+      tick({ cronExpression: '0 9 * * *', isCurrent: () => true });
+
+      await expect(recorded).resolves.toBe(message);
     },
   );
 

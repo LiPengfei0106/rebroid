@@ -1,13 +1,7 @@
 'use client'
 
 import { useContext, useState, type ReactNode } from 'react'
-import {
-  IconDeviceDesktop,
-  IconDeviceMobile,
-  IconLayoutBoard,
-  IconPlugConnectedX,
-  type Icon
-} from '@tabler/icons-react'
+import { IconDeviceDesktop, IconDeviceMobile, IconLayoutBoard, type Icon } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -23,11 +17,11 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { DisplayViewerVisibility } from '@/shared/ui/device-page/display-viewer-visibility'
 import { ViewerStreamingSettings } from '../../detail/app-viewer-streaming-settings'
 import { createViewerStreamMetrics } from '../../detail/viewer-stream-metrics'
 import { DisplayViewerProvider } from '../../viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShellContent } from '../../viewer/display/display-viewer-shell/display-viewer-shell'
-import { DisplayViewerVisibility } from '../../viewer/display/display-viewer-visibility'
 import {
   getViewerFrameStyle,
   viewerFrameClassName,
@@ -45,6 +39,7 @@ import {
 import { ExternalViewerControls } from './viewer-controls'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 import type { DisplayFrameSize } from '@rebroid/core/android/viewer-stream'
+import type { Route } from 'next'
 
 export function ExternalViewerPane({
   device,
@@ -169,16 +164,14 @@ function ExternalViewerPlaceholder({
   connectionHref,
   retry,
   alert = Boolean(retry),
-  Icon = IconPlugConnectedX,
   choices
 }: {
   size: DisplayFrameSize
   title: string
   description: string
-  connectionHref?: string
+  connectionHref?: Route
   retry?: () => void
   alert?: boolean
-  Icon?: Icon
   choices?: ReactNode
 }) {
   const t = useTranslations('applications.externalViewer')
@@ -195,9 +188,7 @@ function ExternalViewerPlaceholder({
           placeholder={{
             title,
             description,
-            Icon,
-            toneClassName: 'text-foreground-muted',
-            showSpinner: false,
+            mood: alert ? 'lost' : 'adrift',
             showProgress: false
           }}
           actions={
@@ -249,7 +240,6 @@ function ExternalLiveScreen({
     return (
       <ExternalViewerPlaceholder
         size={size}
-        Icon={IconDeviceDesktop}
         title={t('chooseDisplay.title')}
         description={t('chooseDisplay.description')}
         choices={

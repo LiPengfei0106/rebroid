@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { floatingLayerClassName, floatingSurfaceClassName, triggerResetClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { popupFadeClassName } from './feedback-motion'
@@ -51,11 +52,14 @@ const TooltipContent = React.forwardRef<
     align?: 'start' | 'center' | 'end'
     side?: 'top' | 'right' | 'bottom' | 'left'
     sideOffset?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Positioner>['sideOffset']
+    /** The element to stand at, for a tooltip that is opened without a trigger. */
+    anchor?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Positioner>['anchor']
   }
->(({ className, align = 'center', side = 'top', sideOffset = 4, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
+>(({ className, align = 'center', side = 'top', sideOffset = 4, anchor, ...props }, ref) => (
+  <TooltipPrimitive.Portal container={usePortalContainer()}>
     <TooltipPrimitive.Positioner
       align={align}
+      anchor={anchor}
       className={floatingLayerClassName}
       side={side}
       sideOffset={sideOffset}

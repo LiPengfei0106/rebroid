@@ -101,6 +101,13 @@ describe('restorePreflightFailure', () => {
     expect(restorePreflightFailure(t, undefined).title).toBe('Could not check the backup')
   })
 
+  it('explains a keyring file that lacks the keys of the backup', () => {
+    const failure = restorePreflightFailure(t, { code: 'keyring_mismatch', message: 'The keyring file /srv/keys' })
+    expect(failure.title).toBe('The keyring does not match')
+    expect(failure.description).toContain('WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE')
+    expect(failure.description).not.toContain('/srv/keys')
+  })
+
   it('shows the authored explanation for keys set in the environment', () => {
     const message = 'This host sets MFA_ENCRYPTION_KEY in its environment. Remove it and restart before restoring.'
     expect(restorePreflightFailure(t, { code: 'environment_keys', message }).description).toBe(message)
@@ -161,6 +168,17 @@ describe('restoreResultWarnings', () => {
       })
     ).toEqual([
       'Signal stays on egress gateway Netherlands and has no internet until container gluetun-nl runs on this host.'
+    ])
+  })
+
+  it('names each host with an agent', () => {
+    expect(
+      restoreResultWarnings(t, {
+        ...result,
+        warnings: { ...result.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] }
+      })
+    ).toEqual([
+      'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
     ])
   })
 

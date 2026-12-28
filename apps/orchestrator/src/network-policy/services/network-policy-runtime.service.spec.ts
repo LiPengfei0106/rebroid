@@ -3,7 +3,7 @@ import {
   type DeviceRuntimeObservation,
   type DeviceRuntimeObservationPort,
 } from '../../device-runtime/contracts/device-runtime-observation.port';
-import type { NetworkPolicyTarget } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+import type { NetworkPolicyTarget } from '../contracts/network-policy-targets.port';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 
 describe('NetworkPolicyRuntimeService', () => {
@@ -30,6 +30,26 @@ describe('NetworkPolicyRuntimeService', () => {
     await expect(serviceObserving(live).getContainerIp(app)).resolves.toBe(
       '172.20.0.2',
     );
+  });
+
+  it("looks for a container of the machine's own kind", async () => {
+    const observe = jest.fn().mockResolvedValue(live);
+    const service = new NetworkPolicyRuntimeService({ observe });
+    const workspace = { ...app, machineKind: 'container-workspace' };
+    const ref = {
+      applicationId: 'app-1',
+      runtimeId: 'runtime-1',
+      networkName: 'app-net',
+      kind: 'container-workspace',
+    };
+
+    await service.getContainerIp(workspace);
+    await service.observeStartupRuntime({
+      ...workspace,
+      containerId: 'runtime-1',
+    });
+
+    expect(observe.mock.calls).toEqual([[ref], [ref]]);
   });
 
   it('says when the runtime container is gone', async () => {

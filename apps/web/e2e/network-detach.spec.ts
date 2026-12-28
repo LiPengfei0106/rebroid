@@ -33,9 +33,9 @@ test('the network page sends a device container to its device instead of detachi
   await rowAction(page, 'Detach from network').click()
   const dialog = page.getByRole('dialog', { name: '“rebroid-app-6a0d2f51” stays on “media-stack”' })
   await expect(dialog).toContainText("Change the device's network settings")
-  await expect(dialog.getByRole('link', { name: 'Open device' })).toHaveAttribute(
+  await expect(dialog.getByRole('link', { name: 'Open machine' })).toHaveAttribute(
     'href',
-    '/devices/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
+    '/machines/android/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
   )
   await expect(dialog.getByRole('button', { name: 'Detach' })).toBeDisabled()
 })

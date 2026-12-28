@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "System health",
     "description": "Host resources, container capacity and the services Rebroid depends on."
   },
   "section": {
@@ -25,7 +23,7 @@
     },
     "firewall": {
       "title": "Firewall agent",
-      "description": "Network access policy enforcement.",
+      "description": "Network access policy enforcement. It covers virtual devices only, not virtual machines.",
       "summary": "Network policy reconciliation"
     }
   },
@@ -43,7 +41,6 @@
   },
   "docker": {
     "title": "Docker",
-    "breadcrumb": "Overview",
     "description": "Container engine, runtime, and operation diagnostics.",
     "endpoint": "Managed by deployment",
     "summary": "Infrastructure diagnostics and operation limits"
@@ -53,6 +50,22 @@
     "description": "Live streaming and viewer sessions.",
     "endpoint": "Managed internally",
     "summary": "Viewer session management"
+  },
+  "streamRelay": {
+    "title": "Stream relay",
+    "description": "Carries the screens of containers, remote desktops and RDP of virtual machines to the browser.",
+    "endpoint": "Managed by deployment",
+    "summary": "Streams to the browser"
+  },
+  "disk": {
+    "low": {
+      "title": "Server disk space is low",
+      "description": "{free} free. The minimum is {minimum}."
+    },
+    "short": {
+      "title": "Server disk space is below the minimum",
+      "description": "{free} free. The minimum is {minimum}. New devices, containers, images, APK uploads and backups are refused. Machines that run are not stopped."
+    }
   },
   "unavailable": {
     "title": "Services unavailable",
@@ -76,8 +89,16 @@
     "connectionPrefix": "Connection · ",
     "timeout": "{timeout} ms timeout",
     "searchPlaceholder": "Search services",
-    "emptyTitle": "No services available",
-    "emptyDescription": "Services will appear here when they are available."
+    "emptyTitle": "No services available"
+  },
+  "libvirt": {
+    "listTitle": "Virtual machine hosts",
+    "listDescription": "Hosts that run virtual machines.",
+    "local": "Local host",
+    "remote": "Remote host",
+    "consoleOpen": "Console: SSH session open",
+    "consoleIdle": "Console: SSH session idle",
+    "consoleRefused": "Console: last channel was refused"
   },
   "containerLinks": {
     "loading": "Looking up Docker log links…",

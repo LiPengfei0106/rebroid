@@ -330,8 +330,8 @@ describe('runtime snapshots', () => {
           },
         ),
       } as never,
-      {} as never,
       repository,
+      { publish: jest.fn() },
     );
     captureSnapshotPng.mockImplementation(async () => {
       await writer.saveReconciledRuntime(stored, {

@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getBff } from '@/lib/http/bff'
 import * as actions from '@/server/orchestrator/automations/automation-run-actions'
+import { actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useAiAgentChatSession } from './use-ai-agent-chat-session'
 import * as modelSettings from './use-ai-agent-model-settings'
@@ -14,7 +16,7 @@ vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
   listAdHocAiAutomationRunHistoryAction: vi.fn(),
   runAdHocAiAutomationAction: vi.fn()
 }))
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
 vi.mock('./use-ai-agent-model-settings', () => ({
   useAiAgentModelSettings: vi.fn()
@@ -27,45 +29,31 @@ const app = {
   profileName: null
 } as AppDefinition
 
-const run = {
+const run = previewRun({
   id: 'run_1',
   automationId: 'automation_1',
-  automationTriggerId: null,
   ownerUserId: 'user_1',
   targetDeviceId: 'app_1',
   targetProfileMode: 'temporary',
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'success',
-  startedAt: null,
-  completedAt: null,
-  stepResults: [],
-  error: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z'
-} satisfies AutomationRun
+  status: 'success'
+})
 
-const userEvent = {
+const userEvent = previewRunEvent({
   id: 'event_1',
   runId: 'run_1',
   ownerUserId: 'user_1',
-  sequence: 1,
   type: 'ai.user.message',
-  stepId: null,
-  parentStepId: null,
   message: 'Find Downloads',
-  data: { clientMessageId: 'turn_1' },
-  createdAt: '2026-01-01T00:00:00.000Z'
-} satisfies AutomationRunEvent
+  data: { clientMessageId: 'turn_1' }
+})
 const eventPage = (events: AutomationRunEvent[]) => ({ events, nextAfter: null })
 const eventPath = (after: number) => `/api/bff/automations/runs/${run.id}/events?after=${after}`
 
 describe('useAiAgentChatSession', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue([{ run, events: [userEvent] }])
+    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(actionOk([{ run, events: [userEvent] }]))
     vi.mocked(getBff).mockResolvedValue(eventPage([]))
-    vi.mocked(sendBff).mockResolvedValue({ streamUrl: 'ws://localhost/events' })
     vi.mocked(modelSettings.useAiAgentModelSettings).mockReturnValue({
       adHocTimeoutMinutes: 5,
       adHocTimeoutMs: 300_000,
@@ -104,7 +92,7 @@ describe('useAiAgentChatSession', () => {
     vi.mocked(actions.listAdHocAiAutomationRunHistoryAction)
       .mockReturnValueOnce(initial.promise)
       .mockReturnValueOnce(retry.promise)
-    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue({ ...run, id: 'new-run' })
+    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(actionOk({ ...run, id: 'new-run' }))
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
 
     act(() => result.current.setPrompt('Open settings'))
@@ -124,7 +112,7 @@ describe('useAiAgentChatSession', () => {
 
     act(() => result.current.retryHistory())
     await act(() => {
-      retry.resolve([{ run, events: [userEvent] }])
+      retry.resolve(actionOk([{ run, events: [userEvent] }]))
       return retry.promise
     })
     await waitFor(() => expect(actions.runAdHocAiAutomationAction).toHaveBeenCalledTimes(1))
@@ -144,30 +132,35 @@ describe('useAiAgentChatSession', () => {
       await result.current.submitPrompt('Second')
     })
     await act(() => {
-      history.resolve([{ run: { ...run, status: 'running' }, events: [userEvent] }])
+      history.resolve(actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }]))
       return history.promise
     })
-    expect(result.current.turns.map(turn => [turn.prompt, turn.status])).toEqual([
-      ['Find Downloads', 'running'],
-      ['First', 'queued'],
-      ['Second', 'queued']
-    ])
+    await waitFor(() =>
+      expect(result.current.turns.map(turn => [turn.prompt, turn.status])).toEqual([
+        ['Find Downloads', 'running'],
+        ['First', 'queued'],
+        ['Second', 'queued']
+      ])
+    )
     expect(result.current.canRunQueuedTurn).toBe(false)
     expect(actions.runAdHocAiAutomationAction).not.toHaveBeenCalled()
   })
 
   it('restores a failed prompt without reporting acceptance', async () => {
-    vi.mocked(actions.runAdHocAiAutomationAction).mockRejectedValue(new Error('Unable to start'))
+    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(
+      actionError({ message: 'The device is busy.', code: 'conflict' })
+    )
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
     act(() => result.current.setPrompt('Open settings'))
     await act(() => result.current.submit())
     expect(result.current.prompt).toBe('Open settings')
     expect(result.current.submissionFeedback).toBeNull()
+    expect(result.current.turns.at(-1)).toMatchObject({ status: 'failed', error: 'The device is busy.' })
   })
 
   it('does not replace a new draft when the previous submission fails', async () => {
-    const request = Promise.withResolvers<AutomationRun>()
+    const request = Promise.withResolvers<ActionResult<AutomationRun>>()
     vi.mocked(actions.runAdHocAiAutomationAction).mockReturnValue(request.promise)
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
@@ -186,7 +179,7 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('acknowledges an accepted message and clears its draft', async () => {
-    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(run)
+    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(actionOk(run))
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.isLoadingHistory).toBe(false))
     act(() => result.current.setPrompt('Open settings'))
@@ -196,8 +189,8 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('clears visible conversation before backend deletion finishes', async () => {
-    let resolveClear: (value: { cleared: number }) => void = () => undefined
-    const clearPromise = new Promise<{ cleared: number }>(resolve => {
+    let resolveClear: (value: ActionResult<{ cleared: number }>) => void = () => undefined
+    const clearPromise = new Promise<ActionResult<{ cleared: number }>>(resolve => {
       resolveClear = resolve
     })
     vi.mocked(actions.clearAdHocAiAutomationRunsAction).mockReturnValue(clearPromise)
@@ -216,7 +209,7 @@ describe('useAiAgentChatSession', () => {
     expect(result.current.isClearing).toBe(true)
 
     await act(async () => {
-      resolveClear({ cleared: 1 })
+      resolveClear(actionOk({ cleared: 1 }))
       await pendingClear
     })
 
@@ -224,7 +217,7 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('clears a run admitted while a start request is pending', async () => {
-    let admitRun: (admitted: typeof run) => void = () => undefined
+    let admitRun: (admitted: ActionResult<AutomationRun>) => void = () => undefined
     vi.mocked(actions.runAdHocAiAutomationAction).mockReturnValue(
       new Promise(resolve => {
         admitRun = resolve
@@ -244,7 +237,7 @@ describe('useAiAgentChatSession', () => {
     expect(actions.clearAdHocAiAutomationRunsAction).not.toHaveBeenCalled()
 
     await act(async () => {
-      admitRun(run)
+      admitRun(actionOk(run))
       await Promise.all([start, clear])
     })
     expect(actions.clearAdHocAiAutomationRunsAction).toHaveBeenCalledWith(app.id)
@@ -271,7 +264,7 @@ describe('useAiAgentChatSession', () => {
     })
 
     await act(async () => {
-      resolveHistory([{ run, events: [userEvent] }])
+      resolveHistory(actionOk([{ run, events: [userEvent] }]))
       await Promise.resolve()
     })
 
@@ -298,7 +291,7 @@ describe('useAiAgentChatSession', () => {
     })
 
     await act(async () => {
-      resolveHistory([{ run, events: [userEvent] }])
+      resolveHistory(actionOk([{ run, events: [userEvent] }]))
       await Promise.resolve()
     })
 
@@ -307,7 +300,7 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('starts an explicitly approved follow-up with one-run shell escalation', async () => {
-    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(run)
+    vi.mocked(actions.runAdHocAiAutomationAction).mockResolvedValue(actionOk(run))
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
@@ -328,7 +321,9 @@ describe('useAiAgentChatSession', () => {
   it('keeps newer prompts behind prompts already queued', async () => {
     const startRun = vi.mocked(actions.runAdHocAiAutomationAction)
     startRun.mockClear()
-    startRun.mockResolvedValueOnce({ ...run, id: 'next-run' }).mockResolvedValueOnce({ ...run, id: 'queued-run' })
+    startRun
+      .mockResolvedValueOnce(actionOk({ ...run, id: 'next-run' }))
+      .mockResolvedValueOnce(actionOk({ ...run, id: 'queued-run' }))
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(result.current.turns).toHaveLength(1))
 
@@ -354,10 +349,10 @@ describe('useAiAgentChatSession', () => {
 
   it('replays final transcript events when the cancel response arrives before the stream', async () => {
     const listEvents = vi.mocked(getBff)
-    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue([
-      { run: { ...run, status: 'running' }, events: [userEvent] }
-    ])
-    vi.mocked(actions.cancelAutomationRunAction).mockResolvedValue({ ...run, status: 'canceled' })
+    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(
+      actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }])
+    )
+    vi.mocked(actions.cancelAutomationRunAction).mockResolvedValue(actionOk({ ...run, status: 'canceled' }))
     const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
     await waitFor(() => expect(listEvents).toHaveBeenCalledWith(eventPath(1), expect.any(AbortSignal)))
 
@@ -387,6 +382,27 @@ describe('useAiAgentChatSession', () => {
       status: 'canceled',
       events: [userEvent, assistantEvent, canceledEvent]
     })
+  })
+
+  it('follows the active run from its last known event to its end', async () => {
+    const next = (sequence: number, type: AutomationRunEvent['type']) => ({
+      ...userEvent,
+      id: `event_${sequence}`,
+      sequence,
+      type,
+      message: type
+    })
+    const rest = [next(2, 'ai.tool.started'), next(3, 'ai.message.completed'), next(4, 'run.completed')]
+    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(
+      actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }])
+    )
+    vi.mocked(getBff).mockResolvedValue(eventPage(rest))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
+
+    await waitFor(() => expect(result.current.turns[0]?.run?.status).toBe('success'))
+    expect(result.current.turns[0]?.events).toEqual([userEvent, ...rest])
+    expect(result.current.activeTurn).toBeNull()
+    expect(vi.mocked(getBff).mock.calls.map(([url]) => url)).toEqual([eventPath(1)])
   })
 
   it('keeps stopped-device prompt drafts from starting a run', async () => {

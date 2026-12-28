@@ -14,7 +14,7 @@ type EmittedEvent = {
   data: Record<string, unknown>;
 };
 
-const app = { kind: 'external', id: 'app-1', attachmentId: 'attach-1' };
+const screenOf = (run: string) => ({ identity: () => run });
 
 const screen = (
   snapshotId: string,
@@ -62,11 +62,11 @@ const actDecision = (
 const setup = ({
   executeCommand = jest.fn().mockResolvedValue({ summary: 'ok' }),
   observe = jest.fn().mockResolvedValue(screen('screen-2')),
-  contextApp = app,
+  shownRun = 'run-1',
 }: {
   executeCommand?: jest.Mock;
   observe?: jest.Mock;
-  contextApp?: Record<string, unknown>;
+  shownRun?: string;
 } = {}) => {
   const emitted: EmittedEvent[] = [];
   const events = {
@@ -83,12 +83,12 @@ const setup = ({
     runId: 'run-1',
     ownerUserId: 'user-1',
     stepId: 'step-1',
-    app: contextApp,
+    screen: screenOf(shownRun),
     executeCommand,
     withTarget: jest.fn(),
   } as unknown as AutomationAiHarnessContext;
   const state = new DeviceAgentRunState(
-    createTargetSession(app as never),
+    createTargetSession(screenOf('run-1')),
     screen('screen-1'),
   );
   return { executor, context, state, emitted, executeCommand, observe };
@@ -174,14 +174,50 @@ describe('AutomationAiActionExecutor', () => {
       expect(executeCommand).not.toHaveBeenCalled();
       expect(emitted.map(({ message }) => message)).toEqual([
         "Tool android.pushFile is outside this run's capability policy.",
-        'Capability android.listPackages was not routed into this run.',
+        'Tool android.listPackages is not offered in this run because the goal does not clearly ask for it.',
       ]);
       expect(state.consecutiveFailures).toBe(2);
     });
 
+    it.each([
+      [true, { textLength: 7 }, 'Type [7 characters]'],
+      [false, { text: 'hunter2' }, 'Type hunter2'],
+    ])(
+      'records what it typed in a run with a secret (%s) as %j',
+      async (hasSecretInput, input, intent) => {
+        const { executor, context, state, emitted, executeCommand } = setup();
+        await executor.executeAction({
+          input: runInput(),
+          context: { ...context, hasSecretInput },
+          state,
+          decision: {
+            ...actDecision({ type: 'input_text', text: 'hunter2' }),
+            intent: 'Type hunter2',
+          },
+          deadline: Date.now() + 10_000,
+          capabilities: [],
+        });
+
+        expect(executeCommand).toHaveBeenCalledWith(
+          expect.objectContaining({ input: { text: 'hunter2' } }),
+        );
+        expect(emitted[0]).toMatchObject({
+          type: 'ai.tool.started',
+          message: intent,
+        });
+        expect(emitted[1]).toMatchObject({
+          type: 'ai.tool.arguments',
+          data: { uses: 'screen.typeText', input },
+        });
+        expect(JSON.stringify(emitted).includes('hunter2')).toBe(
+          !hasSecretInput,
+        );
+      },
+    );
+
     it('throws when the target application changed since the run started', async () => {
       const { executor, context, state, executeCommand } = setup({
-        contextApp: { ...app, attachmentId: 'attach-2' },
+        shownRun: 'run-2',
       });
 
       await expect(
@@ -213,7 +249,7 @@ describe('AutomationAiActionExecutor', () => {
       });
 
       expect(executeCommand).toHaveBeenCalledWith({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         input: { x: expect.closeTo(0.2), y: expect.closeTo(0.25) },
         signal: undefined,
         deadline,
@@ -221,8 +257,8 @@ describe('AutomationAiActionExecutor', () => {
       });
       expect(observe).toHaveBeenCalledWith(
         expect.objectContaining({
-          reason: 'after:android.tapNormalized',
-          uses: 'android.tapNormalized',
+          reason: 'after:screen.tap',
+          uses: 'screen.tap',
           deadline,
         }),
       );
@@ -232,7 +268,7 @@ describe('AutomationAiActionExecutor', () => {
         'ai.tool.completed',
       ]);
       expect(emitted[2].data).toMatchObject({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         failed: false,
         commandOutcome: 'succeeded',
         evidenceOutcome: 'succeeded',
@@ -344,7 +380,7 @@ describe('AutomationAiActionExecutor', () => {
         message: 'denied: Bearer [redacted]',
       });
       expect(
-        state.repeatsFailedCommand('android.inputText', { text: 'hello' }),
+        state.repeatsFailedCommand('screen.typeText', { text: 'hello' }),
       ).toBe(true);
     });
 
@@ -496,7 +532,7 @@ describe('AutomationAiActionExecutor', () => {
 
       expect(executeCommand).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          uses: 'android.tapNormalized',
+          uses: 'screen.tap',
           input: { x: expect.closeTo(0.6), y: expect.closeTo(0.6) },
         }),
       );

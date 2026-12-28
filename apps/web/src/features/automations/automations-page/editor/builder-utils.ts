@@ -1,11 +1,20 @@
-import { AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND, AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
+import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
+import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { stringify as stringifyYaml } from 'yaml'
-import {
-  getActionUiStateFromInput,
-  getBackendActionInput,
-  getDefaultActionInput,
-  normalizeActionInput
-} from '../actions/action-registry'
+import { getActionUiStateFromInput, getDefaultActionInput, normalizeActionInput } from '../actions/action-registry'
+import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep } from '../steps/tree/step-branches'
+import type {
+  AutomationStepForm,
+  AutomationActionStepForm,
+  AutomationConditionStepForm,
+  AutomationSwitchStepForm,
+  AutomationRepeatStepForm,
+  AutomationRefStepForm,
+  AutomationStepOutcomeForm,
+  AutomationStepOutcomesForm
+} from './step-form'
 import type { Automation, AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationActionStep,
@@ -13,86 +22,17 @@ import type {
   AutomationDefinition,
   AutomationDefinitionStep,
   AutomationConditionExpression,
-  AutomationValueRef,
   AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
   AutomationStepOutcome,
-  AutomationStepOutcomeAction,
-  AutomationStepOutcomeKey,
-  AutomationTag
+  AutomationTag,
+  WorkflowInputDeclaration
 } from '@rebroid/core/automation/definition'
 
-/** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
-export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
-
-export type AutomationStepOutcomesForm = Partial<Record<AutomationStepOutcomeKey, AutomationStepOutcomeForm>>
-
-export interface AutomationActionStepForm {
-  kind: 'action'
-  clientKey: string
-  id: string
-  uses: string
-  withJson: string
-  uiState?: Record<string, unknown>
-  /** Ends the step as timed out after this many milliseconds. */
-  timeoutMs?: number
-  outcomes?: AutomationStepOutcomesForm
-}
-
-export interface AutomationConditionStepForm {
-  kind: 'condition'
-  clientKey: string
-  id: string
-  condition: AutomationConditionExpression
-  thenSteps: AutomationStepForm[]
-  elseSteps: AutomationStepForm[]
-}
-
-export interface AutomationSwitchCaseForm {
-  clientKey: string
-  value: unknown
-  steps: AutomationStepForm[]
-}
-
-export interface AutomationSwitchStepForm {
-  kind: 'switch'
-  clientKey: string
-  id: string
-  value: AutomationValueRef
-  cases: AutomationSwitchCaseForm[]
-  defaultSteps: AutomationStepForm[]
-}
-
-export interface AutomationRepeatStepForm {
-  kind: 'repeat'
-  clientKey: string
-  id: string
-  mode: 'count' | 'while'
-  count: number
-  while: AutomationConditionExpression
-  maxIterations: number
-  steps: AutomationStepForm[]
-}
-
-/** Jumps back to an earlier step. The canvas draws it as a loop connection. */
-export interface AutomationRefStepForm {
-  kind: 'ref'
-  clientKey: string
-  id: string
-  target: string
-  maxJumps: number
-}
-
-export type AutomationStepForm =
-  | AutomationActionStepForm
-  | AutomationConditionStepForm
-  | AutomationSwitchStepForm
-  | AutomationRepeatStepForm
-  | AutomationRefStepForm
-
 export interface AutomationFormState {
-  inputs?: AutomationDefinition['spec']['inputs']
+  /** The machine and the text and secret values. */
+  inputs: WorkflowInputDeclaration[]
   id: string | null
   name: string
   description: string
@@ -127,13 +67,23 @@ export const defaultStep = (
   }
 }
 
-export const preferredWorkflowAction = (commands: readonly AutomationCommand[], preferred: string) =>
-  commands.find(command => command.uses === preferred) ?? commands[0]
+/** The step a new workflow starts with: waking the device or starting the machine. */
+export const firstWorkflowAction = (commands: readonly AutomationCommand[], type: WorkflowMachineType) => {
+  const offered = commands.filter(({ needs }) => worksOnType(type, needs))
+  return (
+    offered.find(command => command.uses === 'android.viewerCommand') ??
+    offered.find(command => command.uses === 'machine.start') ??
+    offered[0] ??
+    null
+  )
+}
 
 export const defaultForm = (
   action: string | AutomationCommand | null = 'android.viewerCommand',
-  name = 'New workflow'
+  name = 'New workflow',
+  type: WorkflowMachineType = 'android'
 ): AutomationFormState => ({
+  inputs: [newMachineInput(type)],
   id: null,
   name,
   description: '',
@@ -157,7 +107,7 @@ const defaultConditionExpression = (): AutomationConditionExpression => ({
 export const defaultConditionStep = (
   index = 1,
   clientKey?: string,
-  action: string | AutomationCommand = 'android.wait'
+  action: string | AutomationCommand = 'flow.wait'
 ): AutomationConditionStepForm => ({
   kind: 'condition',
   clientKey: createClientKey(clientKey),
@@ -189,7 +139,7 @@ export const defaultSwitchStep = (
 export const defaultRepeatStep = (
   index = 1,
   clientKey?: string,
-  action: string | AutomationCommand = 'android.wait'
+  action: string | AutomationCommand = 'flow.wait'
 ): AutomationRepeatStepForm => ({
   kind: 'repeat',
   clientKey: createClientKey(clientKey),
@@ -221,17 +171,7 @@ export const definitionToForm = (
       const stepId = step.id.trim()
       if (!keyByStepId.has(stepId)) keyByStepId.set(stepId, step.clientKey)
       usedKeys.add(step.clientKey)
-      if (step.kind === 'condition') {
-        collectKeys(step.thenSteps)
-        collectKeys(step.elseSteps)
-      } else if (step.kind === 'switch') {
-        step.cases.forEach(item => collectKeys(item.steps))
-        collectKeys(step.defaultSteps)
-      } else if (step.kind === 'repeat') {
-        collectKeys(step.steps)
-      } else if (step.kind === 'action') {
-        for (const { outcome } of actionOutcomeEntries(step)) if (isOutcomeBranch(outcome)) collectKeys(outcome.steps)
-      }
+      nestedListsForStep(step).forEach(branch => collectKeys(branch.steps))
     }
   }
   collectKeys(previousSteps)
@@ -243,24 +183,13 @@ export const definitionToForm = (
 
   return {
     id,
-    ...(definition.spec.inputs && { inputs: definition.spec.inputs }),
+    inputs: definition.spec.inputs ?? [],
     name: definition.metadata.name,
     description: definition.metadata.description ?? '',
     tags: definition.metadata.tags ?? [],
     steps: definition.spec.steps.map((step, index) => stepToForm(step, `spec.steps[${index}]`, resolveKey))
   }
 }
-
-export const isOutcomeBranch = (
-  outcome: AutomationStepOutcomeForm | undefined
-): outcome is { steps: AutomationStepForm[] } => typeof outcome === 'object' && outcome !== null
-
-/** The outcomes an action has set, in their fixed order. */
-export const actionOutcomeEntries = (step: AutomationActionStepForm) =>
-  AUTOMATION_STEP_OUTCOMES.flatMap(key => {
-    const outcome = step.outcomes?.[key]
-    return outcome === undefined ? [] : [{ key, outcome }]
-  })
 
 export const automationToForm = (automation: Automation): AutomationFormState =>
   definitionToForm(automation.definition, automation.id)
@@ -345,7 +274,7 @@ const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): Automation
   return outcome.steps.length ? { steps: outcome.steps.map(stepFormToDefinition) } : undefined
 }
 
-const buildDefinition = ({
+export const buildDefinition = ({
   name,
   description,
   tags,
@@ -356,24 +285,24 @@ const buildDefinition = ({
   const trimmedDescription = description.trim()
 
   return {
-    apiVersion: 'rebroid.io/automation/v2',
-    kind: 'AndroidAutomation',
+    apiVersion: AUTOMATION_API_VERSION,
+    kind: AUTOMATION_KIND,
     metadata: {
       name: name.trim() || 'Automation',
       ...(trimmedDescription ? { description: trimmedDescription } : {}),
       ...(tags.length > 0 ? { tags } : {})
     },
     spec: {
-      ...(inputs?.length && { inputs }),
+      inputs: [...machineInputs(inputs), ...valueInputs(inputs)],
       steps: normalizedSteps
     }
   }
 }
 
-const definitionToYaml = (definition: AutomationDefinition) => stringifyYaml(definition, { lineWidth: 0 }).trimEnd()
+export const definitionToYaml = (definition: AutomationDefinition) =>
+  stringifyYaml(definition, { lineWidth: 0 }).trimEnd()
 
-export const buildYaml = (form: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps'>) =>
-  definitionToYaml(buildDefinition(form))
+export const buildYaml = (form: Parameters<typeof buildDefinition>[0]) => definitionToYaml(buildDefinition(form))
 
 const parseObjectJson = (value: string, fallback: Record<string, unknown> = {}) => {
   const parsed: unknown = JSON.parse(value || '{}')
@@ -390,7 +319,7 @@ const stepFormToDefinition = (step: AutomationStepForm, index: number): Automati
     return {
       id: workflowStepId(step, index),
       uses: step.uses,
-      with: getBackendActionInput(step.uses, parseObjectJson(step.withJson), step.uiState ?? {}),
+      with: normalizeActionInput(step.uses, parseObjectJson(step.withJson)),
       ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
       ...Object.fromEntries(
         actionOutcomeEntries(step).flatMap(({ key, outcome }) => {

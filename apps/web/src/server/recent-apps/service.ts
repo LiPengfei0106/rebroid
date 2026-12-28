@@ -6,15 +6,22 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { externalDevicesConfigured } from '@/server/orchestrator/external-devices/configured'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { getWebSettings } from '@/server/web-settings/store'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { parseContainerWorkspaceRecentId } from '@/shared/model/machines/container-workspace'
+import { parseRemoteDesktopRecentId } from '@/shared/model/machines/remote-desktop'
+import { isVirtualMachineRecentId } from '@/shared/model/machines/virtual-machine-links'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
 import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { listRecentContainerWorkspaces } from './container-workspace-entries'
 import { selectNavigationAppEntries, selectRecentlyOpenedAppEntries } from './navigation'
+import { listRecentRemoteDesktops } from './remote-desktop-entries'
 import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
+import { listRecentVirtualMachines } from './virtual-machine-entries'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
 const toRecentApp = async (
@@ -31,25 +38,39 @@ const toRecentApp = async (
   displaySize: app.displaySize ?? null
 })
 
+/** Ids of the machines that are no devices, which the orchestrator's device catalog never sees. */
+const isOtherMachineId = (id: string) =>
+  isVirtualMachineRecentId(id) ||
+  parseContainerWorkspaceRecentId(id) !== null ||
+  parseRemoteDesktopRecentId(id) !== null
+
 const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   const user = await getCurrentUserContext()
   const ownerUserId = user.isPlatformAdmin ? undefined : user.ownerUserId
-  const recent = listStoredRecentApps(user.ownerUserId)
-  if (recentOnly && recent.length === 0) return []
+  const stored = listStoredRecentApps(user.ownerUserId)
+  const recent = stored.filter(visit => !isOtherMachineId(visit.id))
+  if (recentOnly && stored.length === 0) return []
 
   const dismissedIds = recentOnly ? undefined : listDismissedRecentAppIds(user.ownerUserId)
   // Large dismissal histories fall back to the same narrow projection and local selection.
   const canExcludeUpstream = dismissedIds !== undefined && dismissedIds.size <= 512
-  const apps = await orchestratorAppCatalogClient.listApplicationNavigation({
-    ...(ownerUserId && { ownerUserId }),
-    applicationIds: recent.map(app => app.id),
-    includeRunning: !recentOnly,
-    ...(canExcludeUpstream && {
-      excludeIds: [...dismissedIds],
-      runningLimit: navigationAppsLimit,
-      locale: Intl.Collator().resolvedOptions().locale
-    })
-  })
+  // An empty id list asks for every device, so a list of machines only skips the device catalog. While Android is
+  // off there are no managed devices, and the orchestrator refuses the catalog.
+  const skipCatalog = recentOnly && recent.length === 0
+  const flags = skipCatalog ? null : await loadFeatureFlags()
+  const apps =
+    skipCatalog || !isFeatureEffective(flags, 'feature.android')
+      ? []
+      : await orchestratorAppCatalogClient.listApplicationNavigation({
+          ...(ownerUserId && { ownerUserId }),
+          applicationIds: recent.map(app => app.id),
+          includeRunning: !recentOnly,
+          ...(canExcludeUpstream && {
+            excludeIds: [...dismissedIds].filter(id => !isOtherMachineId(id)),
+            runningLimit: navigationAppsLimit,
+            locale: Intl.Collator().resolvedOptions().locale
+          })
+        })
   const navigationApps = recentOnly
     ? selectRecentlyOpenedAppEntries(apps, recent)
     : selectNavigationAppEntries(
@@ -61,6 +82,8 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
     if (app.ownerUserId && app.ownerUserId !== user.ownerUserId) otherOwnerIds.add(app.ownerUserId)
   }
   const ownerNames = getVisibleOwnerDisplayNames(user, [...otherOwnerIds])
+  const canDelete = hasPermission(user.permissions, 'applications:delete')
+  const deleteRemovesData = canDelete && navigationApps.length > 0 && (await getWebSettings()).removeDataOnDelete
 
   const entries = await Promise.all(
     navigationApps.map(async ({ app, openedAt }) => {
@@ -74,19 +97,38 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
         ownerDisplayName: isForeignOwned ? (getOwnerDisplayName(ownerNames, app.ownerUserId) ?? 'Unknown owner') : null,
         canStart: !isForeignOwned && hasPermission(user.permissions, 'applications:start'),
         canStop: app.ownerUserId === user.ownerUserId && hasPermission(user.permissions, 'applications:stop'),
+        canDelete,
+        deleteRemovesData,
         canClone: isForeignOwned && hasPermission(user.permissions, 'applications:create'),
         canViewSnapshot:
           app.ownerUserId === user.ownerUserId && hasPermission(user.permissions, 'applications:capture-screenshot')
       }
     })
   )
+  const otherMachines = (
+    await Promise.all([
+      listRecentVirtualMachines(user, stored),
+      listRecentContainerWorkspaces(user, stored),
+      listRecentRemoteDesktops(user, stored)
+    ])
+  ).flat()
+  const finish = (devices: RecentApp[]) => {
+    const combined = [...devices, ...otherMachines]
+    return (
+      recentOnly
+        ? combined.toSorted((left, right) => right.openedAt - left.openedAt)
+        : combined.toSorted(
+            (left, right) =>
+              Number(right.status === 'running') - Number(left.status === 'running') || compareAppNames(left, right)
+          )
+    ).slice(0, navigationAppsLimit)
+  }
   const managedIds = new Set(apps.map(app => app.id))
   const externalVisits = recent.filter(entry => !managedIds.has(entry.id) && !dismissedIds?.has(entry.id))
   if (!externalVisits.length || !externalDevicesConfigured() || !canAccessExternalDevices(user.permissions)) {
-    return entries
+    return finish(entries)
   }
-  const flags = await loadFeatureFlags()
-  if (!isFeatureEffective(flags, 'feature.external-devices')) return entries
+  if (!isFeatureEffective(flags ?? (await loadFeatureFlags()), 'feature.external-devices')) return finish(entries)
 
   const external = await externalDeviceClient
     .list({ userId: user.ownerUserId, administrator: user.isPlatformAdmin })
@@ -109,15 +151,7 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
       }
     ]
   })
-  const combined = [...entries, ...externalEntries]
-  return (
-    recentOnly
-      ? combined.toSorted((left, right) => right.openedAt - left.openedAt)
-      : combined.toSorted(
-          (left, right) =>
-            Number(right.status === 'running') - Number(left.status === 'running') || compareAppNames(left, right)
-        )
-  ).slice(0, navigationAppsLimit)
+  return finish([...entries, ...externalEntries])
 }
 
 export const listVisibleRecentApps = () => listVisibleApps(false)

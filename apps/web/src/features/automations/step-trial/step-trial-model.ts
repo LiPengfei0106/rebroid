@@ -1,6 +1,8 @@
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/core/automation/definition'
 import { stringify } from 'yaml'
 import type { AutomationRun } from '@/shared/contracts/automation'
 import type { ViewerPoint } from '@/shared/model/viewer-point-hint'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export type TriedStep = {
   id: string
@@ -64,22 +66,29 @@ const workflowSteps = (steps: WorkflowStepDraft[]) =>
 /** The steps as the `steps:` list of a workflow, in their order. */
 export const triedStepsYaml = (steps: WorkflowStepDraft[]) => stringify({ steps: workflowSteps(steps) })
 
-export const triedStepsWorkflowYaml = (steps: WorkflowStepDraft[], name: string) =>
+export const triedStepsWorkflowYaml = (
+  steps: WorkflowStepDraft[],
+  name: string,
+  type: WorkflowMachineType = 'android'
+) =>
   stringify({
-    apiVersion: 'rebroid.io/automation/v2',
-    kind: 'AndroidAutomation',
+    apiVersion: AUTOMATION_API_VERSION,
+    kind: AUTOMATION_KIND,
     metadata: { name },
-    spec: { steps: workflowSteps(steps) }
+    spec: {
+      inputs: [{ key: 'machine', type, required: true }],
+      steps: workflowSteps(steps)
+    }
   })
 
 const unit = (value: unknown) => (typeof value === 'number' && value >= 0 && value <= 1 ? value : null)
 
 /** The point a step acts on, for steps that act on one screen position given as fractions. */
 export const stepPoint = (uses: string, input: Record<string, unknown>): ViewerPoint | null => {
-  if (uses !== 'android.tapNormalized') return null
+  if (uses !== 'screen.tap') return null
   const x = unit(input.x)
   const y = unit(input.y)
   return x === null || y === null ? null : { x, y }
 }
 
-export const stepTakesPoint = (uses: string) => uses === 'android.tapNormalized'
+export const stepTakesPoint = (uses: string) => uses === 'screen.tap'

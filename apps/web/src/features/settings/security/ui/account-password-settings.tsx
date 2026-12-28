@@ -5,19 +5,19 @@ import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean }) => {
   const t = useTranslations('settingsSecurity.password')
-  const failureText = useFailureText()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
-  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const { run, pending: isChangingPassword } = useAction()
   const [mismatch, setMismatch] = useState(false)
   const disabled = loading || isChangingPassword
 
@@ -27,20 +27,14 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
       return
     }
 
-    setIsChangingPassword(true)
-    try {
-      unwrapActionResult(await changeCurrentPasswordAction({ currentPassword, newPassword }))
-      toast({ title: t('changedTitle'), description: t('changedDescription'), variant: 'success' })
-      await signOut({ callbackUrl: '/login', redirect: true })
-    } catch (error) {
-      toast({
-        title: t('failed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsChangingPassword(false)
-    }
+    await run(
+      async () => {
+        unwrapActionResult(await changeCurrentPasswordAction({ currentPassword, newPassword }))
+        toast({ title: t('changedTitle'), description: t('changedDescription'), variant: 'success' })
+        await signOut({ callbackUrl: pagePath('/login'), redirect: true })
+      },
+      { failed: t('failed') }
+    )
   }
 
   return (

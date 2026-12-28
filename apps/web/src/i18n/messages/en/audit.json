@@ -1,6 +1,8 @@
 {
   "actor": {
-    "system": "System"
+    "system": "System",
+    "outside": "Outside Rebroid",
+    "scheduledTask": "Scheduled task: {name}"
   },
   "action": {
     "api": {
@@ -56,7 +58,8 @@
         "capture": "Capture screenshot"
       },
       "viewer": {
-        "control": "Control application in viewer"
+        "control": "Control application in viewer",
+        "end_session": "End display session"
       }
     },
     "audit": {
@@ -124,11 +127,50 @@
       "restore_result_unavailable": "Read restore result",
       "snapshot_cancel_failed": "Cancel backup snapshot"
     },
+    "container_workspace": {
+      "create": "Create container",
+      "start": "Start container",
+      "stop": "Stop container",
+      "delete": "Delete container",
+      "open": "Open container screen",
+      "reset_home": "Delete saved files of container",
+      "set_idle_limit": "Change idle limit of container",
+      "set_color": "Change color of container",
+      "download": "Download file from container",
+      "upload": "Send file to container"
+    },
+    "container_workspace_template": {
+      "create": "Create workspace",
+      "update": "Update workspace",
+      "delete": "Delete workspace"
+    },
+    "container_workspace_registry": {
+      "create": "Add image registry",
+      "update": "Update image registry",
+      "delete": "Remove image registry"
+    },
+    "remote_desktop": {
+      "create": "Add remote desktop",
+      "update": "Change remote desktop",
+      "delete": "Delete remote desktop",
+      "open": "Open remote desktop",
+      "trust": "Trust another certificate or host key",
+      "download": "Download file from remote desktop",
+      "upload": "Send file to remote desktop"
+    },
+    "saved_sign_in": {
+      "create": "Save a sign-in",
+      "update": "Change a saved sign-in",
+      "delete": "Delete a saved sign-in"
+    },
     "docker": {
       "container": {
         "start": "Start container",
         "stop": "Stop container",
         "remove": "Remove container",
+        "restart": "Restart container",
+        "kill": "Force off container",
+        "exec": "Run command in container",
         "terminal": {
           "open": "Open container terminal",
           "close": "Close container terminal"
@@ -200,6 +242,9 @@
       "android_rendering": {
         "update": "Update Android rendering"
       },
+      "android_container_security": {
+        "update": "Update Android container security"
+      },
       "docker_limits": {
         "update": "Update Docker limits"
       },
@@ -234,6 +279,92 @@
       "delete": "Delete user",
       "disable": "Disable user",
       "enable": "Enable user"
+    },
+    "virtual_machine": {
+      "start": "Start virtual machine",
+      "shutdown": "Shut down virtual machine",
+      "force_off": "Force off virtual machine",
+      "reboot": "Reboot virtual machine",
+      "reset": "Reset virtual machine",
+      "pause": "Pause virtual machine",
+      "resume": "Resume virtual machine",
+      "autostart": "Change virtual machine autostart",
+      "console_setup": "Set up virtual machine console",
+      "edit_definition": "Edit virtual machine hardware",
+      "snapshot_create": "Take virtual machine snapshot",
+      "snapshot_revert": "Revert virtual machine to snapshot",
+      "snapshot_delete": "Delete virtual machine snapshot",
+      "tune": "Tune virtual machine",
+      "disk_resize": "Resize virtual machine disk",
+      "block_job": "Change virtual machine disk job",
+      "checkpoint_create": "Create virtual machine checkpoint",
+      "checkpoint_delete": "Delete virtual machine checkpoint",
+      "backup": "Back up virtual machine",
+      "job_abort": "Cancel virtual machine job",
+      "fs_freeze": "Freeze virtual machine filesystems",
+      "fs_thaw": "Thaw virtual machine filesystems",
+      "stop": "Stop virtual machine",
+      "define": "Define virtual machine",
+      "undefine": "Undefine virtual machine",
+      "console_opened": "Open virtual machine console",
+      "rdp_address": "Change RDP address",
+      "rdp_certificate_trust": "Trust RDP certificate",
+      "connection": {
+        "create": "Add connection to virtual machine",
+        "update": "Change connection of virtual machine",
+        "delete": "Delete connection of virtual machine",
+        "trust": "Trust certificate or host key of virtual machine connection",
+        "download": "Download file over virtual machine connection",
+        "upload": "Send file over virtual machine connection"
+      },
+      "workflow_stop": "Stop workflow on virtual machine",
+      "create": "Create virtual machine",
+      "delete": "Delete virtual machine",
+      "network": {
+        "create": "Create virtual machine network",
+        "start": "Start virtual machine network",
+        "stop": "Stop virtual machine network",
+        "restart": "Restart virtual machine network",
+        "update": "Update virtual machine network",
+        "autostart": "Change virtual machine network autostart",
+        "delete": "Delete virtual machine network"
+      },
+      "pool": {
+        "create": "Add storage",
+        "activate": "Start storage",
+        "deactivate": "Stop storage",
+        "autostart": "Change storage autostart",
+        "delete": "Remove storage"
+      },
+      "volume": {
+        "create": "Create storage volume",
+        "uploaded": "Upload storage volume",
+        "delete": "Delete storage volume"
+      }
+    },
+    "virtual_machine_host": {
+      "create": "Add virtual machine host",
+      "enrol": "Create enrolment command for virtual machine host",
+      "update": "Update virtual machine host",
+      "delete": "Remove virtual machine host",
+      "accept_host_key": "Accept new key of virtual machine host",
+      "rekey": "Generate new key for virtual machine host",
+      "reconnect": "Reconnect virtual machine host"
+    },
+    "webhook": {
+      "create": "Create webhook",
+      "rename": "Rename webhook",
+      "settings": "Update webhook settings",
+      "copy-url": "Copy webhook link",
+      "rotate": "Rotate webhook URL",
+      "enable": "Enable webhook",
+      "disable": "Disable webhook",
+      "delete": "Delete webhook",
+      "listener": {
+        "add": "Add webhook listener",
+        "update": "Update webhook listener",
+        "remove": "Remove webhook listener"
+      }
     }
   },
   "value": {
@@ -246,15 +377,27 @@
     "auth": "Auth",
     "automation": "Automation",
     "backup": "Backup",
+    "container_workspace": "Container",
+    "container_workspace_template": "Workspace",
+    "container_workspace_registry": "Image registry",
     "device": "Device",
     "docker": "Docker",
     "group": "Group",
     "network": "Network",
+    "remote_desktop": "Remote desktop",
+    "saved_sign_in": "Saved sign-in",
     "settings": "Settings",
     "user": "User",
+    "virtual_machine": "Virtual machine",
+    "virtual_machine_host": "Virtual machine host",
+    "virtual_machine_network": "Virtual machine network",
+    "storage_pool": "Storage",
+    "storage_volume": "Storage volume",
+    "casting_session": "Display session",
     "account_policy": "Account policy",
     "ai_provider": "AI provider",
     "android_rendering": "Android rendering",
+    "android_container_security": "Android container security",
     "api_access": "API access",
     "audit_log": "Audit log",
     "backup_file": "Backup file",

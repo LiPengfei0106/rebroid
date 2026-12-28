@@ -8,7 +8,9 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { deleteAccountSession, extendAccountSession } from '@/server/persistence/account-sessions-repository'
 import { writeLocaleCookie } from '@/server/preferences/locale-cookie'
+import { closeLiveStreams } from '@/server/users/close-live-streams'
 import { isAccentColor } from '@/shared/model/theme/accent-color'
+import { pagePath } from '@/shared/navigation/path'
 import {
   accountSessionCookieMaxAgeSeconds,
   accountSessionLifetimeMs,
@@ -56,7 +58,10 @@ const serverAuthOptions: NextAuthOptions = {
   events: {
     async signOut({ token }) {
       const identity = readAccountSessionIdentity(token)
-      if (identity) deleteAccountSession(identity.userId, identity.sessionId)
+      if (!identity) return
+      deleteAccountSession(identity.userId, identity.sessionId)
+      // The session's other tabs. The browser that signs out does not wait for them.
+      void closeLiveStreams(identity.userId)
     }
   },
   session: {
@@ -87,7 +92,7 @@ const serverAuthOptions: NextAuthOptions = {
     session: ({ session, token }) => resolveSession(session, token)
   },
   pages: {
-    signIn: '/login'
+    signIn: pagePath('/login')
   },
   providers: [
     Credentials({

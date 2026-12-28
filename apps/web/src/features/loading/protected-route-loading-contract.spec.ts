@@ -4,105 +4,94 @@ import { describe, expect, it } from 'vitest'
 
 const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
-const renderableRoutes = [
-  '(standard)/admin',
-  '(standard)/admin/apk-review',
-  '(standard)/apks',
-  '(standard)/devices/[slug]',
-  '(standard)/devices/new',
-  '(standard)/devices/(inventory)',
-  '(standard)/devices/external/[id]',
-  '(standard)/automations/(catalog)',
-  '(standard)/automations/[id]',
-  '(standard)/automations/[id]/traces',
-  '(standard)/automations/create',
-  '(standard)/automations/runs',
-  '(standard)/automations/runs/active',
-  '(standard)/automations/triggers',
-  '(standard)/automations/webhooks/(inventory)',
-  '(standard)/automations/webhooks/[id]',
-  '(standard)/help/api',
-  '(standard)/(overview)/platform',
-  '(standard)/platform/ai/(providers)',
-  '(standard)/platform/ai/[providerId]',
-  '(standard)/platform/backups',
-  '(standard)/platform/casting',
-  '(standard)/platform/external-adb',
-  '(standard)/platform/features',
-  '(standard)/platform/logging',
-  '(standard)/platform/console',
-  '(standard)/platform/ocr',
-  '(standard)/platform/runtime',
-  '(standard)/platform/scheduler',
-  '(standard)/platform/services/(connections)',
-  '(standard)/preferences/general',
-  '(standard)/preferences/security',
-  '(standard)/runtime/containers',
-  '(standard)/runtime/containers/[id]',
-  '(standard)/runtime/docker',
-  '(standard)/runtime/images',
-  '(standard)/runtime/images/[id]',
-  '(standard)/runtime/images/build',
-  '(standard)/runtime/images/build/custom',
-  '(standard)/runtime/networks',
-  '(standard)/runtime/networks/[id]',
-  '(standard)/runtime/volumes',
-  '(standard)/runtime/volumes/[name]',
-  '(standard)/security/account-policy',
-  '(standard)/security/audit-log',
-  '(standard)/security/egress-gateways',
-  '(standard)/security/firewall',
-  '(standard)/security/groups',
-  '(standard)/security/groups/[id]',
-  '(standard)/security/users',
-  '(standard)/security/users/[id]',
-  'account/required-password-change',
-  'viewer/devices/[id]'
-] as const
+/** Pages that only send on to another page show nothing of their own. */
+const indexRoutes = ['(standard)/automations', '(standard)/registry']
+
+/** Pages that wait behind the loading state of the page above them, because they show the same frame or list. */
+const coveredRoutes = [
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/inspect',
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/logs',
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/terminal',
+  '(standard)/admin/(area)/docker/images/[hostId]/[id]/(image)/inspect',
+  '(standard)/admin/(area)/docker/networks/[hostId]/[id]/inspect',
+  '(standard)/admin/(area)/docker/volumes/[hostId]/[name]/inspect',
+  '(standard)/registry/apks/[id]',
+  '(standard)/machines/android/[slug]/(device)/activity',
+  '(standard)/machines/android/[slug]/(device)/ai-agent',
+  '(standard)/machines/android/[slug]/(device)/configuration',
+  '(standard)/machines/android/[slug]/(device)/diagnostics',
+  '(standard)/machines/android/[slug]/(device)/files',
+  '(standard)/machines/android/[slug]/(device)/network',
+  '(standard)/machines/android/[slug]/(device)/profiles',
+  '(standard)/machines/android/[slug]/(device)/workflows',
+  '(standard)/machines/containers/[id]/files',
+  '(standard)/machines/external/[id]/(device)/activity',
+  '(standard)/machines/external/[id]/(device)/ai-agent',
+  '(standard)/machines/external/[id]/(device)/connection',
+  '(standard)/machines/external/[id]/(device)/diagnostics',
+  '(standard)/machines/external/[id]/(device)/workflows',
+  '(standard)/machines/remote/[id]/files',
+  '(standard)/machines/vm/[hostId]/[uuid]/activity',
+  '(standard)/machines/vm/[hostId]/[uuid]/console',
+  '(standard)/machines/vm/[hostId]/[uuid]/files',
+  '(standard)/machines/vm/[hostId]/[uuid]/hardware',
+  '(standard)/machines/vm/[hostId]/[uuid]/health',
+  '(standard)/machines/vm/[hostId]/[uuid]/recovery',
+  '(standard)/machines/vm/[hostId]/[uuid]/snapshots',
+  '(standard)/machines/vm/[hostId]/[uuid]/workflows',
+  '(standard)/machines/vm/[hostId]/[uuid]/xml'
+]
+
+const pageRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
+  .filter(path => path.endsWith('/page.tsx'))
+  .map(path => path.slice(0, -'/page.tsx'.length))
+
+/** Every other page has a loading state of its own. */
+const renderableRoutes = pageRoutes.filter(route => !indexRoutes.includes(route) && !coveredRoutes.includes(route))
 
 describe('protected route loading contract', () => {
   it('covers every protected route with a loading state', () => {
-    const discoveredRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
-      .filter(path => path.endsWith('/page.tsx'))
-      .map(path => path.slice(0, -'/page.tsx'.length))
-    expect(discoveredRoutes.sort()).toEqual([...renderableRoutes].sort())
+    expect(pageRoutes).toEqual(expect.arrayContaining([...indexRoutes, ...coveredRoutes]))
 
-    for (const route of renderableRoutes) {
-      const pagePath = resolve(protectedRoot, route, 'page.tsx')
-      const loadingPath = resolve(protectedRoot, route, 'loading.tsx')
-
-      expect(existsSync(pagePath), `${route} page`).toBe(true)
-      if (route === '(standard)/devices/external/[id]') {
-        expect(existsSync(loadingPath)).toBe(false)
-        continue
-      }
-      expect(existsSync(loadingPath), `${route} loading state`).toBe(true)
-    }
+    for (const route of renderableRoutes)
+      expect(existsSync(resolve(protectedRoot, route, 'loading.tsx')), `${route} loading state`).toBe(true)
+    for (const route of coveredRoutes)
+      expect(existsSync(resolve(protectedRoot, route, '../loading.tsx')), `${route} loading state`).toBe(true)
   })
 
-  it('scopes platform loaders to their destination instead of inheriting an index page fallback', () => {
-    const platformRoutes = renderableRoutes.filter(route => route.startsWith('(standard)/platform/'))
+  it('scopes settings loaders to their destination instead of inheriting an index page fallback', () => {
+    const settingsRoutes = renderableRoutes.filter(route =>
+      /^\(standard\)\/admin\/\(area\)\/(?:android|networking|system|integrations)\//.test(route)
+    )
+    expect(settingsRoutes).not.toEqual([])
 
-    for (const route of platformRoutes) {
+    for (const route of settingsRoutes) {
       const segments = route.split('/')
       for (let depth = 2; depth < segments.length; depth++) {
         const ancestor = segments.slice(0, depth).join('/')
         expect(existsSync(resolve(protectedRoot, ancestor, 'loading.tsx')), `${route} inherits ${ancestor}`).toBe(false)
       }
     }
+  })
 
-    const layout = readFileSync(resolve(protectedRoot, '(standard)/platform/layout.tsx'), 'utf8')
+  it('keeps every administration page but the overview behind the administrator check', () => {
+    const outside = renderableRoutes.filter(
+      route => route.startsWith('(standard)/admin/') && !route.startsWith('(standard)/admin/(area)/')
+    )
+    expect(outside).toEqual(['(standard)/admin/(overview)'])
+
+    const layout = readFileSync(resolve(protectedRoot, '(standard)/admin/(area)/layout.tsx'), 'utf8')
     expect(layout).toContain('await requireAdmin()')
   })
 
-  it('scopes the workflow catalog fallback so it cannot replace the trigger switcher', () => {
-    const root = resolve(protectedRoot, '(standard)/automations')
+  it('scopes the workflow catalog fallback out of the workflow pages', () => {
+    const root = resolve(protectedRoot, '(standard)/automations/workflows')
     expect(existsSync(resolve(root, 'loading.tsx'))).toBe(false)
     expect(existsSync(resolve(root, '(catalog)/loading.tsx'))).toBe(true)
   })
 
-  it('keeps the device inventory loader out of the detail and create routes', () => {
-    const devices = resolve(protectedRoot, '(standard)/devices')
+  it('keeps the machines inventory loader out of the detail and create routes', () => {
+    const devices = resolve(protectedRoot, '(standard)/machines')
     expect(existsSync(resolve(devices, 'loading.tsx'))).toBe(false)
     expect(existsSync(resolve(devices, '(inventory)/loading.tsx'))).toBe(true)
   })

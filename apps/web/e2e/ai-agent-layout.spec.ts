@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { Page, WebSocketRoute } from '@playwright/test'
 
@@ -81,7 +80,7 @@ test('narrow screens open the current section first and switch to a mounted devi
 
   await page.goto('/skeleton-contract-test?editor=app-resource-loading')
   const switcher = page.getByRole('group', { name: 'App workspace view' })
-  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/devices')
+  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/machines')
   await expect(switcher.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Device', exact: true })).toBeDisabled()
 
@@ -593,7 +592,7 @@ test('viewer layout keeps breadcrumbs above the device and preserves the mounted
   const initialBreadcrumbs = (await breadcrumbs.boundingBox())!
   const initialNavigation = (await navigation.boundingBox())!
   const initialFrame = (await frame.boundingBox())!
-  const appsCrumb = (await breadcrumbs.getByRole('link', { name: inventoryLabels.managedLink }).boundingBox())!
+  const appsCrumb = (await breadcrumbs.getByRole('link', { name: 'Machines' }).boundingBox())!
   const layoutButton = (await layout.boundingBox())!
   expect(Math.abs(layoutButton.y + layoutButton.height / 2 - (appsCrumb.y + appsCrumb.height / 2))).toBeLessThan(2)
   await frame.evaluate(element => element.setAttribute('data-retained', 'true'))

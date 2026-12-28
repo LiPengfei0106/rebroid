@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
 import type { BackupEstimate } from '@/shared/contracts/backups'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const estimate: BackupEstimate = {
   estimatedBytes: 2 * 1024 * 1024,
@@ -13,7 +15,10 @@ const estimate: BackupEstimate = {
   ]
 }
 
-const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate)) => {
+const renderDialog = (
+  load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate),
+  hostKinds: VirtualMachineHost['kind'][] = []
+) => {
   const onCreate = vi.fn().mockResolvedValue(undefined)
   const onOpenChange = vi.fn()
   render(
@@ -22,6 +27,7 @@ const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estim
       onOpenChange={onOpenChange}
       loadEstimate={load}
       onCreate={onCreate}
+      hostKinds={hostKinds}
     />
   )
   return { onCreate, onOpenChange, load }
@@ -73,7 +79,7 @@ describe('CreateBackupDialog', () => {
   it('creates a backup without a passphrase and warns that the keys are unprotected', async () => {
     const { onCreate } = renderDialog()
     await screen.findByText(/Estimated size/)
-    expect(screen.getByText(/Anyone with the file gets the keys too/)).toBeInTheDocument()
+    expect(screen.getByText(/anyone who has the backup can access its keys and all included data/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
 
@@ -120,5 +126,55 @@ describe('CreateBackupDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
     expect(await screen.findByText('Another backup or restore is running.')).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
+  const sshLine = 'The keyring in a backup also opens the SSH keys of virtual machine hosts.'
+
+  it('says what the backup holds for agents only while a host has one', () => {
+    const line =
+      'The backup includes the host agent certificate authority and the keyring needed to decrypt it. Agents enrolled before the backup can reconnect if their configured address points to the restored instance.'
+    const { unmount } = render(
+      <CreateBackupDialog
+        open
+        onOpenChange={vi.fn()}
+        loadEstimate={vi.fn().mockResolvedValue(estimate)}
+        onCreate={vi.fn()}
+      />
+    )
+    expect(screen.queryByText(line)).toBeNull()
+    unmount()
+
+    renderDialog(undefined, ['local', 'agent'])
+    expect(screen.getByText(line)).toBeInTheDocument()
+    expect(screen.queryByText(sshLine)).toBeNull()
+    // The passphrase stays optional.
+    expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
+  })
+
+  it('says the keyring also opens SSH keys only while an SSH host exists', () => {
+    renderDialog(undefined, ['local', 'ssh'])
+    expect(screen.getByText(sshLine)).toBeInTheDocument()
+    expect(screen.queryByText(/host agent certificate authority/)).toBeNull()
+  })
+
+  it('says it in Polish', () => {
+    renderWithLocale(
+      <CreateBackupDialog
+        open
+        onOpenChange={vi.fn()}
+        loadEstimate={vi.fn().mockResolvedValue(estimate)}
+        onCreate={vi.fn()}
+        hostKinds={['agent', 'ssh']}
+      />,
+      'pl'
+    )
+    expect(
+      screen.getByText(
+        'Kopia zawiera urząd certyfikacji agentów hostów i pęk kluczy potrzebny do jego odszyfrowania. Agenci zarejestrowani przed utworzeniem kopii mogą połączyć się ponownie, jeśli ich skonfigurowany adres wskazuje na przywróconą instancję.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Pęk kluczy w kopii zapasowej otwiera także klucze SSH hostów maszyn wirtualnych.')
+    ).toBeInTheDocument()
   })
 })

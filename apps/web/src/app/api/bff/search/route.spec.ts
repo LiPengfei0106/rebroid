@@ -19,7 +19,7 @@ vi.mock('next-intl/server', async () => {
   }
 })
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: mocks.user }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: mocks.features }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: mocks.features }))
 vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
   listApplicationGallery: mocks.devices
 }))
@@ -33,7 +33,7 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
 
 beforeEach(() => {
   mocks.user.mockResolvedValue({ ownerUserId: 'operator', permissions: { 'applications:create': true } })
-  mocks.features.mockResolvedValue({ features: [] })
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: true }] })
   mocks.apks.mockResolvedValue([
     { id: 'file', displayName: 'Maps', packageName: 'app.maps', originalName: 'maps.apk', sha256: 'example' }
   ])
@@ -48,7 +48,6 @@ it('skips the local catalog and returns only authorized matches for refinement',
   expect(mocks.devices).not.toHaveBeenCalled()
   expect(mocks.external).not.toHaveBeenCalled()
   expect(mocks.workflows).not.toHaveBeenCalled()
-  expect(mocks.features).not.toHaveBeenCalled()
   expect(result.refinement?.map(item => item.title)).toEqual(['Maps'])
   expect(response.headers.get('Cache-Control')).toBe('private, no-store')
 })
@@ -60,4 +59,12 @@ it('does not present a partial upstream response as a complete set for later que
   expect(result.partial).toBe(true)
   expect(result.items).toHaveLength(1)
   expect(result.refinement).toBeUndefined()
+})
+
+it('leaves managed devices and APKs out while Android is off', async () => {
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: false }] })
+  const response = await request('q=maps')
+  const { data: result } = (await response.json()) as { data: WorkspaceSearchResponse }
+  expect(mocks.devices).not.toHaveBeenCalled()
+  expect(result).toMatchObject({ items: [], partial: false })
 })

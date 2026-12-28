@@ -51,6 +51,7 @@ const commands: AutomationCommand[] = [
     description: 'Sends a supported viewer control command.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -72,6 +73,7 @@ const commands: AutomationCommand[] = [
     description: 'Resets network policy.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputs: [{ key: 'summary', label: 'Summary', type: 'string', description: 'Step summary.' }],
     editor: {
@@ -86,6 +88,7 @@ const commands: AutomationCommand[] = [
     description: 'Swipes between two coordinates.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,6 +114,7 @@ const commands: AutomationCommand[] = [
     description: 'Runs an AI harness.',
     requiredPermissions: ['automations:run-ai'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -140,7 +144,81 @@ const commands: AutomationCommand[] = [
   }
 ]
 
+const execCommand: AutomationCommand = {
+  uses: 'container.exec',
+  label: 'Run command in container',
+  description: 'Runs a program with its arguments.',
+  requiredPermissions: ['automations:run'],
+  administratorOnly: true,
+  needs: ['exec'],
+  inputSchema: {
+    type: 'object',
+    properties: {
+      command: { type: 'array', minItems: 1, items: { type: 'string' } },
+      user: { type: 'string' },
+      timeoutMs: { type: 'integer', default: 60000 }
+    },
+    required: ['command'],
+    additionalProperties: false
+  },
+  outputs: [],
+  editor: {
+    inputDefaults: { timeoutMs: 60000 },
+    inputFieldOrder: ['command', 'user', 'timeoutMs'],
+    yamlSnippetFields: ['command', 'timeoutMs']
+  }
+}
+
 describe('automation YAML completions', () => {
+  it('writes a command as a list of a program and its arguments', () => {
+    const value = 'spec:\n  steps:\n    - '
+    const [step] = complete(value, 3, 7, [execCommand])
+    expect(String(step.insertText)).toContain('command: ${2:["echo", "hello"]}\n        timeoutMs: ${3:60000}')
+  })
+
+  it('suggests the steps that work on the declared type', () => {
+    const available = [...commands, { ...commands[0], uses: 'machine.start', needs: ['start' as const] }]
+    const labels = (type: string, step: string) => {
+      const value = `spec:\n  inputs:\n    - { key: machine, type: ${type}, required: true }\n  steps:\n    - ${step}`
+      return complete(value, 5, value.split('\n')[4].length + 1, available).map(({ label }) => label)
+    }
+    expect(labels('virtual-machine', 'uses: ')).toEqual(['machine.start'])
+    expect(labels('android', 'uses: ')).not.toContain('machine.start')
+    expect(labels('virtual-machine', '')).toContain('machine.start')
+    expect(labels('virtual-machine', '')).not.toContain('android.viewerCommand')
+    expect(labels('nothing', 'uses: ')).toEqual(available.map(({ uses }) => uses))
+  })
+
+  it('suggests the states that the declared type can reach', () => {
+    const wait: AutomationCommand = {
+      ...commands[0],
+      uses: 'machine.waitForState',
+      needs: ['state'],
+      inputSchema: {
+        type: 'object',
+        properties: { state: { type: 'string', enum: ['running', 'shut-off', 'guest-agent', 'healthy'] } }
+      }
+    }
+    const states = (type: string) => {
+      const value = `spec:
+  inputs:
+    - { key: machine, type: ${type}, required: true }
+  steps:
+    - uses: machine.waitForState
+      with:
+        state: `
+      return complete(value, 7, value.split('\n')[6].length + 1, [wait]).map(({ label }) => label)
+    }
+    expect(states('docker')).toEqual(['running', 'shut-off', 'healthy'])
+    expect(states('virtual-machine')).toEqual(['running', 'shut-off', 'guest-agent'])
+    expect(states('nothing')).toHaveLength(4)
+  })
+
+  it('suggests every step while text in an older format has a broken alias', () => {
+    const value = 'apiVersion: rebroid.io/automation/v2\nmetadata: { name: *bold* }\nspec:\n  steps:\n    - uses: '
+    expect(complete(value, 5, value.split('\n')[4].length + 1, commands)).toHaveLength(commands.length)
+  })
+
   it('suggests commands for a mapping uses property', () => {
     const suggestions = completeAtEnd('uses: android.', 1)
 
@@ -341,8 +419,8 @@ describe('automation YAML completions', () => {
   })
 })
 
-const complete = (value: string, lineNumber: number, column: number) => {
-  const provider = createAutomationYamlCompletionProvider({ monaco, commands, schema: {}, t })
+const complete = (value: string, lineNumber: number, column: number, offered = commands) => {
+  const provider = createAutomationYamlCompletionProvider({ monaco, commands: offered, schema: {}, t })
   const model = new TextModelStub(value)
   const readSource = vi.spyOn(model, 'getValue')
   const result = provider.provideCompletionItems(

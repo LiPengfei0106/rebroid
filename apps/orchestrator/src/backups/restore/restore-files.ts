@@ -49,6 +49,8 @@ export interface RestoreResult {
       gatewayName: string;
       containerName: string;
     }>;
+    /** Libvirt hosts that came back with the agent they had at the time of the backup. */
+    agentHosts: Array<{ id: string; name: string }>;
     untrackedVolumes: string[];
   };
   error?: string;
@@ -84,19 +86,6 @@ export const removeRestoreMarker = (backupsDir: string) =>
 
 /** `<stagingDir>/staging.json`, written last by the stager. */
 const RESTORE_STAGING_FILE = 'staging.json';
-
-/** Where the stager puts each file, relative to the staging directory. */
-export const STAGED_PATHS = {
-  root: 'staged',
-  webDatabase: 'staged/web/web.sqlite',
-  webDeviceIcons: 'staged/web/device-icons',
-  webMfaKey: 'staged/web/mfa-encryption-key',
-  orchestratorDatabase: 'staged/orchestrator/orchestrator.sqlite',
-  orchestratorSettings: 'staged/orchestrator/orchestrator-settings.json',
-  runtimeSnapshots: 'staged/orchestrator/runtime-snapshots',
-  workflowKeyring: 'staged/secrets/workflow-input-keys',
-  externalAdbKeys: 'staged/secrets/external-adb-keys',
-} as const;
 
 /** The staging result plus the archive it came from, read back by the offline restore. */
 export interface RestoreStagingRecord extends RestoreStagingResult {

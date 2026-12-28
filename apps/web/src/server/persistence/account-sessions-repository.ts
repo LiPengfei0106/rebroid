@@ -20,6 +20,7 @@ const liveSessionActiveSince = (now: number) => {
   return idleHours > 0 ? now - idleHours * 3_600_000 : 0
 }
 
+/** Returns the new session's id and whether an older one ended for it, or null when the account changed meanwhile. */
 export const insertAccountSession = (
   userId: string,
   sessionVersion: number,
@@ -47,7 +48,8 @@ export const insertAccountSession = (
       if (changes !== 1) return null
       recordAccountActivity(userId, now)
       // Past the limit, the sessions used least recently end. The new session is the most recent.
-      if (maxSessions > 0) {
+      const endedAnother =
+        maxSessions > 0 &&
         client
           .prepare(
             `DELETE FROM account_sessions WHERE user_id = ? AND id NOT IN (
@@ -55,9 +57,8 @@ export const insertAccountSession = (
                ORDER BY id = ? DESC, last_active_at DESC, signed_in_at DESC LIMIT ?
              )`
           )
-          .run(userId, userId, id, maxSessions)
-      }
-      return id
+          .run(userId, userId, id, maxSessions).changes > 0
+      return { id, endedAnother }
     })
     .immediate()
 }
@@ -80,6 +81,21 @@ export const findActiveAccountSession = (identity: AccountSessionIdentity, now =
       identity.sessionVersion,
       identity.authEpoch
     ) as { lastActiveAt: number; passwordChangeRequired: number } | undefined
+
+/**
+ * A live session by id, for a check without the browser's cookie. Unlike the cookie check, it also refuses an account
+ * that must change its password. The authentication epoch needs no check: replacing it deletes every session.
+ */
+export const findActiveAccountSessionById = (sessionId: string, userId: string, now = Date.now()) =>
+  getDatabase()
+    .prepare(
+      `
+      SELECT session.id AS sessionId, session.user_id AS userId
+      ${liveSession}
+        AND session.id = ? AND session.user_id = ? AND account.password_change_required = 0
+    `
+    )
+    .get(now, liveSessionActiveSince(now), sessionId, userId) as { sessionId: string; userId: string } | undefined
 
 const activityIntervalMs = 5 * 60_000
 

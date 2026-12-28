@@ -1,0 +1,327 @@
+{
+  "state": {
+    "running": "Uruchomiony",
+    "stoppingSoon": "Wkrótce się zatrzyma",
+    "starting": "Uruchamianie",
+    "downloading": "Pobieranie obrazu",
+    "stopping": "Zatrzymywanie",
+    "removing": "Usuwanie",
+    "stopped": "Zatrzymany",
+    "failed": "Błąd",
+    "unknown": "Nieznany"
+  },
+  "images": {
+    "firefox": "Przeglądarka internetowa Mozilli",
+    "browser": "Otwarta przeglądarka, na której powstaje Chrome",
+    "chrome": "Przeglądarka internetowa Google",
+    "brave": "Przeglądarka blokująca reklamy i śledzenie",
+    "librewolf": "Firefox z ostrzejszymi ustawieniami prywatności",
+    "zen": "Przeglądarka oparta na Firefoksie, z kartami w pionie",
+    "ungoogled-chromium": "Chromium bez usług Google",
+    "desktop": "Debian Linux z lekkim pulpitem Xfce",
+    "ubuntu-kde": "Ubuntu Linux z pulpitem KDE Plasma",
+    "ubuntu-mate": "Ubuntu Linux z klasycznym pulpitem MATE",
+    "fedora-xfce": "Fedora Linux z lekkim pulpitem Xfce",
+    "arch-xfce": "Arch Linux z lekkim pulpitem Xfce",
+    "alpine-xfce": "Alpine Linux z lekkim pulpitem Xfce",
+    "libreoffice": "Dokumenty, arkusze i prezentacje",
+    "obsidian": "Powiązane notatki w plikach Markdown",
+    "calibre": "Biblioteka i konwerter e-booków",
+    "zotero": "Zbieranie i cytowanie źródeł",
+    "thunderbird": "Poczta, kalendarz i kontakty",
+    "telegram": "Komunikator Telegram",
+    "signal": "Prywatny komunikator, połączony z telefonem",
+    "webcord": "Klient Discorda",
+    "gimp": "Edytor zdjęć i obrazów",
+    "inkscape": "Edytor grafiki wektorowej",
+    "rawtherapee": "Wywoływanie zdjęć RAW",
+    "blender": "Modelowanie, animacja i renderowanie 3D",
+    "kdenlive": "Edytor wideo",
+    "vlc": "Odtwarzacz wideo i muzyki",
+    "vscode": "Edytor kodu Microsoftu",
+    "vscodium": "VS Code bez marki i telemetrii Microsoftu",
+    "github-desktop": "Praca z repozytoriami Git bez terminala",
+    "yaak": "Klient do testowania API",
+    "kicad": "Projektowanie układów i płytek drukowanych",
+    "filezilla": "Przesyłanie plików przez FTP i SFTP",
+    "doublecommander": "Menedżer plików z dwoma panelami",
+    "keepassxc": "Menedżer haseł w zaszyfrowanym pliku",
+    "orcaslicer": "Przygotowuje modele do druku 3D"
+  },
+  "ephemeral": {
+    "label": "Tymczasowy",
+    "description": "Po zatrzymaniu kontenera pliki są usuwane"
+  },
+  "actions": {
+    "open": "Otwórz",
+    "start": "Uruchom",
+    "startClean": "Uruchom bez zapisanych plików",
+    "starting": "Uruchamianie…",
+    "stop": "Zatrzymaj",
+    "stopping": "Zatrzymywanie…",
+    "delete": "Usuń",
+    "startFailed": "Nie udało się uruchomić: {name}",
+    "stopFailed": "Nie udało się zatrzymać: {name}"
+  },
+  "engineSilent": {
+    "title": "Silnik kontenerów nie odpowiada",
+    "description": "Stany kontenerów mogą być nieaktualne."
+  },
+  "pull": {
+    "title": "Pobieranie obrazu",
+    "description": "Pobieranie jest potrzebne tylko przy pierwszym uruchomieniu. Kontener uruchomi się zaraz po nim.",
+    "phase": {
+      "contacting-registry": "Łączenie z rejestrem…",
+      "transferring-layers": "Pobieranie i rozpakowywanie warstw…",
+      "registering": "Rejestrowanie obrazu lokalnie…"
+    },
+    "layers": "Warstwy: {done, number} z {total, number}"
+  },
+  "stop": {
+    "title": "Zatrzymać {name}?",
+    "description": "Po zatrzymaniu wszystkie pliki w tym kontenerze zostaną usunięte. Nie da się ich odzyskać.",
+    "confirm": "Zatrzymaj i usuń pliki"
+  },
+  "reset": {
+    "action": "Resetuj profil",
+    "title": "Zresetować profil kontenera {name}?",
+    "description": "Wszystkie jego pliki i ustawienia zostaną usunięte. Kontener uruchomi się z pustym profilem. Tego nie można cofnąć.",
+    "confirm": "Resetuj profil",
+    "pending": "Resetowanie…",
+    "done": "Zresetowano profil kontenera {name}"
+  },
+  "idleLimit": {
+    "action": "Zmień, kiedy się zatrzymuje",
+    "title": "Zatrzymywanie nieużywanego",
+    "description": "Jak długo ten kontener działa po zamknięciu jego ekranu.",
+    "label": "Kiedy się zatrzymuje",
+    "options": {
+      "workspace": "Domyślnie",
+      "own": "Własne",
+      "never": "Nigdy"
+    },
+    "inherited": "Środowisko zatrzymuje go po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}}.",
+    "inheritedNever": "Środowisko pozwala mu działać, dopóki ktoś go nie zatrzyma.",
+    "never": "Działa, dopóki ktoś go nie zatrzyma, i przez cały czas wlicza się do Twoich limitów.",
+    "minutes": "Zatrzymaj po",
+    "unit": "min",
+    "range": "Wpisz od {min, number} do {max, number} minut.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…"
+  },
+  "color": {
+    "action": "Zmień kolor ikony",
+    "title": "Kolor ikony",
+    "description": "Kolor tego kontenera na listach i na karcie przeglądarki. Automatyczny zależy od pierwszej litery nazwy.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…"
+  },
+  "create": {
+    "description": "Uruchom aplikację lub cały pulpit Linuksa na serwerze i używaj ich w przeglądarce.",
+    "search": "Szukaj aplikacji i pulpitów",
+    "noMatch": "Żadna aplikacja ani pulpit nie pasuje do „{search}”.",
+    "ownImage": {
+      "title": "Własny obraz",
+      "description": "Dowolny obraz, który przesyła ekran przez Selkies"
+    },
+    "groups": {
+      "browsers": "Przeglądarki",
+      "desktops": "Pulpity",
+      "office": "Biuro i notatki",
+      "communication": "Poczta i czat",
+      "media": "Obraz, wideo i 3D",
+      "development": "Programowanie",
+      "tools": "Pliki i narzędzia",
+      "other": "Inne"
+    },
+    "start": "Uruchom",
+    "startNamed": "Uruchom {name}",
+    "starting": "Uruchamianie…",
+    "startAnother": "Uruchom kolejny",
+    "startAnotherNamed": "Uruchom kolejny: {name}",
+    "more": "Inne sposoby uruchomienia: {name}",
+    "startEphemeral": "Uruchom bez zapisywania plików",
+    "openNamed": "Otwórz {name}",
+    "ownOne": "Masz już jeden ({state})",
+    "ownMany": "Masz już {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
+    "notOffered": "Niedostępne dla użytkowników",
+    "home": {
+      "kept": "Zachowuje pliki",
+      "temporary": "Usuwa pliki po zatrzymaniu"
+    },
+    "blocked": {
+      "firewall": "Wymaga usługi zapory, która jest niedostępna",
+      "unreadable": "Nie udało się odczytać ustawień. Otwórz środowisko i zapisz je ponownie."
+    },
+    "empty": {
+      "title": "Brak dostępnych aplikacji i pulpitów",
+      "description": "Dostęp do nich może Ci dać administrator.",
+      "administrator": "Dodaj środowisko, aby wybrać aplikacje i pulpity do uruchamiania.",
+      "add": "Dodaj środowisko"
+    },
+    "firewallMissing": {
+      "title": "Kontenerów nie można teraz uruchomić",
+      "titleSome": "Niektórych kontenerów nie można teraz uruchomić",
+      "description": "Działają tylko za usługą zapory, która jest niedostępna."
+    },
+    "relayMissing": {
+      "title": "Nie można otwierać ekranów kontenerów",
+      "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni."
+    },
+    "loadFailed": {
+      "title": "Nie udało się wczytać aplikacji i pulpitów",
+      "description": "Orkiestrator nie zwrócił listy."
+    }
+  },
+  "files": {
+    "notRunning": {
+      "title": "Kontener nie działa",
+      "description": "Uruchom go, aby otworzyć jego pliki."
+    },
+    "starting": {
+      "title": "Kontener się uruchamia",
+      "description": "Pliki otworzą się, gdy tylko kontener będzie gotowy."
+    },
+    "noAccess": {
+      "title": "Nie możesz otworzyć tych plików",
+      "description": "Twoje konto widzi ten kontener, ale nie może nim sterować."
+    },
+    "off": {
+      "title": "Pliki są wyłączone",
+      "description": "Środowisko tego kontenera nie pozwala na przesyłanie ani pobieranie plików."
+    },
+    "noUploads": "Możesz pobierać pliki z tego kontenera, ale nie możesz ich do niego wysyłać.",
+    "noDownloads": "Możesz wysyłać pliki do tego kontenera, ale nie zobaczysz, co w nim jest. Trafiają do folderu Downloads i zastępują pliki o tej samej nazwie."
+  },
+  "page": {
+    "refresh": "Odśwież kontener",
+    "screen": "Ekran kontenera {name}",
+    "backToMachines": "Wróć do maszyn",
+    "loadFailed": {
+      "title": "Nie udało się wczytać kontenera",
+      "description": "Orkiestrator nie zwrócił jego szczegółów."
+    },
+    "updateFailed": {
+      "title": "Nie udało się odświeżyć strony",
+      "description": "Pokazuje ostatni znany stan kontenera."
+    },
+    "stoppingSoon": {
+      "title": "Zatrzyma się o {time}",
+      "description": "Nikt nie używa tego kontenera. Otwórz jego ekran, aby działał dalej.",
+      "descriptionWithFiles": "Nikt nie używa tego kontenera. Otwórz jego ekran, aby działał dalej. Po zatrzymaniu jego pliki zostaną usunięte."
+    },
+    "changeFailed": "Ostatnie działanie nie zostało ukończone",
+    "stage": {
+      "stopped": {
+        "title": "Zatrzymany",
+        "filesKept": "Pliki są zapisane i będą dostępne po ponownym uruchomieniu.",
+        "filesDeleted": "Ten kontener nie zachowuje plików. Uruchomi się z pustym profilem."
+      },
+      "starting": {
+        "title": "Uruchamianie…",
+        "description": "Ekran otworzy się, gdy tylko kontener będzie gotowy."
+      },
+      "stopping": {
+        "title": "Zatrzymywanie…",
+        "filesKept": "Pliki pozostaną w profilu.",
+        "filesDeleted": "Ten kontener nie zachowuje plików po zatrzymaniu."
+      },
+      "removing": {
+        "title": "Usuwanie…",
+        "description": "Usuwanie kontenera i jego sieci."
+      },
+      "unknown": {
+        "title": "Silnik kontenerów nie odpowiada",
+        "description": "Kontener może nadal działać. Strona zaktualizuje się, gdy silnik odpowie."
+      },
+      "stoppedByItself": {
+        "title": "Kontener niespodziewanie się zatrzymał",
+        "description": "Aplikacja się zamknęła albo coś spoza Rebroid zatrzymało kontener."
+      },
+      "limitReached": "Osiągnięto limit",
+      "templateDeleted": {
+        "title": "Tego kontenera nie można już uruchomić",
+        "description": "Środowisko, z którego powstał, zostało usunięte."
+      },
+      "withdrawn": {
+        "title": "Tego kontenera nie można teraz uruchomić",
+        "description": "Środowisko, z którego powstał, nie jest już dla Ciebie dostępne."
+      },
+      "templateUnreadable": {
+        "title": "Tego kontenera nie można teraz uruchomić",
+        "description": "Nie udało się odczytać ustawień jego środowiska. Administrator może to naprawić, zapisując środowisko ponownie."
+      },
+      "firewallNeeded": {
+        "title": "Wymagana zapora",
+        "description": "Ten kontener działa tylko za usługą zapory, która jest niedostępna."
+      },
+      "noAccess": {
+        "title": "Nie możesz otworzyć tego ekranu",
+        "description": "Twoje konto widzi ten kontener, ale nie może otworzyć jego ekranu."
+      }
+    },
+    "details": {
+      "title": "Szczegóły",
+      "template": "Środowisko",
+      "templateDeleted": "Usunięte",
+      "image": "Obraz",
+      "imageDate": "Data obrazu",
+      "imageUpdate": "Aktualizacja obrazu",
+      "imageUpdateValue": "Dostępna. Kontener użyje jej od następnego uruchomienia.",
+      "digest": "Skrót obrazu",
+      "memory": "Limit pamięci",
+      "cpus": "Limit procesora",
+      "cpusValue": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+      "idleStop": "Zatrzymywanie nieużywanego",
+      "idleStopAfter": "Po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}}",
+      "idleStopNever": "Nigdy",
+      "idleStopChange": "Zmień, kiedy ten kontener się zatrzymuje",
+      "change": "Zmień",
+      "owner": "Właściciel",
+      "ownerNone": "Brak konta",
+      "created": "Utworzono",
+      "home": "Profil",
+      "homeKept": "Trwały. Pliki, ustawienia i dane przeglądarki pozostają po zatrzymaniu kontenera i po aktualizacji jego obrazu. Zmiany w innych miejscach przepadają. Kopie zapasowe Rebroid nie obejmują profili.",
+      "homeClean": "Tym razem kontener działa bez zapisanych plików. To, co teraz zapiszesz, zostanie usunięte po zatrzymaniu, a zapisane pliki wrócą przy następnym uruchomieniu.",
+      "homeDeleted": "Tymczasowy. Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
+    },
+    "views": {
+      "overview": "Przegląd",
+      "files": "Pliki"
+    },
+    "layout": {
+      "sections": "Sekcje kontenera",
+      "screen": "Ekran",
+      "openScreen": "Otwórz ekran",
+      "backTo": "Wróć do: {view}",
+      "container": "Kontener"
+    }
+  },
+  "delete": {
+    "title": "Usunąć {name}?",
+    "description": "Kontener zostanie zatrzymany i usunięty.",
+    "descriptionWithFiles": "Kontener zostanie zatrzymany i usunięty razem z plikami.",
+    "home": "Usuń też profil",
+    "homeKept": "Gdy wyłączone, wolumin z plikami pozostaje na serwerze.",
+    "homeDeleted": "Plików nie da się odzyskać. Kopie zapasowe Rebroid nie obejmują profili.",
+    "confirm": "Usuń",
+    "pending": "Usuwanie…",
+    "started": "Usuwanie: {name}"
+  },
+  "bulk": {
+    "stopLoses": "{count, plural, one {Pliki z # kontenera, który ich nie zachowuje, zostaną usunięte i nie da się ich odzyskać.} other {Pliki z # kontenerów, które ich nie zachowują, zostaną usunięte i nie da się ich odzyskać.}}",
+    "stopKeeps": "Kontenery zachowują zapisane pliki.",
+    "delete": "Kontenery zostaną zatrzymane i usunięte. Woluminy z zapisanymi plikami pozostaną na serwerze.",
+    "deleteLoses": "{count, plural, one {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowuje plików, więc jego zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.} few {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowują plików, więc ich zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.} other {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowuje plików, więc ich zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.}}",
+    "done": {
+      "start": "Uruchamianie kontenerów",
+      "stop": "Zatrzymywanie kontenerów",
+      "delete": "Usuwanie kontenerów"
+    },
+    "failed": {
+      "start": "Nie udało się uruchomić niektórych kontenerów",
+      "stop": "Nie udało się zatrzymać niektórych kontenerów",
+      "delete": "Nie udało się usunąć niektórych kontenerów"
+    }
+  }
+}

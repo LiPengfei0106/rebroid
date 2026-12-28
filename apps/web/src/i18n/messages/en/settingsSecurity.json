@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Preferences",
-    "title": "Security",
     "description": "Manage your password, multi-factor authentication, and active sessions."
   },
   "password": {
@@ -61,6 +59,7 @@
       "name": "Name",
       "scopes": "Scopes",
       "manageAdminsHint": "Pair with users:write to manage Administrators membership and reset administrator passwords.",
+      "virtualMachinesHint": "With virtual-machines:use, the token's other scopes also apply to workflows for your virtual machines.",
       "expiry": "Expires after",
       "expiryDays": "{days, plural, one {# day} other {# days}}",
       "pending": "Generating…",
@@ -91,14 +90,14 @@
     "confirm": {
       "allTitle": "Sign out all sessions?",
       "othersTitle": "Sign out other sessions?",
-      "allDescription": "All browsers signed in to this account will return to sign-in and their Android viewers will disconnect.",
-      "othersDescription": "Your other browsers will return to sign-in and their Android viewers will disconnect.",
+      "allDescription": "All sessions for this account will be signed out and their Android viewers disconnected.",
+      "othersDescription": "Your other browsers will be signed out and their Android viewers disconnected.",
       "selectedTitle": "Sign out {count, plural, one {# session} other {# sessions}}?",
-      "selectedDescription": "These browsers will return to sign-in and their Android viewers will disconnect.",
+      "selectedDescription": "The selected browsers will be signed out and their Android viewers disconnected.",
       "selectedConfirm": "Sign out sessions",
       "oneTitle": "Sign out {session}?",
       "thisSessionTitle": "Sign out this session?",
-      "oneDescription": "This browser will return to sign-in and its Android viewers will disconnect."
+      "oneDescription": "This browser will be signed out and its Android viewers disconnected."
     },
     "signedOut": "{count, plural, one {Session signed out} other {# sessions signed out}}",
     "someFailed": "Some sessions could not be signed out"

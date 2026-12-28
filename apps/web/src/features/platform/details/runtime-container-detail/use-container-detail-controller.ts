@@ -3,28 +3,21 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
-import {
-  requestApplicationStartAction,
-  requestApplicationStopAction
-} from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import {
-  removePlatformContainerAction,
-  startPlatformContainerAction,
-  stopPlatformContainerAction
-} from '@/server/orchestrator/platform/container-actions'
+import { startPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { waitForApplicationStop } from '@/shared/model/applications/wait-for-application-stop'
-import type { ContainerPendingAction } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
+import { pagePath } from '@/shared/navigation/path'
+import { performContainerAction } from './perform-container-action'
+import type { ContainerPendingAction } from './container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
-export const useContainerDetailController = (container: PlatformContainerSummary['container']) => {
+export const useContainerDetailController = (hostId: string, container: PlatformContainerSummary['container']) => {
   const t = useTranslations('platformDetails.container.actions')
-  const failureText = useFailureText()
   const router = useRouter()
+  const target = { hostId, id: container.id }
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
-  const [isActing, setIsActing] = useState(false)
+  const { run, pending: isActing } = useAction()
   const [forceRemove, setForceRemove] = useState(container.state === 'removing')
 
   const runAction = async () => {
@@ -32,64 +25,32 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       return
     }
 
-    const actionRunners: Record<ContainerPendingAction, () => Promise<void>> = {
-      stop: async () => {
-        unwrapActionResult(await stopPlatformContainerAction(container.id))
-        toast({ title: t('stop.done') })
-        router.refresh()
-      },
-      restart: async () => {
-        const { applicationId } = container
-        if (!applicationId) throw new Error('Only device runtimes can be restarted here.')
-        await waitForApplicationStop(
-          applicationId,
-          unwrapActionResult(await requestApplicationStopAction(applicationId))
+    await run(
+      async () => {
+        await performContainerAction(
+          pendingAction,
+          { ...target, applicationId: container.applicationId },
+          { force: forceRemove }
         )
-        unwrapActionResult(await requestApplicationStartAction(applicationId))
-        toast({ title: t('restart.done') })
-        router.refresh()
+        toast({ title: t(pendingAction === 'remove' && forceRemove ? 'forceRemove.done' : `${pendingAction}.done`) })
+        if (pendingAction === 'remove') router.push(pagePath('/admin/docker/containers'))
+        else router.refresh()
+        setPendingAction(null)
       },
-      remove: async () => {
-        unwrapActionResult(await removePlatformContainerAction(container.id, forceRemove))
-        toast({ title: t(forceRemove ? 'forceRemove.done' : 'remove.done') })
-        router.push('/runtime/containers')
-      }
-    }
-
-    setIsActing(true)
-    try {
-      await actionRunners[pendingAction]()
-      setPendingAction(null)
-    } catch (error) {
-      toast({
-        title: t(`${pendingAction}.errorTitle`),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsActing(false)
-    }
+      { failed: t(`${pendingAction}.errorTitle`) }
+    )
   }
 
   /** Starting is reversible and needs no confirmation, so it runs straight from the header. */
-  const startContainer = async () => {
-    setIsActing(true)
-    try {
-      unwrapActionResult(await startPlatformContainerAction(container.id))
-      toast({ title: t('start.done') })
-      router.refresh()
-    } catch (error) {
-      toast({ title: t('start.errorTitle'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsActing(false)
-    }
-  }
-
-  const closeActionDialog = (open: boolean) => {
-    if (!open) {
-      setPendingAction(null)
-    }
-  }
+  const startContainer = () =>
+    run(
+      async () => {
+        unwrapActionResult(await startPlatformContainerAction(target))
+        toast({ title: t('start.done') })
+        router.refresh()
+      },
+      { failed: t('start.errorTitle') }
+    )
 
   return {
     pendingAction,
@@ -98,7 +59,6 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     setForceRemove,
     setPendingAction,
     runAction,
-    startContainer,
-    closeActionDialog
+    startContainer
   }
 }

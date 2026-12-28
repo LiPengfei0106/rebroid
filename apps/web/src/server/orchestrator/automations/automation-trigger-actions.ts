@@ -2,38 +2,48 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
-import {
-  assertAutomationPermission,
-  requireRunnableWorkflow,
-  recordAutomationAudit,
-  requireAutomationUser
-} from './action-helpers'
+import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
+import { assertAutomationPermission, recordAutomationAudit, requireAutomationUser } from './action-helpers'
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
+import { machineRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
+import { targetAuditDetails } from './target-audit'
+import { assertMayUseKind } from './target-permissions'
+import type { SaveAutomationTriggerInput, UpdateAutomationTriggerInput } from '@/shared/contracts/automation'
 
 const triggerTarget = z.object({ id: automationId })
+
+/** The form adds the revision it was opened with. */
+const isPause = ({ enabled, inputRevision: _, ...rest }: UpdateAutomationTriggerInput) =>
+  enabled === false && Object.keys(rest).length === 0
 
 export const createAutomationTriggerAction = async (request: SaveAutomationTriggerInput) =>
   runSafeAction(
     async () => {
       const input = parseActionInput(createTriggerInput, request)
       const user = await requireAutomationUser('automations:manage')
-      await requireRunnableWorkflow(user, input.automationId, input)
-      const trigger = await orchestratorAutomationsClient.createTrigger(user.ownerUserId, input)
-      revalidatePath('/automations/triggers')
+      await requireSchedulableWorkflow(user, input.automationId, scheduleTarget(input), input)
+      const trigger = await orchestratorAutomationsClient
+        .createTrigger(user.ownerUserId, input)
+        .catch((error: unknown) => {
+          throw machineRefusalError(error)
+        })
+      revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.create', trigger.id, trigger.name, {
         automationId: trigger.automationId,
-        targetDeviceId: trigger.targetDeviceId
+        targetDeviceId: trigger.targetDeviceId,
+        ...(await targetAuditDetails(user, trigger.target))
       })
       return trigger
     },
     { fallbackMessage: 'Could not create the trigger.', logLabel: 'createAutomationTriggerAction' }
   )
 
-export const updateAutomationTriggerAction = async (triggerId: string, request: Partial<SaveAutomationTriggerInput>) =>
+export const updateAutomationTriggerAction = async (triggerId: string, request: UpdateAutomationTriggerInput) =>
   runSafeAction(
     async () => {
       const { id } = parseActionInput(triggerTarget, { id: triggerId })
@@ -41,12 +51,26 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       const user = await requireAutomationUser('automations:manage')
       const current = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
       const patch = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))
-      const effective = { ...current, ...patch }
-      await requireRunnableWorkflow(user, effective.automationId, effective)
-      const trigger = await orchestratorAutomationsClient.updateTrigger(user.ownerUserId, id, patch)
-      revalidatePath('/automations/triggers')
+      // Pausing runs nothing, so a schedule that can no longer run is paused like any other.
+      if (!isPause(patch)) {
+        // Also when it can no longer run, which skips the checks of its workflow below.
+        assertMayUseKind(user, current.target.kind)
+        const effective = { ...current, ...patch }
+        const target = scheduleTarget(input) ?? current.target
+        const stored =
+          effective.automationId === current.automationId &&
+          workflowTargetKey(target) === workflowTargetKey(current.target)
+        await requireSchedulableWorkflow(user, effective.automationId, target, effective, stored)
+      }
+      const trigger = await orchestratorAutomationsClient
+        .updateTrigger(user.ownerUserId, id, patch)
+        .catch((error: unknown) => {
+          throw machineRefusalError(error)
+        })
+      revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {
-        fields: Object.keys(patch)
+        fields: Object.keys(patch),
+        ...(await targetAuditDetails(user, trigger.target))
       })
       return trigger
     },
@@ -59,8 +83,9 @@ export const deleteAutomationTriggerAction = async (triggerId: string) =>
       const { id } = parseActionInput(triggerTarget, { id: triggerId })
       const user = await requireAutomationUser('automations:manage')
       const trigger = await orchestratorAutomationsClient.removeTrigger(user.ownerUserId, id)
-      revalidatePath('/automations/triggers')
-      recordAutomationAudit(user.ownerUserId, 'automation.trigger.delete', trigger.id, trigger.name)
+      revalidatePath(pagePath('/automations/schedules'))
+      const details = await targetAuditDetails(user, trigger.target)
+      recordAutomationAudit(user.ownerUserId, 'automation.trigger.delete', trigger.id, trigger.name, details)
       return trigger
     },
     { fallbackMessage: 'Could not delete the trigger.', logLabel: 'deleteAutomationTriggerAction' }
@@ -72,18 +97,30 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
       const { id } = parseActionInput(triggerTarget, { id: triggerId })
       const user = await requireAutomationUser('automations:run')
       const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
-      if (trigger.triggerConfig.startPolicy !== 'require-running')
+      if (trigger.target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
         assertAutomationPermission(user, 'applications:start')
-      await requireRunnableWorkflow(user, trigger.automationId, trigger)
-      const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id)
-      revalidatePath('/automations/triggers')
-      revalidatePath('/automations')
-      revalidatePath(`/automations/${run.automationId}`)
+      await requireSchedulableWorkflow(user, trigger.automationId, trigger.target, trigger)
+      const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id).catch((error: unknown) => {
+        throw runNowError(error)
+      })
+      revalidatePath(pagePath('/automations/schedules'))
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.run', id, id, {
         runId: run.id,
-        targetDeviceId: run.targetDeviceId
+        targetDeviceId: run.targetDeviceId,
+        ...(await targetAuditDetails(user, trigger.target, run.targetContainerId))
       })
       return run
     },
     { fallbackMessage: 'Could not run the trigger.', logLabel: 'runAutomationTriggerAction' }
   )
+
+export const setAutomationTriggersEnabledAction = async (triggerIds: string[], enabled: boolean) =>
+  runBulk(triggerIds, id => updateAutomationTriggerAction(id, { enabled }))
+
+export const deleteAutomationTriggersAction = async (triggerIds: string[]) =>
+  runBulk(triggerIds, deleteAutomationTriggerAction)
+
+export const runAutomationTriggersAction = async (triggerIds: string[]) =>
+  runBulk(triggerIds, runAutomationTriggerAction)

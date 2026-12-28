@@ -34,6 +34,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
       devices: ['/dev/binder'],
       optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
       cgroupnsMode: 'private',
+      containerProfile: 'privileged',
     } as never;
     const lifecycle = {
       startContainer,
@@ -79,9 +80,16 @@ describe('AndroidAppsRuntimeActivationService', () => {
       { append: jest.fn() } as never,
       new AndroidAppsRuntimeConfigurationService(
         config,
-        { readAndroidRendering } as never,
+        {
+          readAndroidRendering,
+          readAndroidContainerSecurity: jest.fn().mockResolvedValue({
+            profile: 'privileged',
+            cgroupnsMode: 'private',
+          }),
+        } as never,
         lifecycle as never,
         { remove: jest.fn() } as never,
+        { hostLoopDevices: async () => null } as never,
       ),
       keyboardLayout as never,
       lifecycle as never,
@@ -355,6 +363,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         ],
       },
       HostConfig: {
+        Privileged: true,
         CgroupnsMode: 'private',
         Devices: ['/dev/binder', '/dev/ashmem', '/dev/dri/renderD128'].map(
           (path) => ({

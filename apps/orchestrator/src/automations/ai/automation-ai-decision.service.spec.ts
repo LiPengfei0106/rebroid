@@ -88,8 +88,8 @@ const setup = (
     { chat } as never,
     events as never,
   );
-  const app = { kind: 'external', id: 'app-1', attachmentId: 'attach-1' };
-  const state = new DeviceAgentRunState(createTargetSession(app as never), {
+  const shown = { identity: () => 'run-1' };
+  const state = new DeviceAgentRunState(createTargetSession(shown), {
     plannerText: 'snapshotId=screen-1',
     observation: {
       snapshotId: 'screen-1',
@@ -105,7 +105,7 @@ const setup = (
     runId: 'run-1',
     ownerUserId: 'user-1',
     stepId: 'step-1',
-    app,
+    screen: shown,
     executeCommand: jest.fn(),
     withTarget: jest.fn(),
   } as unknown as AutomationAiHarnessContext;
@@ -132,6 +132,7 @@ const turn = (
   deadline: Date.now() + 10_000,
   state: base.state,
   capabilities: [],
+  withheld: { unclear: [], notAllowed: [] },
   terminalOnly: overrides.terminalOnly ?? false,
 });
 

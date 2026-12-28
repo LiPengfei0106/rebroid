@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -12,10 +12,12 @@ import {
   type ExternalDeviceAvailability
 } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ConnectDeviceContext } from '@/shared/ui/device-frame/connect-device-link'
 import { ExternalDeviceRegistrationDialog } from '../pages/register-device/registration-dialog'
+import type { Route } from 'next'
 
-/** Added to a destination to open the dialog after navigating, for example from the Add device chooser. */
+/** Added to an address to open the dialog after navigating, for example from the New machine chooser. */
 const connectParam = 'connect'
 
 type ConnectAccess = {
@@ -30,13 +32,20 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
   const t = useTranslations('applications.connectDevice')
   const failureText = useFailureText()
   const router = useRouter()
-  const pathname = usePathname()
+  const connecting = useSearchParams().get(connectParam) === 'external'
   const [access, setAccess] = useState<ConnectAccess>()
   const [open, setOpen] = useState(false)
   const loading = useRef(false)
+  const { isFeatureEnabled } = useFeatureFlags()
+  // External devices need Android: with either off there is nothing to ask the orchestrator.
+  const externalDevicesOn = isFeatureEnabled('feature.external-devices')
 
   const openDialog = useCallback(async () => {
     if (loading.current) return
+    if (!externalDevicesOn) {
+      toast({ variant: 'warning', title: t('unavailableTitle'), description: t('unavailableOff') })
+      return
+    }
     loading.current = true
     try {
       const inventory = await getBff<ConnectAccess>(externalDeviceBffPath)
@@ -55,18 +64,18 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
     } finally {
       loading.current = false
     }
-  }, [t, failureText])
+  }, [externalDevicesOn, t, failureText])
 
-  // A link such as /devices?connect=external arrives here after navigation: open the dialog and tidy the address.
+  // A link such as /machines?connect=external arrives here after navigation: open the dialog and tidy the address.
   useEffect(() => {
+    if (!connecting) return
     const url = new URL(window.location.href)
-    if (url.searchParams.get(connectParam) !== 'external') return
     url.searchParams.delete(connectParam)
-    router.replace(url.pathname + url.search + url.hash, { scroll: false })
+    router.replace((url.pathname + url.search + url.hash) as Route, { scroll: false })
     // The dialog opens after its access check resolves, in response to the address bar.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void openDialog()
-  }, [pathname, router, openDialog])
+  }, [connecting, router, openDialog])
 
   const showDevice = (device: ExternalDevice) => {
     setOpen(false)

@@ -8,50 +8,44 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { AuthPanel } from './auth-panel'
 
 /** `required` explains that the account policy requires setup before the console opens. */
 export function MfaSetupPanel({ required = false }: { required?: boolean }) {
   const t = useTranslations('auth.mfaSetup')
-  const failureText = useFailureText()
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [mfaSecret, setMfaSecret] = useState<string | null>(null)
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
-  const [isUpdatingMfa, setIsUpdatingMfa] = useState(false)
+  const { run, pending: isUpdatingMfa } = useAction()
 
-  const beginMfaSetup = async () => {
-    setIsUpdatingMfa(true)
-    try {
-      const setup = unwrapActionResult(await beginMfaSetupAction(mfaPassword))
-      setMfaSecret(setup.secret)
-      setMfaPassword('')
-      setMfaCode('')
-    } catch (error) {
-      toast({ title: t('startFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsUpdatingMfa(false)
-    }
-  }
+  const beginMfaSetup = () =>
+    run(
+      async () => {
+        const setup = unwrapActionResult(await beginMfaSetupAction(mfaPassword))
+        setMfaSecret(setup.secret)
+        setMfaPassword('')
+        setMfaCode('')
+      },
+      { failed: t('startFailed') }
+    )
 
-  const confirmMfaSetup = async () => {
-    setIsUpdatingMfa(true)
-    try {
-      const result = unwrapActionResult(await confirmMfaSetupAction(mfaCode))
-      setMfaSecret(null)
-      setMfaCode('')
-      setRecoveryCodes(result.recoveryCodes)
-      toast({ title: t('enabled'), variant: 'success' })
-    } catch (error) {
-      toast({ title: t('enableFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsUpdatingMfa(false)
-    }
-  }
+  const confirmMfaSetup = () =>
+    run(
+      async () => {
+        const result = unwrapActionResult(await confirmMfaSetupAction(mfaCode))
+        setMfaSecret(null)
+        setMfaCode('')
+        setRecoveryCodes(result.recoveryCodes)
+        toast({ title: t('enabled'), variant: 'success' })
+      },
+      { failed: t('enableFailed') }
+    )
 
   if (recoveryCodes.length)
     return (
@@ -64,7 +58,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
           value={recoveryCodes.join('\n')}
           label={t('recovery.copy')}
         />
-        <Button onClick={() => window.location.replace('/login')}>{t('recovery.done')}</Button>
+        <Button onClick={() => window.location.replace(pagePath('/login'))}>{t('recovery.done')}</Button>
       </AuthPanel>
     )
 
@@ -80,9 +74,10 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
     >
       <form
         className='grid gap-4'
+        method='post'
         onSubmit={event => {
           event.preventDefault()
-          if (!isUpdatingMfa) void (mfaSecret ? confirmMfaSetup() : beginMfaSetup())
+          void (mfaSecret ? confirmMfaSetup() : beginMfaSetup())
         }}
       >
         {mfaSecret ? (
@@ -128,7 +123,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
             type='button'
             variant='ghost'
             disabled={isUpdatingMfa}
-            onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
+            onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
           >
             {t('signOut')}
           </Button>

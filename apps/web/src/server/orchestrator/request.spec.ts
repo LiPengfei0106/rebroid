@@ -26,13 +26,13 @@ const getFetchInit = () => {
 describe('orchestrator request helpers', () => {
   beforeEach(() => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() => Promise.resolve(okResponse()))
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
   })
 
   it('does not send JSON content-type for bodyless DELETE requests', async () => {
     const { emptyRequest } = await import('./request')
 
-    await emptyRequest('/platform/docker/networks/net-1', okSchema, { method: 'DELETE' })
+    await emptyRequest('/platform/docker/hosts/local/networks/net-1', okSchema, { method: 'DELETE' })
 
     expect(getFetchInit().headers).toMatchObject({ accept: 'application/json' })
     expect(getFetchInit().headers).not.toHaveProperty('content-type')
@@ -40,7 +40,7 @@ describe('orchestrator request helpers', () => {
 
   it('handles no-content successful responses', async () => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() => Promise.resolve(noContentResponse()))
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
     const { requestVoid } = await import('./request')
 
     await expect(requestVoid('/settings/ai-providers/local-ollama', { method: 'DELETE' })).resolves.toBeUndefined()
@@ -135,6 +135,16 @@ describe('orchestrator request helpers', () => {
     })
   })
 
+  it('keeps the numbers of a refusal over disk space', async () => {
+    const body = { code: 'host_disk_low', message: 'The server is full.', freeGb: 3.5, minimumGb: 10 }
+    vi.mocked(global.fetch).mockResolvedValue(errorResponse(body, 507))
+    const { request } = await import('./request')
+    await expect(request('/devices', undefined, okSchema)).rejects.toMatchObject({
+      status: 507,
+      details: { code: 'host_disk_low', disk: { freeGb: 3.5, minimumGb: 10 } }
+    })
+  })
+
   it('sends JSON content-type for JSON mutations', async () => {
     const { jsonRequest } = await import('./request')
 
@@ -191,7 +201,7 @@ describe('orchestrator request helpers', () => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() =>
       Promise.resolve(errorResponse({ message: ['name is required', 'name is too short'] }))
     )
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
     const { emptyRequest } = await import('./request')
 
     await expect(emptyRequest('/devices', okSchema)).rejects.toMatchObject({
@@ -208,7 +218,14 @@ describe('orchestrator request helpers', () => {
         {
           code: 'egress_gateway_in_use',
           message: 'Set these devices to Direct first: Signal.',
-          details: { devices: [{ id: 'app-1', name: 'Signal' }, { id: 7 }, 'Other'] }
+          details: {
+            devices: [
+              { id: 'app-1', name: 'Signal', kind: 'later' },
+              { id: 'workspace-1', name: 'Kiosk', kind: 'workspace' },
+              { id: 7 },
+              'Other'
+            ]
+          }
         },
         409
       )
@@ -217,7 +234,13 @@ describe('orchestrator request helpers', () => {
 
     await expect(requestVoid('/egress-gateways/gw-1', { method: 'DELETE' })).rejects.toMatchObject({
       status: 409,
-      details: { code: 'egress_gateway_in_use', devices: [{ id: 'app-1', name: 'Signal' }] }
+      details: {
+        code: 'egress_gateway_in_use',
+        devices: [
+          { id: 'app-1', name: 'Signal' },
+          { id: 'workspace-1', name: 'Kiosk', kind: 'workspace' }
+        ]
+      }
     })
   })
 

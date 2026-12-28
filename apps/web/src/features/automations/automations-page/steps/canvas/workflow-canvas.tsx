@@ -25,19 +25,14 @@ import {
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { defaultRefStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultRefStep } from '../../editor/builder-utils'
 import { STEP_DRAG_TYPE } from '../catalog/automation-step-palette'
 import { useMediaQuery } from '../inspector/use-media-query'
 import { cloneAutomationStep, readAutomationStepFromClipboard } from '../shared/automation-step-clipboard'
 import { withUniqueStepId } from '../shared/automation-step-create'
 import { useStepText } from '../shared/automation-step-utils'
-import {
-  formJumpTargets,
-  outcomeListId,
-  ROOT_STEP_LIST_ID,
-  stepListById,
-  visitStepScopes
-} from '../tree/automation-step-tree'
+import { formJumpTargets, ROOT_STEP_LIST_ID, stepListById, visitStepScopes } from '../tree/automation-step-tree'
+import { outcomeListId } from '../tree/step-branches'
 import {
   CanvasActionsContext,
   CanvasCommandsContext,
@@ -68,6 +63,7 @@ import {
 } from './workflow-canvas-render-state'
 import { ZoomControls } from './workflow-canvas-zoom-controls'
 import styles from './workflow-canvas.module.css'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import '@xyflow/react/dist/base.css'

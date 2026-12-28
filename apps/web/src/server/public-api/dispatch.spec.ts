@@ -97,8 +97,14 @@ describe('public API HTTP contract', () => {
           name: 'Saved workflow',
           description: null,
           tags: [],
-          definition: { spec: { steps: [] } },
+          definition: {
+            apiVersion: 'rebroid.io/automation/v3',
+            kind: 'Workflow',
+            metadata: { name: 'Setup' },
+            spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] }
+          },
           yaml: '',
+          machineInputs: [{ key: 'machine', type: 'android' }],
           lastRunAt: null,
           lastRunId: null,
           lastStatus: 'never_run',

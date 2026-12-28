@@ -1,221 +1,123 @@
-import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
-import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type { RunAdHocAi, SuggestAdHocAiPrompts } from '@rebroid/core/contracts/automation-ai'
+import type {
+  RunAutomation,
+  RunAutomationStep,
+  WorkflowRunHistoryQuery as HistoryQuery
+} from '@rebroid/core/contracts/automation-runs'
+import type {
+  AutomationTriggersGridQuery as TriggersQuery,
+  CreateAutomationTrigger,
+  UpdateAutomationTrigger
+} from '@rebroid/core/contracts/automation-triggers'
+import type {
+  AutomationsGridQuery as GridQuery,
+  CreateAutomation,
+  RunnableAutomationOption
+} from '@rebroid/core/contracts/automations'
 
-export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
-export type AutomationRunStatus = 'queued' | 'running' | 'success' | 'failed' | 'canceled'
-export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
-type AutomationTriggerType = 'schedule'
-export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
+export type { AiPromptSuggestion } from '@rebroid/core/contracts/automation-ai'
+export type {
+  AutomationRun,
+  AutomationRunEvent,
+  AutomationRunEventPage,
+  AutomationRunEventType,
+  AutomationRunHistoryRow,
+  AutomationRunStatus,
+  AutomationRunTrigger,
+  AutomationStartPolicy,
+  AutomationStepResult,
+  WorkflowRunHistoryPage
+} from '@rebroid/core/contracts/automation-runs'
+export type { AutomationTrigger, AutomationTriggersGridPage } from '@rebroid/core/contracts/automation-triggers'
+export type {
+  Automation,
+  AutomationCommand,
+  AutomationGridRow,
+  AutomationLastStatus,
+  AutomationOption,
+  AutomationsGridPage,
+  AutomationValidation,
+  DraftAutomationYaml as DraftAutomationYamlInput,
+  RunnableAutomationOption
+} from '@rebroid/core/contracts/automations'
 
-export interface WorkflowDeviceName {
-  id: string
-  name: string
-  kind: 'managed' | 'external'
-}
+/** A request as web makes it: the client adds the account. */
+type WithoutOwner<T> = Omit<T, 'ownerUserId'>
 
-export interface Automation {
-  configuredSecrets?: string[]
-  inputRevision?: number
-  id: string
-  ownerUserId: string
-  name: string
-  description: string | null
-  tags: AutomationTag[]
-  definition: AutomationDefinition
-  yaml: string
-  lastRunAt: string | null
-  lastRunId?: string | null
-  lastStatus: AutomationLastStatus
-  lastError: string | null
-  createdAt: string
-  updatedAt: string
-}
+/**
+ * A machine that workflows run on. The id of a virtual machine is its UUID on `hostId`. A container is known by its
+ * name, and `containerId` is the one that a run was bound to.
+ */
+export type WorkflowMachineRef =
+  | { kind: 'managed' | 'external'; id: string }
+  | { kind: 'virtual-machine'; hostId: string; id: string }
+  | { kind: 'container'; id: string; containerId?: string }
 
-export type AutomationGridRow = OrchestratorApiSchemas['AutomationGridRowDto']
-export type AutomationsGridPage = OrchestratorApiSchemas['AutomationsGridPageDto']
-export type AutomationOption = OrchestratorApiSchemas['AutomationOptionDto']
-export type RunnableAutomationOption = OrchestratorApiSchemas['RunnableAutomationOptionDto']
+export type WorkflowMachine =
+  | { kind: 'managed' | 'external'; id: string; name: string }
+  | {
+      kind: 'virtual-machine'
+      hostId: string
+      hostName?: string
+      id: string
+      name: string
+      icon: string | null
+      color?: string | null
+    }
+  | { kind: 'container'; id: string; containerId?: string; name: string }
 
-type AutomationsGridLastRunFilter = 'all' | 'never' | '7d' | '30d' | '90d'
-
-export interface AutomationsGridQuery {
-  page?: number
-  pageSize?: number
-  q?: string
-  tag?: string
-  targetDeviceId?: string
-  status?: AutomationLastStatus
-  lastRun?: AutomationsGridLastRunFilter
-  sort?: string
-}
-
-export interface AutomationTriggersGridQuery extends AutomationsGridQuery {
-  enabled?: 'true' | 'false'
-}
-
-export interface AutomationTriggersGridPage {
-  items: AutomationTrigger[]
-  total: number
-  page: number
-  pageSize: number
-  facets: {
-    tags: string[]
-    targetDeviceIds: string[]
-  }
-}
-
-export interface AutomationCommand {
-  uses: string
-  label: string
-  description: string
-  requiredPermissions: string[]
-  administratorOnly: boolean
-  inputSchema: Record<string, unknown>
-  outputs: AutomationCommandOutput[]
-  editor: AutomationCommandEditorMetadata
-}
-
-export interface AutomationStepResult {
-  stepId: string
-  uses: string
-  parentStepId?: string | null
-  path?: string
-  status: 'success' | 'failed' | 'skipped'
-  startedAt: string
-  completedAt: string
-  output: Record<string, unknown> | null
-  error: string | null
-}
-
-export type AutomationRunHistoryRow = OrchestratorApiSchemas['AutomationRunHistoryRowDto']
-
+export type AutomationsGridQuery = WithoutOwner<GridQuery>
+export type AutomationTriggersGridQuery = WithoutOwner<TriggersQuery>
 export type WorkflowRunHistoryQuery = Omit<
-  OrchestratorApiSchemas['WorkflowRunHistoryQueryDto'],
-  'ownerUserId' | 'matchingTargetIds'
+  HistoryQuery,
+  'ownerUserId' | 'matchingTargetIds' | 'matchingVirtualMachines'
 >
-export type WorkflowRunHistoryPage = OrchestratorApiSchemas['WorkflowRunHistoryPageDto']
 
-export interface AutomationRun {
-  id: string
-  automationId: string
-  webhookEndpointId?: string
-  automationTriggerId: string | null
-  ownerUserId: string
+export type SaveAutomationInput = Omit<CreateAutomation, 'ownerUserId' | 'definition'>
+export type SaveAutomationTriggerInput = WithoutOwner<CreateAutomationTrigger>
+export type UpdateAutomationTriggerInput = WithoutOwner<UpdateAutomationTrigger>
+
+/** A manual run on a device. */
+export type RunAutomationInput = Omit<RunAutomation, 'ownerUserId' | 'target' | 'targetDeviceId' | 'draftYaml'> & {
   targetDeviceId: string
-  targetKind?: 'managed' | 'external'
-  targetAttachmentId?: string | null
-  targetProfileMode: string | null
-  targetProfileName: string | null
-  trigger: AutomationRunTrigger
-  status: AutomationRunStatus
-  startedAt: string | null
-  completedAt: string | null
-  stepResults: AutomationStepResult[]
-  failureRequestId?: string
-  failureCode?: string
-  error: string | null
-  createdAt: string
-  updatedAt: string
 }
 
-export interface SaveAutomationInput {
-  yaml?: string
-  secretChanges?: Record<string, string | null>
-  inputRevision?: number
-}
-
-export interface RunAutomationInput {
+/** A manual run on a virtual machine or a container: no profile and no start option, which are a device's. */
+export interface RunOnMachineInput {
+  target: ContainerTargetRef | VirtualMachineTargetRef
   inputRevision?: number
   inputs?: Record<string, string>
-  targetDeviceId: string
-  attachmentId?: string
-  profileMode?: string | null
-  profileName?: string | null
-  startPolicy?: AutomationStartPolicy
-  useCurrentProfile?: boolean
-  shortcutInvocation?: OrchestratorApiSchemas['ShortcutInvocationDto']
 }
+
+/** How a workflow reaches an external device. */
+export type WorkflowConnection = { verified: boolean; connectsForWorkflows?: boolean }
+
+/** A machine in the picker of a run or a schedule. */
+export type WorkflowRunMachine = WorkflowMachine & {
+  description?: string
+  /** Of an external device. */
+  connection?: WorkflowConnection
+  /** Shown to administrators only: nobody can run a workflow on it until it has an owner. */
+  unowned?: boolean
+}
+
+export interface WorkflowRunTargets {
+  workflows: RunnableAutomationOption[]
+  targets: WorkflowRunMachine[]
+  missing: MissingMachines
+}
+
+/**
+ * Why the machines of a type are left out: they could not be read, for a reason that is known or not, or the account
+ * cannot use any. A type whose machines were read is not in it, also when there are none.
+ */
+export type MissingMachines = Partial<
+  Record<WorkflowMachineType, 'failed' | 'engineAway' | 'unidentified' | 'dockerOff' | 'notAllowed'>
+>
 
 /** One workflow step tried on a running device from its Workflows tab. */
-export type RunAutomationStepInput = Omit<OrchestratorApiSchemas['RunAutomationStepDto'], 'ownerUserId'>
-
-export interface RunAdHocAiAutomationInput extends Omit<
-  RunAutomationInput,
-  'shortcutInvocation' | 'useCurrentProfile' | 'inputs' | 'inputRevision'
-> {
-  prompt: string
-  conversation?: Array<{ role: 'user' | 'assistant'; content: string }>
-  providerId?: string
-  modelId?: string
-  visionProviderId?: string
-  visionModelId?: string
-  clientMessageId?: string
-  capabilities?: string[]
-  agentMode?: 'adaptive' | 'controller' | 'planned'
-  rawShellPolicy?: 'deny' | 'allowlisted'
-  maxActions?: number
-  timeoutMs?: number
-}
-
-export type SuggestAdHocAiPromptsInput = Omit<
-  OrchestratorApiSchemas['SuggestAdHocAiPromptsDto'],
-  'ownerUserId' | 'profileMode'
-> & {
-  profileMode?: string | null
-}
-
-export type AiPromptSuggestion = OrchestratorApiSchemas['AiPromptSuggestionDto']
-export type AiPromptSuggestions = OrchestratorApiSchemas['AiPromptSuggestionsDto']
-export type DraftAutomationYamlInput = OrchestratorApiSchemas['DraftAutomationYamlDto']
-
-export type AutomationRunEvent = OrchestratorApiSchemas['AutomationRunEventDto']
-export type AutomationRunEventType = AutomationRunEvent['type']
-export type AutomationRunEventPage = OrchestratorApiSchemas['AutomationRunEventPageDto']
-export type AutomationRunEventStreamToken = OrchestratorApiSchemas['AutomationRunEventStreamTokenDto']
-
-export interface AutomationTrigger {
-  inputRevision?: number
-  configuredSecrets?: string[]
-  id: string
-  ownerUserId: string
-  name: string
-  description: string | null
-  automationId: string
-  targetDeviceId: string
-  profileMode: string | null
-  profileName: string | null
-  enabled: boolean
-  tags: AutomationTag[]
-  triggerType: AutomationTriggerType
-  triggerConfig: Record<string, unknown>
-  lastRunAt: string | null
-  lastRunId?: string | null
-  nextRunAt: string | null
-  lastStatus: AutomationLastStatus
-  lastError: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface SaveAutomationTriggerInput {
-  inputRevision?: number
-  secretChanges?: Record<string, string | null>
-  name: string
-  description?: string | null
-  automationId: string
-  targetDeviceId: string
-  profileMode?: string | null
-  profileName?: string | null
-  enabled?: boolean
-  tags?: AutomationTag[]
-  triggerType: AutomationTriggerType
-  triggerConfig: Record<string, unknown>
-}
-
-export interface AutomationValidation {
-  valid: boolean
-  definition: AutomationDefinition | null
-  yaml: string | null
-  errors: string[]
-}
+export type RunAutomationStepInput = WithoutOwner<RunAutomationStep>
+export type RunAdHocAiAutomationInput = WithoutOwner<RunAdHocAi>
+export type SuggestAdHocAiPromptsInput = WithoutOwner<SuggestAdHocAiPrompts>

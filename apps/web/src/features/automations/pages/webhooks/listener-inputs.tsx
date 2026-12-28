@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -41,7 +41,12 @@ export function listenerBindings(inputs: Declaration[], draft: BindingDraft, lis
       if (row.source !== 'saved' && saved) secretChanges[input.key] = null
     }
   }
-  return { mappings, values, ...(Object.keys(secretChanges).length ? { secretChanges } : {}) }
+  // Copied into plain objects: a Server Action does not receive one without a prototype.
+  return {
+    mappings: { ...mappings },
+    values: { ...values },
+    ...(Object.keys(secretChanges).length > 0 && { secretChanges: { ...secretChanges } })
+  }
 }
 
 /** A JSON Pointer is empty (the whole body) or starts with a slash. */
@@ -94,11 +99,16 @@ export function ListenerInputs({
 }) {
   const t = useTranslations('automationPages.webhooks.bindings')
   const [removing, setRemoving] = useState<string | null>(null)
+  const fields = useRef<HTMLFieldSetElement>(null)
+  const removeButton = useRef<HTMLButtonElement>(null)
   const inputs = workflow.inputs ?? []
   if (!inputs.length) return null
   const change = (key: string, patch: Binding) => onChange({ ...draft, [key]: patch })
   return (
-    <fieldset className='grid gap-4'>
+    <fieldset
+      ref={fields}
+      className='grid gap-4'
+    >
       <legend className='mb-2 font-medium'>{t('legend')}</legend>
       {inputs.map(input => {
         const row = Object.hasOwn(draft, input.key) ? draft[input.key] : emptyBinding
@@ -168,7 +178,10 @@ export function ListenerInputs({
                     type='button'
                     variant='danger-ghost'
                     size='sm'
-                    onClick={() => setRemoving(input.key)}
+                    onClick={event => {
+                      removeButton.current = event.currentTarget
+                      setRemoving(input.key)
+                    }}
                   >
                     {t('removeSecret')}
                   </Button>
@@ -210,6 +223,8 @@ export function ListenerInputs({
         description={removing ? t('removeDescription', { key: removing }) : undefined}
         confirmLabel={t('removeSecret')}
         pendingLabel={t('removing')}
+        // A removed secret takes its button with it. The first input gets the focus then.
+        finalFocus={() => (removeButton.current?.isConnected ? removeButton.current : fields.current)}
         onConfirm={() => {
           if (removing) change(removing, emptyBinding)
           setRemoving(null)

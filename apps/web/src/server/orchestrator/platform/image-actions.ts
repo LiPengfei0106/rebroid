@@ -1,14 +1,18 @@
 'use server'
 
+import { latestImageBuildQuerySchema } from '@rebroid/core/contracts/container-images'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { requireFeature } from '../features'
 import {
+  buildContextFileTarget,
+  dockerHostId,
   imageBuildInput,
-  imageBuildKind,
   imageRecipeInput,
   imagesGridQuery,
   platformRemoveInput,
@@ -16,12 +20,14 @@ import {
 } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
+import { readDockerHosts } from './docker-hosts'
 import { resolveManualImageReference } from './manual-image-reference'
-import { runAuditedPlatformAction } from './platform-audit'
+import { runAuditedDockerHostAction, runAuditedPlatformAction } from './platform-audit'
 import { platformImagesGridResult } from './platform-grid-utils'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
+  DockerResourceRef,
   PlatformImagesGridResult,
   PlatformImagesGridQuery,
   StartContainerImageBuildInput
@@ -29,18 +35,20 @@ import type {
 
 const pullInput = z.object({
   registry: z.enum(['docker-hub', 'custom', 'from-reference']),
-  draft: z.string().max(512)
+  draft: z.string().max(512),
+  hostId: dockerHostId
 })
 
+/** The images of Rebroid's own host, where devices run and images are built. */
 export const listPlatformImagesAction = async () => {
   await requireAdmin()
-  return orchestratorPlatformClient.listPlatformImages()
+  return orchestratorPlatformClient.listPlatformImages(localDockerHostId)
 }
 
 /** Images a device form can offer: the platform list for administrators, and none for anyone else. */
 export const listSelectableRuntimeImagesAction = async () => {
   const user = await getCurrentUser()
-  return user.isPlatformAdmin ? orchestratorPlatformClient.listPlatformImages() : []
+  return user.isPlatformAdmin ? orchestratorPlatformClient.listPlatformImages(localDockerHostId) : []
 }
 
 export const listPlatformImagesGridAction = async (
@@ -48,20 +56,29 @@ export const listPlatformImagesGridAction = async (
 ): Promise<PlatformImagesGridResult> => {
   const query = parseActionInput(imagesGridQuery, requestedQuery)
   await requireAdmin()
-  return platformImagesGridResult(await orchestratorPlatformClient.listPlatformImages(), query)
+  const { rows, ...hosts } = await readDockerHosts(orchestratorPlatformClient.listPlatformImages)
+  return { ...platformImagesGridResult(rows, query), ...hosts }
 }
 
-export const getPlatformImageAction = async (imageId: string) => {
-  const { id } = parseActionInput(platformResourceTarget, { id: imageId })
+export const getPlatformImageAction = async (image: DockerResourceRef) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, image)
   await requireAdmin()
-  const details = await orchestratorPlatformClient.getPlatformImage(id)
-  return { ...details, relatedContainers: await resolveContainerApplicationNames(details.relatedContainers) }
+  const details = await orchestratorPlatformClient.getPlatformImage(hostId, id)
+  return { ...details, relatedContainers: await resolveContainerApplicationNames(hostId, details.relatedContainers) }
 }
 
-export const pullPlatformImageAction = async (requestedRegistry: string, requestedDraft: string) =>
+export const pullPlatformImageAction = async (
+  requestedRegistry: string,
+  requestedDraft: string,
+  requestedHostId: string
+) =>
   runSafeAction(
     async () => {
-      const { registry, draft } = parseActionInput(pullInput, { registry: requestedRegistry, draft: requestedDraft })
+      const { registry, draft, hostId } = parseActionInput(pullInput, {
+        registry: requestedRegistry,
+        draft: requestedDraft,
+        hostId: requestedHostId
+      })
       const image = resolveManualImageReference(registry, draft)
       if (!image) {
         let message = 'Enter a Docker Hub image such as alpine:3 or redroid/redroid:latest.'
@@ -70,11 +87,11 @@ export const pullPlatformImageAction = async (requestedRegistry: string, request
         throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { image: [message] } })
       }
 
-      return runAuditedPlatformAction({
+      return runAuditedDockerHostAction({
         action: 'docker.image.pull',
-        operation: () => orchestratorPlatformClient.startPlatformImagePull({ image }),
+        operation: () => orchestratorPlatformClient.startPlatformImagePull(hostId, image),
         resourceType: 'docker_image',
-        resourceId: image
+        target: { hostId, id: image }
       })
     },
     {
@@ -83,20 +100,27 @@ export const pullPlatformImageAction = async (requestedRegistry: string, request
     }
   )
 
-export const removePlatformImageAction = async (imageId: string, requestedForce = false) =>
+export const removePlatformImageAction = async (image: DockerResourceRef, requestedForce = false) =>
   runSafeAction(
     () => {
-      const { id, force } = parseActionInput(platformRemoveInput, { id: imageId, force: requestedForce })
-      return runAuditedPlatformAction({
+      const { hostId, id, force } = parseActionInput(platformRemoveInput, {
+        ...image,
+        force: requestedForce
+      })
+      return runAuditedDockerHostAction({
         action: 'docker.image.remove',
         details: { force },
-        operation: () => orchestratorPlatformClient.removePlatformImage(id, force),
+        operation: () => orchestratorPlatformClient.removePlatformImage(hostId, id, force),
         resourceType: 'docker_image',
-        resourceId: id
+        target: { hostId, id }
       })
     },
     { fallbackMessage: 'Could not remove image.', logLabel: 'removePlatformImageAction failed' }
   )
+
+/** One at a time: Docker refuses to remove an image that another image was built from. */
+export const removePlatformImagesAction = async (images: DockerResourceRef[]) =>
+  runBulk(images, image => removePlatformImageAction(image), { concurrency: 1 })
 
 export const listImageBuildContextFilesAction = async () => {
   await requireAdmin()
@@ -107,7 +131,7 @@ export const listImageBuildContextFilesAction = async () => {
 export const removeImageBuildContextFileAction = async (fileId: string) =>
   runSafeAction(
     () => {
-      const { id } = parseActionInput(platformResourceTarget, { id: fileId })
+      const { id } = parseActionInput(buildContextFileTarget, { id: fileId })
       return runAuditedPlatformAction({
         feature: 'feature.image-builder',
         action: 'docker.image_build.context_file.remove',
@@ -142,7 +166,7 @@ export const createImageBuildRecipeAction = async (request: ContainerImageRecipe
   )
 
 export const getLatestImageBuildAction = async (requestedBuildKind: ContainerImageBuildKind) => {
-  const { buildKind } = parseActionInput(z.object({ buildKind: imageBuildKind }), { buildKind: requestedBuildKind })
+  const { buildKind } = parseActionInput(latestImageBuildQuerySchema, { buildKind: requestedBuildKind })
   await requireAdmin()
   return orchestratorPlatformClient.getLatestImageBuild(buildKind)
 }

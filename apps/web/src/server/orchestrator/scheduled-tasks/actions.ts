@@ -1,51 +1,47 @@
 'use server'
 
+import { createScheduledTaskSchema, scheduledTaskPayloadSchema } from '@rebroid/core/contracts/scheduled-tasks'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import {
   isWorkflowHistoryRetentionTask,
   type SaveScheduledTaskInput,
   type ScheduledTask
 } from '@/shared/contracts/scheduled-task'
+import { pagePath } from '@/shared/navigation/path'
 import { orchestratorScheduledTasksClient } from './client'
 import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './workflow-history-retention'
 
 type Admin = Awaited<ReturnType<typeof requireAdmin>>
 
-const retentionDaysInput = actionInt({ min: 1, max: 3650 })
 const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
-const retentionInput = z.object({ retentionDays: retentionDaysInput })
+const retentionInput = scheduledTaskPayloadSchema.pick({ retentionDays: true }).required()
 const taskTarget = z.object({ id: actionId })
-const createTaskInput = z.strictObject({
-  name: displayNameSchema,
-  enabled: z.boolean().optional(),
-  cronExpression: cronExpressionSchema,
-  actionType: z.enum([
-    'clean_orphaned_apk_files',
-    'prune_images',
-    'prune_containers',
-    'prune_networks',
-    'prune_volumes',
-    'prune_all',
-    'clean_runtime_logs',
-    'clean_workflow_history',
-    'clean_interrupted_image_builds',
-    'clean_image_build_history',
-    'measure_volume_sizes'
-  ]),
-  payload: z
-    .strictObject({ danglingOnly: z.boolean().optional(), retentionDays: retentionDaysInput.optional() })
-    .nullable()
-    .optional()
-}) satisfies z.ZodType<SaveScheduledTaskInput>
-const updateTaskInput = taskTarget.extend({ input: createTaskInput.partial() })
+const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'] as const
+const isMachineAction = (type: string) => machineActionTypes.some(machineType => machineType === type)
+const machinePayload = scheduledTaskPayloadSchema.pick({ hostId: true, uuid: true }).required()
+const cleanupPayload = scheduledTaskPayloadSchema.pick({ danglingOnly: true, retentionDays: true }).nullish()
+
+/** The two machine actions need the machine and no other action takes one. */
+const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskInput>, context: z.RefinementCtx) => {
+  if (actionType === undefined) return
+  const expected = isMachineAction(actionType) ? machinePayload : cleanupPayload
+  if (!expected.safeParse(payload).success) {
+    context.addIssue({ code: 'custom', path: ['payload'], message: 'The payload does not match the action.' })
+  }
+}
+// The orchestrator knows the actions and refuses any other type, so a new one needs no list here.
+const createTaskInput = createScheduledTaskSchema.superRefine(checkMachinePayload)
+const updateTaskInput = taskTarget.extend({
+  input: createScheduledTaskSchema.partial().superRefine(checkMachinePayload)
+})
 
 const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>
   runSafeAction(async () => perform(await requireAdmin()), { fallbackMessage, logLabel: fallbackMessage })
@@ -85,17 +81,28 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
       input.payload?.retentionDays !== undefined && { retentionDays: task.payload?.retentionDays })
   })
   if (workflowHistoryTask) {
-    revalidatePath('/automations')
-    revalidatePath('/platform/scheduler')
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/admin/system/maintenance-tasks'))
   }
   return task
 }
 
 export const updateScheduledTaskAction = async (taskId: string, request: Partial<SaveScheduledTaskInput>) =>
-  adminTaskAction('Could not update the maintenance task.', admin => {
+  adminTaskAction('Could not update the maintenance task.', async admin => {
     const { id, input } = parseActionInput(updateTaskInput, { id: taskId, input: request })
+    // A payload sent without its action still has to suit the stored action.
+    if (updatesPayloadOnly(input)) {
+      const stored = await orchestratorScheduledTasksClient.get(id)
+      parseActionInput(updateTaskInput, { id, input: { ...input, actionType: stored.actionType } })
+    }
     return updateTask(admin, id, input)
   })
+
+export const setScheduledTasksEnabledAction = async (taskIds: string[], enabled: boolean) =>
+  runBulk(taskIds, taskId => updateScheduledTaskAction(taskId, { enabled }))
+
+const updatesPayloadOnly = (input: Partial<SaveScheduledTaskInput>) =>
+  input.actionType === undefined && input.payload !== undefined
 
 export const saveWorkflowHistoryRetentionAction = async (days: number) =>
   runSafeAction(
@@ -130,3 +137,5 @@ export const deleteScheduledTaskAction = async (taskId: string) =>
     const { id } = parseActionInput(taskTarget, { id: taskId })
     return auditTask(admin, 'delete', await orchestratorScheduledTasksClient.remove(id))
   })
+
+export const deleteScheduledTasksAction = async (taskIds: string[]) => runBulk(taskIds, deleteScheduledTaskAction)

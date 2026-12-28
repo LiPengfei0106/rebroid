@@ -1,3 +1,5 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
+
 import {
   Column,
   CreateDateColumn,
@@ -7,20 +9,27 @@ import {
   VirtualColumn,
 } from 'typeorm';
 
-export enum AutomationRunStatus {
-  Queued = 'queued',
-  Running = 'running',
-  Success = 'success',
-  Failed = 'failed',
-  Canceled = 'canceled',
-}
+export const AutomationRunStatus = {
+  Queued: 'queued',
+  Running: 'running',
+  Success: 'success',
+  Failed: 'failed',
+  Canceled: 'canceled',
+} as const;
+export type AutomationRunStatus =
+  (typeof AutomationRunStatus)[keyof typeof AutomationRunStatus];
 
-export enum AutomationRunTrigger {
-  Manual = 'manual',
-  Api = 'api',
-  Schedule = 'schedule',
-  Webhook = 'webhook',
-}
+export const AutomationRunTrigger = {
+  Manual: 'manual',
+  Api: 'api',
+  Schedule: 'schedule',
+  Webhook: 'webhook',
+} as const;
+export type AutomationRunTrigger =
+  (typeof AutomationRunTrigger)[keyof typeof AutomationRunTrigger];
+
+export type AutomationRunTargetKind =
+  'managed' | 'external' | 'virtual-machine' | 'container';
 
 @Entity({ name: 'automation_runs' })
 export class AutomationRun {
@@ -57,12 +66,18 @@ export class AutomationRun {
   @Column({ type: 'text' })
   ownerUserId!: string;
 
+  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. */
   @Column()
   targetDeviceId!: string;
 
-  @Column({ type: 'varchar', default: 'managed' })
-  targetKind?: 'managed' | 'external';
+  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
+  @Column({ type: 'varchar', default: '' })
+  targetHostId?: string;
 
+  @Column({ type: 'varchar', default: 'managed' })
+  targetKind?: AutomationRunTargetKind;
+
+  /** What admission verified: the attachment of an external device, or the id of a container. */
   @Column({ type: 'varchar', nullable: true })
   targetAttachmentId?: string | null;
 
@@ -116,6 +131,7 @@ export type AutomationRunSummaryFields = Pick<
   | 'id'
   | 'automationId'
   | 'targetDeviceId'
+  | 'targetHostId'
   | 'targetKind'
   | 'targetAttachmentId'
   | 'targetProfileMode'

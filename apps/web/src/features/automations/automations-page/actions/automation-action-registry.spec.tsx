@@ -7,7 +7,6 @@ import { buildYaml, defaultStep, definitionToForm } from '../editor/builder-util
 import {
   getAutomationActionDefinition,
   getAutomationActionDefinitions,
-  getBackendActionInput,
   getDefaultActionInput,
   normalizeActionInput,
   summarizeActionInput
@@ -17,7 +16,7 @@ const englishActionTranslator = () => renderHook(() => useTranslations('automati
 
 const knownV1Uses = [
   'ai.run',
-  'android.wait',
+  'flow.wait',
   'android.viewerCommand',
   'android.expandQuickSettings',
   'android.collapsePanels',
@@ -25,16 +24,19 @@ const knownV1Uses = [
   'android.getSetting',
   'android.rotateDisplay',
   'android.tap',
-  'android.tapNormalized',
+  'screen.tap',
   'android.swipe',
-  'android.swipeNormalized',
-  'android.inputText',
+  'screen.swipe',
+  'mouse.click',
+  'mouse.scroll',
+  'keyboard.press',
+  'screen.typeText',
   'android.key',
   'android.listPackages',
   'android.launchPackage',
-  'android.setClipboard',
-  'android.getClipboard',
-  'android.screenshot',
+  'clipboard.write',
+  'clipboard.read',
+  'screen.capture',
   'android.waitForText',
   'android.tapText',
   'android.adbShell',
@@ -43,36 +45,46 @@ const knownV1Uses = [
   'android.deleteFile',
   'android.fileExists',
   'android.listFiles',
-  'container.network.allowCidr',
-  'container.network.removeAllowedCidr',
-  'container.network.clearAllowedCidrs',
-  'container.network.setRestrictions',
-  'container.network.resetPolicy',
-  'container.network.setEgressGateway',
-  'assert.textExists',
-  'assert.textMissing',
+  'android.network.allowCidr',
+  'android.network.removeAllowedCidr',
+  'android.network.clearAllowedCidrs',
+  'android.network.setRestrictions',
+  'android.network.resetPolicy',
+  'android.network.setEgressGateway',
+  'android.assertTextExists',
+  'android.assertTextMissing',
   'assert.fileExists',
   'flow.stop',
   'flow.fail',
   'debug.log',
-  'artifact.saveScreenshot',
   'vision.observe',
-  'vision.locate'
+  'vision.locate',
+  'machine.start',
+  'machine.waitForState',
+  'machine.shutdown',
+  'machine.restart',
+  'machine.forceOff',
+  'machine.createSnapshot',
+  'machine.revertSnapshot',
+  'container.exec'
 ]
 
 describe('automation action registry', () => {
   it.each([
-    ['ai.newFile', 'AI', 'sparkles'],
-    ['vision.newFile', 'Vision', 'search'],
-    ['container.network.newFile', 'Network', 'network'],
-    ['assert.newFile', 'Assertions', 'check'],
-    ['flow.newFile', 'Flow', 'route'],
-    ['debug.newFile', 'Debug', 'debug'],
-    ['artifact.newFile', 'Debug', 'debug'],
-    ['android.newFile', 'Files', 'file'],
-    ['unknown', 'Device', 'device']
-  ])('chooses the fallback presentation for %s', (uses, category, iconKey) => {
-    expect(getAutomationActionDefinition(uses)).toMatchObject({ uses, category, iconKey })
+    ['ai.newFile', 'sparkles'],
+    ['vision.newFile', 'search'],
+    ['android.network.newFile', 'network'],
+    ['assert.newFile', 'check'],
+    ['flow.newFile', 'route'],
+    ['debug.newFile', 'debug'],
+    ['screen.newFile', 'click'],
+    ['mouse.newFile', 'mouse'],
+    ['keyboard.newFile', 'keyboard'],
+    ['clipboard.newFile', 'message'],
+    ['android.newFile', 'file'],
+    ['unknown', 'device']
+  ])('chooses the fallback presentation for %s', (uses, iconKey) => {
+    expect(getAutomationActionDefinition(uses)).toMatchObject({ uses, iconKey })
   })
 
   it('defines every V1 action explicitly', () => {
@@ -86,7 +98,7 @@ describe('automation action registry', () => {
       const input = getDefaultActionInput(uses)
 
       expect(input).toEqual(expect.any(Object))
-      expect(() => getBackendActionInput(uses, input, {})).not.toThrow()
+      expect(() => normalizeActionInput(uses, input)).not.toThrow()
     }
   })
 
@@ -100,10 +112,53 @@ describe('automation action registry', () => {
 
   it('summarizes in the active language with plural forms', () => {
     const t = renderHook(() => useTranslations('automationActions'), { wrapper: withIntl('pl') }).result.current
-    expect(summarizeActionInput(t, 'android.inputText', { text: 'abcde' })).toBe('5 znaków')
-    expect(summarizeActionInput(t, 'android.inputText', { text: 'ab' })).toBe('2 znaki')
-    expect(summarizeActionInput(t, 'android.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
+    expect(summarizeActionInput(t, 'screen.typeText', { text: 'abcde' })).toBe('5 znaków')
+    expect(summarizeActionInput(t, 'screen.typeText', { text: 'ab' })).toBe('2 znaki')
+    expect(summarizeActionInput(t, 'flow.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
     expect(summarizeActionInput(t, 'debug.log', { message: 'Gotowe' })).toBe('6 znaków')
+  })
+
+  it('completes and summarizes the mouse and keyboard steps', () => {
+    const t = englishActionTranslator()
+    const summary = (uses: string, input: Record<string, unknown>) =>
+      summarizeActionInput(t, uses, normalizeActionInput(uses, input))
+    expect(normalizeActionInput('mouse.click', { x: 0.1, y: 0.2 })).toEqual({
+      x: 0.1,
+      y: 0.2,
+      button: 'left',
+      clicks: 1
+    })
+    expect(summary('mouse.click', { x: 0.1, y: 0.2 })).toBe('10% across, 20% down')
+    expect(summary('mouse.click', { x: 0.1, y: 0.2, button: 'right', clicks: 2 })).toBe(
+      'Right button · Double click · 10% across, 20% down'
+    )
+    expect(summary('mouse.scroll', {})).toBe('Down, 3 notches')
+    expect(summary('mouse.scroll', { direction: 'up', notches: 1, x: 0.25 })).toBe('Up, 1 notch · 25% across, 50% down')
+    expect(summary('keyboard.press', { keys: 'Alt+F4' })).toBe('Alt+F4')
+    expect(summary('keyboard.press', { keys: 'Tab', times: 4 })).toBe('Tab · 4 times')
+  })
+
+  it('completes and summarizes the wait for a machine', () => {
+    const input = normalizeActionInput('machine.waitForState', { state: 'shut-off' })
+    expect(input).toEqual({ state: 'shut-off', timeoutMs: 300_000 })
+    expect(summarizeActionInput(englishActionTranslator(), 'machine.waitForState', input)).toBe(
+      'Is shut off, up to 300 s'
+    )
+  })
+
+  it('keeps the argument list of a command, and shows it as one line', () => {
+    const input = normalizeActionInput('container.exec', { command: ['sh', '-c', 'ls | wc -l'] })
+    expect(input).toEqual({ command: ['sh', '-c', 'ls | wc -l'], timeoutMs: 60_000 })
+    expect(normalizeActionInput('container.exec', input)).toEqual(input)
+    expect(summarizeActionInput(englishActionTranslator(), 'container.exec', input)).toBe("sh -c 'ls | wc -l'")
+  })
+
+  it('completes a setting to read with the namespace that its editor shows', () => {
+    expect(normalizeActionInput('android.getSetting', { key: 'screen_brightness' })).toEqual({
+      namespace: 'system',
+      key: 'screen_brightness',
+      timeoutMs: 10_000
+    })
   })
 
   it('normalizes imported swipe inputs to backend fields', () => {
@@ -117,23 +172,15 @@ describe('automation action registry', () => {
   })
 
   it('serializes coordinate actions as absolute backend coordinates', () => {
-    expect(
-      getBackendActionInput(
-        'android.tap',
-        { x: 540, y: 960 },
-        { coordinateMode: 'percent', xPercent: 50, yPercent: 50 }
-      )
-    ).toEqual({ x: 540, y: 960 })
+    expect(normalizeActionInput('android.tap', { x: 540, y: 960 })).toEqual({ x: 540, y: 960 })
 
-    expect(
-      getBackendActionInput(
-        'android.swipe',
-        { x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 },
-        {
-          coordinateMode: 'percent'
-        }
-      )
-    ).toEqual({ x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 })
+    expect(normalizeActionInput('android.swipe', { x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 })).toEqual({
+      x1: 540,
+      y1: 1500,
+      x2: 540,
+      y2: 420,
+      durationMs: 300
+    })
   })
 })
 
@@ -142,8 +189,8 @@ describe('automation builder serialization', () => {
     const model = { visionProviderId: 'provider-1', visionModelId: 'model-1' }
     const region = { left: 0.2, top: 0.3, width: 0.4, height: 0.5 }
     const form = definitionToForm({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: { name: 'Locate Żappka' },
       spec: {
         steps: [
@@ -171,7 +218,7 @@ describe('automation builder serialization', () => {
         withJson: JSON.stringify({ packageName: 'com.example.app', requireSuccess: true })
       }
     ]
-    const yaml = buildYaml({ name: 'Device steps', description: '', tags: [], steps })
+    const yaml = buildYaml({ name: 'Device steps', description: '', tags: [], inputs: [], steps })
 
     expect(yaml.match(/match: contains/g)).toHaveLength(2)
     expect(yaml).toContain('text: Żappka')
@@ -189,6 +236,7 @@ describe('automation builder serialization', () => {
       name: 'Coordinate test',
       description: '',
       tags: [],
+      inputs: [],
       steps: [step]
     })
 

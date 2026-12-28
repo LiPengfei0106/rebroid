@@ -1,48 +1,19 @@
 import { createContext, useContext } from 'react'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import type { AskedDeviceAction } from '@/shared/machine-actions/android/device-action-dialog'
 
-export type BulkAction = 'stop' | 'delete'
-/** Start runs at once; Stop and Delete ask first. */
-export type BulkRunAction = BulkAction | 'start'
-export type PendingAppAction = { action: BulkAction; app: AppGalleryItem }
-export type BulkAppProgress = {
-  apps: AppGalleryItem[]
-  removeDataOnDelete: boolean
-  accepted: number
-  failed: number
-}
+export type PendingAppAction = AskedDeviceAction<AppGalleryItem>
 
 export type AppsListContextValue = {
-  activeBulkApps: AppGalleryItem[]
-  allSelected: boolean
-  bulkAction: BulkAction | null
-  bulkProgress: BulkAppProgress | null
-  canStart: boolean
-  canStop: boolean
-  canDelete: boolean
-  closeBulkAction: () => void
-  confirmBulkAction: () => Promise<void>
-  deleteApp: (app: AppGalleryItem) => Promise<void>
-  deletableSelectedCount: number
-  exitManageMode: () => void
+  /** A change of several devices runs. */
   isBulkWorking: boolean
-  isManaging: boolean
-  openBulkAction: (action: BulkRunAction) => void
+  /** Asks before one device is stopped or deleted. */
   openPendingAppAction: (pendingAction: PendingAppAction) => void
   pendingAppAction: PendingAppAction | null
   closePendingAppAction: () => void
   confirmPendingAppAction: () => Promise<void>
   removeDataOnDelete: boolean
-  selectedIds: Set<string>
-  selectionCount: number
   startApp: (app: AppGalleryItem) => Promise<void>
-  startManaging: (initialId?: string) => void
-  startableSelectedCount: number
-  stopApp: (app: AppGalleryItem) => Promise<void>
-  stoppableSelectedCount: number
-  toggleSelected: (id: string) => void
-  selectAll: () => void
-  clearSelection: () => void
 }
 
 const AppsListContext = createContext<AppsListContextValue | null>(null)

@@ -41,10 +41,13 @@
     "switchStep": "Krok przełącznika",
     "switchStepDetail": "Krok przełącznika automatyzacji Rebroid",
     "tag": "Tag",
-    "tagDetail": "Tag automatyzacji z kolorem plakietki"
+    "tagDetail": "Tag automatyzacji z kolorem plakietki",
+    "olderFormat": "To starszy format. Zapisanie go przekształci.",
+    "wrongType": "Ten krok nie działa na: {type}",
+    "wrongState": "Ten stan nie występuje na: {type}",
+    "machineRules": "Maszyna jest zawsze wymagana i nie ma wartości domyślnej."
   },
   "workspace": {
-    "breadcrumb": "Przepływy",
     "nameLabel": "Nazwa przepływu",
     "history": "Historia edycji przepływu",
     "undo": "Cofnij",
@@ -54,7 +57,8 @@
     "editorLabel": "Edytor przepływu",
     "mode": "Tryb edytora",
     "visualMode": "Edytor wizualny",
-    "yamlMode": "YAML"
+    "yamlMode": "YAML",
+    "type": "Typ: {type}"
   },
   "aiDraft": {
     "title": "Utwórz szkic przepływu z AI",
@@ -62,10 +66,10 @@
     "modelsFailedTitle": "Nie udało się wczytać modeli planowania",
     "noModelTitle": "Dodaj model planowania",
     "modelsFailedDescription": "Odśwież edytor przepływu i spróbuj ponownie.",
-    "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Platforma → AI.",
+    "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Integracje → Dostawcy AI.",
     "openAiSettings": "Otwórz ustawienia AI",
     "promptLabel": "Opisz swój przepływ",
-    "promptPlaceholder": "Na przykład: otwórz aplikację i poczekaj na ekran główny…",
+    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} docker {Na przykład: uruchom kontener ponownie i poczekaj, aż przejdzie kontrolę stanu…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
     "preparing": "Przygotowywanie szkicu…",
     "readyTitle": "Szkic gotowy",
     "readyDescription": "Zastosuj go, aby przejrzeć i edytować wygenerowane kroki.",
@@ -94,7 +98,7 @@
     "visualMode": "Edytor wizualny",
     "yamlMode": "YAML",
     "details": "Szczegóły przepływu",
-    "schedule": "Zaplanuj przepływ…",
+    "schedule": "Zaplanuj przepływ",
     "runHistory": "Historia uruchomień",
     "delete": "Usuń",
     "detailsDescription": "Zmiany zostaną zapisane razem z przepływem.",
@@ -153,22 +157,25 @@
     "secretEmpty": "Wpisz sekret lub cofnij zmianę.",
     "required": "Wymagane przy uruchomieniu",
     "remove": "Usuń dane wejściowe",
-    "apply": "Zastosuj zmiany"
+    "apply": "Zastosuj zmiany",
+    "machineChip": "Maszyna: {type}",
+    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu i w harmonogramie."
   },
   "starts": {
     "loadFailed": "Nie udało się wczytać wyzwalaczy przepływu i ostatniego uruchomienia",
     "retry": "Ponów",
     "editScheduleNamed": "Edytuj harmonogram {name}",
     "paused": "Wstrzymany",
-    "scheduleDetails": "· {target} · {zone}",
+    "scheduleDetails": "· <target></target> · {zone}",
     "schedulerTime": "Czas harmonogramu",
     "nextRun": "Następne <time></time> (twój czas)",
+    "notStarted": "Ostatnie uruchomienie się nie rozpoczęło. {reason}",
     "scheduleActions": "Akcje harmonogramu {name}",
     "editSchedule": "Edytuj harmonogram",
     "pauseSchedule": "Wstrzymaj harmonogram",
     "resumeSchedule": "Wznów harmonogram",
     "removeSchedule": "Usuń harmonogram",
-    "incomingWebhook": "Przychodzący webhook · {target}",
+    "incomingWebhook": "Przychodzący webhook · <target></target>",
     "latestDelivery": "Ostatnie dostarczenie · {status} · <time></time>",
     "needsReview": "Przepływ się zmienił. Sprawdź dane wejściowe przed następnym dostarczeniem.",
     "removeListener": "Usuń z tego przepływu",
@@ -186,11 +193,11 @@
     "defaultWebhookName": "Webhook {name}",
     "title": "Dodaj wyzwalacz",
     "chooseDescription": "Wybierz, co uruchamia {name}.",
-    "dirtyNote": "Wyzwalacze uruchamiają zapisany przepływ, więc najpierw zapisz ostatnie zmiany.",
+    "dirtyNote": "Najpierw zapisz zmiany. Wyzwalacze zawsze korzystają z zapisanej wersji przepływu pracy.",
     "scheduleTile": "Harmonogram",
     "scheduleTileDescription": "Uruchamiaj o ustalonych porach, na przykład w każdy dzień roboczy o 9:00.",
     "webhookTile": "Przychodzący webhook",
-    "webhookTileDescription": "Uruchamiaj, gdy inna usługa wyśle żądanie na adres URL.",
+    "webhookTileDescription": "Uruchamiaj po otrzymaniu żądania HTTP na adres webhooka.",
     "addedTitle": "Dodano wyzwalacz webhook",
     "addedDescription": "Żądania na ten adres URL uruchamiają {name}. Skopiuj go teraz do usługi wysyłającej: nie zostanie pokazany ponownie.",
     "copyUrl": "Kopiuj URL",
@@ -201,18 +208,35 @@
     "createdNotice": "Utworzono {name}. Skopiuj teraz jego adres URL: jest pokazywany tylko raz.",
     "useExisting": "Użyj istniejącego webhooka",
     "createNew": "Utwórz nowy webhook",
-    "existingDescription": "Każdy połączony z nim przepływ uruchamia się, gdy webhook otrzyma żądanie.",
+    "existingDescription": "Przychodzące żądanie uruchamia wszystkie przepływy pracy powiązane z tym webhookiem.",
     "choosePlaceholder": "Wybierz webhook",
     "nameLabel": "Nazwa webhooka",
     "nameDescription": "Adres URL otrzymasz po dodaniu wyzwalacza.",
     "requestOptions": "Opcje żądania",
     "requestSummary": "· {methods}{expires, select, true { · wygasa} other {}}",
-    "device": "Urządzenie",
     "back": "Wstecz",
     "close": "Zamknij",
     "cancel": "Anuluj",
     "creating": "Tworzenie…",
     "adding": "Dodawanie…",
     "createAndAdd": "Utwórz webhook i dodaj wyzwalacz"
+  },
+  "unsupportedSteps": {
+    "title": "Te kroki nie działają na {type, select, android {Androidzie} docker {kontenerach Dockera} other {maszynach wirtualnych}}",
+    "statesTitle": "{count, plural, one {Oczekiwany stan nie występuje} other {Oczekiwane stany nie występują}} na {type, select, android {Androidzie} docker {kontenerach Dockera} other {maszynach wirtualnych}}",
+    "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
+  },
+  "chooseType": {
+    "title": "Na czym ma działać ten przepływ?",
+    "description": "Maszynę wybierasz przy uruchamianiu i w każdym harmonogramie."
+  },
+  "changeType": {
+    "title": "Zmień typ",
+    "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
+    "label": "Typ maszyny",
+    "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} docker {kontenera} other {maszyny wirtualnej}}.",
+    "listeners": "{count, plural, one {# odbiornik webhooka nie zadziała, dopóki nie otrzyma} few {# odbiorniki webhooków nie zadziałają, dopóki nie otrzymają} many {# odbiorników webhooków nie zadziała, dopóki nie otrzyma} other {# odbiornika webhooka nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} other {maszyny wirtualnej}}.",
+    "startsUnknown": "{type, select, android {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają urządzenia.} docker {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają kontenera. Odbiorniki webhooków przestaną uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera.} other {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej.}}",
+    "listenersStop": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera."
   }
 }

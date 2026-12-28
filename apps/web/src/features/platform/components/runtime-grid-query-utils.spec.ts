@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlatformGridHref, createInventoryFilters } from './runtime-grid-query-utils'
+import { buildPlatformGridHref, hostFilterLabel, inventoryFilterState } from './runtime-grid-query-utils'
 
 describe('orchestrator grid query utils', () => {
   it('clears filters while preserving the chosen inventory scope, search and sort', () => {
@@ -8,8 +8,10 @@ describe('orchestrator grid query utils', () => {
       for (const application of [undefined, '', 'app/1']) {
         for (const name of ['', 'Device', undefined]) {
           const patches: Partial<Query>[] = []
-          const filters = createInventoryFilters<Query>(patch => patches.push(patch))
-          filters.add('application', 'Application', application ? (name ?? application) : undefined, undefined)
+          const filters = inventoryFilterState<Query>(
+            [{ id: 'application', label: 'Application', value: application ? (name ?? application) : undefined }],
+            patch => patches.push(patch)
+          )
           expect(filters.activeFilters.map(filter => filter.value)).toEqual([
             ...(application ? [name ?? application] : [])
           ])
@@ -18,27 +20,44 @@ describe('orchestrator grid query utils', () => {
           filters.resetFilters()
           expect(
             buildPlatformGridHref({
-              basePath: '/runtime/containers',
+              basePath: '/admin/docker/containers',
               gridQuery: { ownership, application, q: 'new search', sort: 'name:desc' },
               patch: patches[patches.length - 1]
             })
           ).toBe(
             ownership === 'all'
-              ? '/runtime/containers?ownership=all&q=new+search&sort=name%3Adesc'
-              : '/runtime/containers?q=new+search&sort=name%3Adesc'
+              ? '/admin/docker/containers?ownership=all&q=new+search&sort=name%3Adesc'
+              : '/admin/docker/containers?q=new+search&sort=name%3Adesc'
           )
         }
       }
     }
   })
 
+  it('names the filtered host, or shows the id of one that is gone', () => {
+    const read = { hosts: [{ id: 'local', name: 'This host' }] }
+    expect(hostFilterLabel(read, 'local')).toBe('This host')
+    expect(hostFilterLabel(read, 'gone')).toBe('gone')
+    expect(hostFilterLabel(read, undefined)).toBeUndefined()
+  })
+
+  it('keeps the host in the address', () => {
+    expect(
+      buildPlatformGridHref({
+        basePath: '/admin/docker/images',
+        gridQuery: { q: 'redroid', host: 'local' },
+        patch: { q: 'base' }
+      })
+    ).toBe('/admin/docker/images?q=base&host=local')
+  })
+
   it('builds platform grid hrefs from current query and patch values', () => {
     expect(
       buildPlatformGridHref({
-        basePath: '/runtime/images',
+        basePath: '/admin/docker/images',
         gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc' },
         patch: { q: 'base' }
       })
-    ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc')
+    ).toBe('/admin/docker/images?q=base&sort=createdAt%3Adesc')
   })
 })

@@ -1,4 +1,5 @@
-import type { ShortcutInvocationDto } from '../dto/shortcut-invocation.dto';
+import type { ShortcutInvocation } from '@rebroid/core/contracts/automation-runs';
+import type { AutomationRunTargetKind } from '../entities/automation-run.entity';
 
 export enum AutomationRunStartPolicy {
   RequireRunning = 'require-running',
@@ -8,9 +9,12 @@ export enum AutomationRunStartPolicy {
 export interface AutomationRunTargetOptions {
   apiGrant?: import('../persistence/api-run-receipt').ApiRunGrant;
   inputs?: Record<string, string>;
-  shortcutInvocation?: ShortcutInvocationDto;
+  shortcutInvocation?: ShortcutInvocation;
   targetDeviceId?: string | null;
-  targetKind?: 'managed' | 'external';
+  targetKind?: AutomationRunTargetKind;
+  /** The libvirt host of a virtual machine, whose UUID is in `targetDeviceId`. */
+  targetHostId?: string;
+  /** The attachment of an external device, or the id of the container named in `targetDeviceId`. */
   targetAttachmentId?: string | null;
   targetProfileMode?: string | null;
   targetProfileName?: string | null;

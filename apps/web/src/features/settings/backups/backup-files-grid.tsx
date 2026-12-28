@@ -6,17 +6,22 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
 import { backupJobProgress } from '@/shared/model/backups/backup-presentation'
 import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import {
+  DataGridBulkActionsContext,
+  DataGridBulkButtons,
+  type DataGridBulkAction
+} from '@/shared/ui/data-grid/data-grid-bulk-actions'
+import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import type { Formatters } from '@/lib/formatters'
@@ -36,7 +41,7 @@ const isFileRowId = (id: string) => !id.startsWith(jobRowIdPrefix)
 const fileCreatedAt = (file: BackupFile) => file.manifest?.createdAt ?? file.modifiedAt
 const rowCreatedAt = (row: BackupRow) => (row.kind === 'file' ? fileCreatedAt(row.file) : row.job.createdAt)
 
-const emptyCell = <span className='text-foreground-subtle'>{'—'}</span>
+const emptyCell = <DataGridEmpty />
 
 type GridTranslator = ReturnType<typeof useTranslations<'settingsBackups.grid'>>
 
@@ -140,12 +145,7 @@ const FailedJobCell = ({ job }: { job: BackupJob }) => {
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
       <span className='truncate font-medium text-danger'>{t('failed')}</span>
-      <span
-        title={reason}
-        className='truncate text-xs text-foreground-muted'
-      >
-        {t('noPartialFile', { reason })}
-      </span>
+      <span className='truncate text-xs text-foreground-muted'>{t('noPartialFile', { reason })}</span>
     </div>
   )
 }
@@ -222,8 +222,7 @@ const createBackupColumns = ({
     size: 104,
     meta: {
       label: t('columns.version'),
-      compactSlot: 'details',
-      showCompactLabel: true,
+      mobile: 'hidden',
       skeleton: { kind: 'text', width: 'w-16' }
     },
     cell: ({ row: { original: row } }) =>
@@ -245,7 +244,7 @@ const createBackupColumns = ({
       const { text, title } = skippedSummary(t, row.file)
       return (
         <span
-          title={title}
+          data-grid-hint={title}
           className={title ? 'text-warning' : 'text-foreground-muted'}
         >
           {text}
@@ -325,13 +324,23 @@ export const BackupFilesGrid = ({
 }) => {
   const t = useTranslations('settingsBackups.grid')
   const formatters = useFormatters()
-  const failureText = useFailureText()
   const [pendingDelete, setPendingDelete] = useState<BackupFile[] | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string>()
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const { run, pending: deleting, failure, clearFailure } = useAction()
+  const [storedIds, setSelectedIds] = useState<Set<string>>(new Set())
   // Files deleted elsewhere drop out of the selection.
-  const selectedFiles = files.filter(file => selectedIds.has(file.fileName))
+  const selectedFiles = files.filter(file => storedIds.has(file.fileName))
+  const selectedIds = new Set(selectedFiles.map(file => file.fileName))
+  const bulkActions: DataGridBulkAction[] = [
+    {
+      id: 'delete',
+      icon: IconTrash,
+      label: t('deleteSelected'),
+      menuLabel: t('deleteSelectedCount', { count: selectedFiles.length }),
+      tone: 'danger',
+      disabled: deleting,
+      onSelect: () => setPendingDelete(selectedFiles)
+    }
+  ]
   const rows: BackupRow[] = [
     ...jobs.map(job => ({ kind: 'job' as const, job })),
     ...files.map(file => ({ kind: 'file' as const, file }))
@@ -342,128 +351,111 @@ export const BackupFilesGrid = ({
   )
   const confirmDelete = async () => {
     if (!pendingDelete) return
-    setDeleting(true)
-    setDeleteError(undefined)
-    try {
-      if (pendingDelete.length === 1) {
-        await onDelete(pendingDelete[0])
-        setSelectedIds(current => new Set([...current].filter(name => name !== pendingDelete[0].fileName)))
-      } else {
-        const deleted = await onDeleteMany(pendingDelete)
-        setSelectedIds(current => new Set([...current].filter(name => !deleted.has(name))))
-      }
-      setPendingDelete(null)
-    } catch (error) {
-      setDeleteError(failureText.message(error, t('deleteFailed')))
-    } finally {
-      setDeleting(false)
-    }
+    await run(
+      async () => {
+        if (pendingDelete.length === 1) {
+          await onDelete(pendingDelete[0])
+          setSelectedIds(current => new Set([...current].filter(name => name !== pendingDelete[0].fileName)))
+        } else {
+          const deleted = await onDeleteMany(pendingDelete)
+          setSelectedIds(current => new Set([...current].filter(name => !deleted.has(name))))
+        }
+        setPendingDelete(null)
+      },
+      { fallback: t('deleteFailed') }
+    )
   }
 
   return (
     <>
-      <DataGrid
-        columns={columns}
-        data={rows}
-        fillPage
-        getRowId={rowId}
-        sorting={newestFirst}
-        minWidth='48rem'
-        loading={loading ? { rowCount: 3, rowMenu: true } : false}
-        emptyState={
-          <DataGridEmptyState
-            artwork='files'
-            artworkSize='page'
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
-          />
-        }
-        selection={{
-          selectedIds,
-          onSelectedIdsChange: setSelectedIds,
-          disabled: loading || deleting,
-          canSelectId: isFileRowId
-        }}
-        rowQuickAction={({ original: row }) =>
-          row.kind === 'file' ? (
-            <DownloadLink file={row.file} />
-          ) : (
-            <JobQuickAction
-              job={row.job}
-              cancelling={cancelling}
-              onCancel={onCancelJob}
-              onDismiss={onDismissJob}
+      <DataGridBulkActionsContext value={bulkActions}>
+        <DataGrid
+          columns={columns}
+          data={rows}
+          fillPage
+          getRowId={rowId}
+          sorting={newestFirst}
+          minWidth='48rem'
+          loading={loading ? { rowCount: 3, rowMenu: true } : false}
+          emptyState={
+            <DataGridEmptyState
+              artwork='files'
+              artworkSize='page'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
-          )
-        }
-        rowContextMenu={({ original: row }) => {
-          if (row.kind === 'job')
-            return row.job.status === 'failed' ? (
-              <ContextMenuItem onSelect={() => onDismissJob(row.job)}>
-                <IconX className='size-4' />
-                {t('dismiss')}
-              </ContextMenuItem>
+          }
+          selection={{
+            selectedIds,
+            onSelectedIdsChange: setSelectedIds,
+            disabled: loading || deleting,
+            canSelectId: isFileRowId
+          }}
+          rowQuickAction={({ original: row }) =>
+            row.kind === 'file' ? (
+              <DownloadLink file={row.file} />
             ) : (
-              <ContextMenuItem
-                variant='danger'
-                disabled={cancelling}
-                onSelect={() => onCancelJob(row.job)}
-              >
-                <IconX className='size-4' />
-                {t('cancelBackup')}
-              </ContextMenuItem>
+              <JobQuickAction
+                job={row.job}
+                cancelling={cancelling}
+                onCancel={onCancelJob}
+                onDismiss={onDismissJob}
+              />
             )
-          const { file } = row
-          return (
-            <>
-              <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
-                <IconDownload className='size-4' />
-                {t('downloadAction')}
-              </ContextMenuItem>
-              {file.manifest ? (
-                <ContextMenuItem
-                  disabled={restoreDisabled}
-                  onSelect={() => onRestore(file)}
-                >
-                  <IconRestore className='size-4' />
-                  {t('restore')}
+          }
+          rowContextMenu={({ original: row }) => {
+            if (row.kind === 'job')
+              return row.job.status === 'failed' ? (
+                <ContextMenuItem onSelect={() => onDismissJob(row.job)}>
+                  <IconX className='size-4' />
+                  {t('dismiss')}
                 </ContextMenuItem>
-              ) : null}
-              {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
+              ) : (
                 <ContextMenuItem
                   variant='danger'
-                  onSelect={() => setPendingDelete(selectedFiles)}
+                  disabled={cancelling}
+                  onSelect={() => onCancelJob(row.job)}
+                >
+                  <IconX className='size-4' />
+                  {t('cancelBackup')}
+                </ContextMenuItem>
+              )
+            const { file } = row
+            return (
+              <>
+                <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
+                  <IconDownload className='size-4' />
+                  {t('downloadAction')}
+                </ContextMenuItem>
+                {file.manifest ? (
+                  <ContextMenuItem
+                    disabledReason={restoreDisabled ? t('restoreBlocked') : null}
+                    onSelect={() => onRestore(file)}
+                  >
+                    <IconRestore className='size-4' />
+                    {t('restore')}
+                  </ContextMenuItem>
+                ) : null}
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant='danger'
+                  onSelect={() => setPendingDelete([file])}
                 >
                   <IconTrash className='size-4' />
-                  {t('deleteSelectedCount', { count: selectedFiles.length })}
+                  {t('delete')}
                 </ContextMenuItem>
-              ) : null}
-              <ContextMenuItem
-                variant='danger'
-                onSelect={() => setPendingDelete([file])}
-              >
-                <IconTrash className='size-4' />
-                {t('delete')}
-              </ContextMenuItem>
-            </>
-          )
-        }}
-      />
+              </>
+            )
+          }}
+        />
+      </DataGridBulkActionsContext>
       <DataGridSelectionBar
         floating
         active={selectedFiles.length > 0}
         count={selectedFiles.length}
         onClear={() => setSelectedIds(new Set())}
       >
-        <Button
-          type='button'
-          variant='danger-ghost'
-          disabled={deleting}
-          onClick={() => setPendingDelete(selectedFiles)}
-        >
-          <IconTrash className='size-4' />
-          {t('deleteSelected')}
-        </Button>
+        <DataGridBulkButtons actions={bulkActions} />
       </DataGridSelectionBar>
       <ConfirmMutationDialog
         open={pendingDelete !== null}
@@ -472,12 +464,12 @@ export const BackupFilesGrid = ({
         confirmLabel={t('deleteConfirm', { count: Math.max(1, pendingDelete?.length ?? 1) })}
         pendingLabel={t('deleting')}
         pending={deleting}
-        error={deleteError}
+        error={failure?.message}
         onConfirm={() => void confirmDelete()}
         onOpenChange={open => {
           if (!open) {
             setPendingDelete(null)
-            setDeleteError(undefined)
+            clearFailure()
           }
         }}
       />

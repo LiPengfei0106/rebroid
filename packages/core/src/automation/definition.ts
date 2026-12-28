@@ -1,5 +1,7 @@
-export const AUTOMATION_API_VERSION = "rebroid.io/automation/v2" as const;
-export const AUTOMATION_KIND = "AndroidAutomation" as const;
+import type { WorkflowMachineType } from "./machine-types";
+
+export const AUTOMATION_API_VERSION = "rebroid.io/automation/v3" as const;
+export const AUTOMATION_KIND = "Workflow" as const;
 
 export type AutomationValueType =
   "string" | "number" | "boolean" | "array" | "object" | "unknown";
@@ -268,12 +270,34 @@ export const visitAutomationSteps = (
   }
 };
 
-export interface WorkflowInputDeclaration {
+/**
+ * True for a step that uses the platform's AI providers: the AI step, or a
+ * vision step that names a provider or model. The names can also be bindings
+ * whose value is known only while the workflow runs.
+ */
+export const stepUsesAi = (step: AutomationDefinitionStep): boolean =>
+  "uses" in step &&
+  (step.uses === "ai.run" ||
+    Boolean(step.with.visionProviderId) ||
+    Boolean(step.with.visionModelId));
+
+/** A text or a secret that a run, a schedule, a webhook listener or a shortcut fills in. */
+export interface WorkflowValueInput {
   key: string;
   type: "text" | "secret";
   required?: boolean;
   default?: string;
 }
+
+/** What the workflow runs on. The machine is picked for each run and is never a value. */
+export interface WorkflowMachineInput {
+  key: string;
+  type: WorkflowMachineType;
+  required: true;
+}
+
+export type WorkflowInputDeclaration =
+  WorkflowValueInput | WorkflowMachineInput;
 
 export interface AutomationDefinition {
   apiVersion: typeof AUTOMATION_API_VERSION;

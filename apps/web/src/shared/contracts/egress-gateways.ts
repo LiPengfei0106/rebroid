@@ -1,22 +1,27 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type {
+  EgressGateway,
+  EgressGatewayAttachPlan as OrchestratorAttachPlan,
+  EgressGatewayAttachResult
+} from '@rebroid/core/contracts/egress-gateways'
 
-export type EgressGateway = OrchestratorApiSchemas['EgressGatewayDto']
+export type {
+  AttachEgressGateway as AttachEgressGatewayInput,
+  CreateEgressGateway as CreateEgressGatewayInput,
+  EgressGateway,
+  EgressGatewayAttachResult,
+  EgressGatewayCandidate,
+  EgressGatewayCandidates,
+  EgressGatewayExitIpTest,
+  EgressGatewayList,
+  RebuildEgressGateway as RebuildEgressGatewayInput,
+  UpdateEgressGateway as UpdateEgressGatewayInput
+} from '@rebroid/core/contracts/egress-gateways'
 export type EgressGatewayState = EgressGateway['state']
-export type EgressGatewaysAvailability = OrchestratorApiSchemas['EgressGatewaysAvailabilityDto']
-export type EgressGatewayList = OrchestratorApiSchemas['EgressGatewayListDto']
-export type EgressGatewayCandidate = OrchestratorApiSchemas['EgressGatewayCandidateDto']
-export type EgressGatewayCandidates = OrchestratorApiSchemas['EgressGatewayCandidatesDto']
-export type CreateEgressGatewayInput = OrchestratorApiSchemas['CreateEgressGatewayDto']
-export type UpdateEgressGatewayInput = OrchestratorApiSchemas['UpdateEgressGatewayDto']
-export type EgressGatewayExitIpTest = OrchestratorApiSchemas['EgressGatewayExitIpTestDto']
 /** The parts of the orchestrator's attach plan the attach dialog shows. */
 export type EgressGatewayAttachPlan = Pick<
-  OrchestratorApiSchemas['EgressGatewayAttachPlanDto'],
+  OrchestratorAttachPlan,
   'containerName' | 'containerFound' | 'dependents' | 'egressNetworkName' | 'networkProblem'
 >
-export type EgressGatewayAttachResult = OrchestratorApiSchemas['EgressGatewayAttachResultDto']
-export type AttachEgressGatewayInput = OrchestratorApiSchemas['AttachEgressGatewayDto']
-export type RebuildEgressGatewayInput = OrchestratorApiSchemas['RebuildEgressGatewayDto']
 
 /**
  * How an attach or rebuild ended: `done` with what Rebroid did, or `restart-needed` when only a restart of the
@@ -26,7 +31,10 @@ export type RebuildEgressGatewayInput = OrchestratorApiSchemas['RebuildEgressGat
 export type EgressGatewayAttachOutcome =
   { status: 'done'; result: EgressGatewayAttachResult } | { status: 'restart-needed' }
 
-/** A device the orchestrator names when it refuses a change because the device uses a gateway. */
-export type EgressRoutedDevice = { id: string; name: string }
+/** What besides an Android device can use a gateway. */
+export const egressUserKinds = ['container', 'workspace'] as const
+
+/** What the orchestrator names when it refuses a change because it uses a gateway: a device, unless it has a kind. */
+export type EgressRoutedDevice = { id: string; name: string; kind?: (typeof egressUserKinds)[number] }
 
 export type EgressGatewayOption = { id: string; name: string; state: EgressGatewayState }

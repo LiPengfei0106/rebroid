@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { isFeatureEffective } from './feature-availability'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const feature = (overrides: Partial<FeatureFlagState>): FeatureFlagState => ({
-  key: 'feature.display-virtual',
-  owner: 'display',
-  description: 'Virtual display.',
-  revision: 1,
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  effective: true,
-  syncStatus: 'applied',
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
+  ...previewFeature('feature.display-virtual', 'display', 'Virtual display.'),
   ...overrides
 })
 
@@ -36,5 +23,12 @@ describe('isFeatureEffective', () => {
   it('denies a missing manifest or an absent feature', () => {
     expect(isFeatureEffective(null, 'feature.display-virtual')).toBe(false)
     expect(isFeatureEffective(manifest(feature({})), 'feature.workflows')).toBe(false)
+  })
+
+  it('keeps Docker and Android shown while the manifest cannot be read, and only then', () => {
+    expect(isFeatureEffective(null, 'feature.docker')).toBe(true)
+    expect(isFeatureEffective(undefined, 'feature.android')).toBe(true)
+    const off = feature({ key: 'feature.android', owner: 'android-apps', enabled: false, effective: false })
+    expect(isFeatureEffective(manifest(off), 'feature.android')).toBe(false)
   })
 })

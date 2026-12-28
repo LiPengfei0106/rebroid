@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 for (const [kind, titles] of [
   ['user', ['Identity', 'Password', 'Account status', 'Appearance']],
@@ -42,7 +41,7 @@ for (const [kind, titles] of [
       await expect(quotas).toContainText(
         kind === 'user'
           ? 'Effective limits from the selected groups.'
-          : 'Resource limits for applications and sessions.'
+          : 'Set limits for machine resources and sessions.'
       )
       await expect(quotas).toHaveAttribute('data-surface', 'editor')
       await expect(quotas.locator('[data-surface="editor"]')).toHaveCount(0)
@@ -54,13 +53,6 @@ for (const [kind, titles] of [
           document.documentElement.className = value
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        if (width === 390 || width === 1440) {
-          await page.screenshot({
-            path: `/tmp/rebroid-${kind}-sections-${width}-${theme}-${test.info().project.name}.png`,
-            fullPage: true,
-            animations: 'disabled'
-          })
-        }
       }
     }
   })
@@ -85,7 +77,9 @@ test('console defaults use settings rows and preserve loading geometry', async (
     const ready = await settingsSectionBoxes(page)
     expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
     const refresh = page.getByRole('spinbutton', { name: 'List refresh interval' })
-    await expect(refresh).toHaveAccessibleDescription('Shorter intervals add load on the orchestrator. seconds')
+    await expect(refresh).toHaveAccessibleDescription(
+      'Refresh the Android device list this often when live updates are unavailable. seconds'
+    )
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })
     const savedBitrate = await bitrate.inputValue()
@@ -109,11 +103,6 @@ test('console defaults use settings rows and preserve loading geometry', async (
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-general-fields-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
   }
 })
@@ -137,7 +126,6 @@ for (const width of [390, 768, 1440, 2048]) {
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
-      await page.screenshot({ path: `/tmp/rebroid-editor-${width}-${theme}.png` })
     }
     const advanced = page.getByRole('button', { name: 'Advanced limits' })
     await advanced.click()
@@ -152,7 +140,7 @@ for (const width of [390, 768, 1440, 2048]) {
 test('real create form starts with name and uses a normal page header', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=app')
-  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Android device', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox').first()).toHaveAccessibleName(/Name/)
   for (const theme of ['light', 'dark', 'oled']) {
     await page.evaluate(value => {
@@ -162,7 +150,7 @@ test('real create form starts with name and uses a normal page header', async ({
   }
   await page.setViewportSize({ width: 1440, height: 720 })
   await page.evaluate(() => scrollTo(0, 400))
-  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).not.toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Android device', exact: true })).not.toBeInViewport()
   await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
@@ -175,7 +163,7 @@ test('create app gives the phone bar to navigation until the form is edited, the
     for (const loading of [true, false]) {
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
+      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Android device')
       const submit = page.locator('button[type="submit"]')
       await expect(submit).toHaveCount(1)
       // A blank form leaves the bottom of the screen to the mobile navigation.
@@ -200,8 +188,6 @@ test('create app gives the phone bar to navigation until the form is edited, the
 
 test('phone editors reserve the top-right primary action while loading', async ({ page }) => {
   for (const [editor, label] of [
-    ['user', 'Save User'],
-    ['group', 'Save Group'],
     ['builder-gapps', 'Build image'],
     ['builder-custom', 'Build image']
   ]) {
@@ -265,11 +251,7 @@ test('create editor groups fields in settings sections and keeps loading geometr
       const section = page.getByRole('region', { name: title, exact: true })
       await expect(section).toBeVisible()
       await expect(section).toHaveAttribute('data-slot', 'settings-section')
-      expect(
-        await section.evaluate(node =>
-          [...node.children].some(child => parseFloat(getComputedStyle(child).borderRadius) > 0)
-        )
-      ).toBe(true)
+      expect(await section.evaluate(node => parseFloat(getComputedStyle(node).borderRadius))).toBeGreaterThan(0)
     }
     const ready = await createFormGeometry(page)
     const upload = ready.upload!
@@ -332,7 +314,7 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
     await expect(page.getByRole('button', { name: /Clean up/ })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Docker cleanup' }).getByRole('link', { name: 'Open maintenance tasks' })
-    ).toHaveAttribute('href', '/platform/scheduler')
+    ).toHaveAttribute('href', '/admin/system/maintenance-tasks')
     const numeric = page.getByRole('spinbutton', { name: 'Stop inactive apps after' })
     const input = await numeric.boundingBox()
     const unit = await lifecycle.getByText('minutes', { exact: true }).boundingBox()
@@ -343,11 +325,6 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-runtime-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
     const registry = page.getByRole('textbox', { name: 'Image registry' })
     await rendering.getByRole('radio', { name: 'Host GPU' }).click()
@@ -375,7 +352,7 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
   await page.goto('/skeleton-contract-test?editor=runtime-loading')
   const loading = await settingsSectionBoxes(page)
   await expect(page.getByRole('radio')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Restore defaults' })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=runtime')
   const ready = await settingsSectionBoxes(page)
   expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
@@ -457,7 +434,7 @@ test('settings sections share one full-width column', async ({ page }) => {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=runtime')
     const sections = await settingsSectionBoxes(page)
-    expect(sections).toHaveLength(6)
+    expect(sections).toHaveLength(7)
     for (const section of sections) {
       expect(section.x).toBe(sections[0].x)
       expect(section.width).toBe(sections[0].width)

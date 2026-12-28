@@ -5,23 +5,24 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { AiProviderModelDownload } from '@rebroid/core/contracts/ai-providers';
 import {
   normalizeAiModel,
   normalizeDefaultModel,
   text,
 } from './ai-provider-settings';
 import { replaceAiProvider, requireAiProvider } from './ai-provider-catalog';
+import { openAiProvider } from './ai-provider-keys';
 import {
   aiProviderErrorMessage,
   providerDiagnosticMessage,
 } from './utils/ai-provider-health.utils';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
-import type { AutomationAiProviderModelDownloadDto } from './dto/automation-ai-provider-download.dto';
 import { downloadOllamaModel } from '../ai-provider/ollama-model-download';
 
 type ActiveDownload = {
   endpoint: string;
-  job: AutomationAiProviderModelDownloadDto;
+  job: AiProviderModelDownload;
 };
 
 const maxFinishedDownloads = 128;
@@ -30,10 +31,7 @@ const normalizeEndpoint = (baseUrl: string) => baseUrl.replace(/\/+$/, '');
 @Injectable()
 export class AiProviderModelDownloadService {
   private readonly active = new Map<string, ActiveDownload>();
-  private readonly finished = new Map<
-    string,
-    AutomationAiProviderModelDownloadDto
-  >();
+  private readonly finished = new Map<string, AiProviderModelDownload>();
 
   constructor(private readonly store: OrchestratorSettingsStore) {}
 
@@ -60,8 +58,9 @@ export class AiProviderModelDownloadService {
       return { ...existing.job };
     }
 
+    const { apiKey } = openAiProvider(provider);
     const now = new Date().toISOString();
-    const job: AutomationAiProviderModelDownloadDto = {
+    const job: AiProviderModelDownload = {
       id: randomUUID(),
       providerId,
       modelId: id,
@@ -78,7 +77,7 @@ export class AiProviderModelDownloadService {
     const download = { endpoint, job };
     this.active.set(job.id, download);
     const acknowledgement = { ...job };
-    void this.runDownload(download, provider.apiKey ?? null);
+    void this.runDownload(download, apiKey ?? null);
     return acknowledgement;
   }
 
@@ -155,8 +154,8 @@ export class AiProviderModelDownloadService {
   }
 
   private updateDownload(
-    job: AutomationAiProviderModelDownloadDto,
-    patch: Partial<AutomationAiProviderModelDownloadDto>,
+    job: AiProviderModelDownload,
+    patch: Partial<AiProviderModelDownload>,
   ) {
     Object.assign(job, patch, { updatedAt: new Date().toISOString() });
   }

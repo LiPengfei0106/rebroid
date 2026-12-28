@@ -16,12 +16,14 @@ import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-con
 import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { canBrowseApks, resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
 import { canConfigureEgress, showsEgressRoute } from '@/shared/permissions/network'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { DetailFields } from '@/shared/ui/detail-fields'
+import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { AppResourceLayout, AppResourceOverviewLayout } from './app-resource-layout'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { AppViewerStatusSection } from './app-viewer-status-section'
 import { useApplicationViewerApp } from './application-viewer-context'
@@ -30,12 +32,11 @@ import type { InspectedContainerCommand } from '@/features/applications/manage/a
 
 export const AppResourceHome = ({
   view,
-  activity,
-  inspectedCommand
+  children
 }: {
   view: 'overview' | 'activity' | 'diagnostics'
-  activity?: ReactNode
-  inspectedCommand?: InspectedContainerCommand | null
+  /** What the server adds: the activity table, or the technical details among the diagnostics. */
+  children?: ReactNode
 }) => {
   const {
     app,
@@ -98,14 +99,7 @@ export const AppResourceHome = ({
           }
         />
       ) : null}
-      {view === 'activity'
-        ? (activity ?? (
-            <Notice
-              title={t('activityUnavailableTitle')}
-              description={t('activityUnavailableDescription')}
-            />
-          ))
-        : null}
+      {view === 'activity' ? children : null}
       {view === 'diagnostics' ? (
         <div className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6'>
           {canViewDetails ? <AppResourceUsage app={app} /> : null}
@@ -116,13 +110,7 @@ export const AppResourceHome = ({
               viewerStartup={viewerStartup}
             />
           ) : null}
-          {canViewDetails ? (
-            <AppManageTechnicalDetails
-              app={app}
-              canViewInfrastructure={canViewInfrastructure}
-              inspectedCommand={inspectedCommand}
-            />
-          ) : null}
+          {canViewDetails ? children : null}
           {canViewLogs ? (
             <Section
               surface='plain'
@@ -143,6 +131,18 @@ export const AppResourceHome = ({
         </div>
       ) : null}
     </AppResourceLayout>
+  )
+}
+
+/** The technical details of the open device, with the container command the server read. */
+export const AppTechnicalDetails = ({ inspectedCommand }: { inspectedCommand?: InspectedContainerCommand | null }) => {
+  const { app, canViewInfrastructure } = useApplicationViewerApp()
+  return (
+    <AppManageTechnicalDetails
+      app={app}
+      canViewInfrastructure={canViewInfrastructure}
+      inspectedCommand={inspectedCommand}
+    />
   )
 }
 
@@ -182,14 +182,14 @@ export const AppConfigurationSummary = ({
               app?.uploadedApkId && app.apkOriginalName ? (
                 <span className='grid justify-items-start gap-1'>
                   {allowApkBrowsing ? (
-                    <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
+                    <ResourceLink href={pagePath('/registry/apks/[id]', { id: app.uploadedApkId })}>
                       {app.apkOriginalName}
                     </ResourceLink>
                   ) : (
                     app.apkOriginalName
                   )}
                   {canReviewApks && (
-                    <ResourceLink href={`/admin/apk-review?app=${encodeURIComponent(app.id)}`}>
+                    <ResourceLink href={withQuery(pagePath('/registry/apks'), { app: app.id })}>
                       {t('reviewApk')}
                     </ResourceLink>
                   )}
@@ -202,7 +202,12 @@ export const AppConfigurationSummary = ({
             label: t('runtimeImage'),
             value:
               canViewInfrastructure && app?.containerImage ? (
-                <ResourceLink href={`/runtime/images/${encodeURIComponent(app?.containerImage)}`}>
+                <ResourceLink
+                  href={pagePath('/admin/docker/images/[hostId]/[id]', {
+                    hostId: localDockerHostId,
+                    id: app.containerImage
+                  })}
+                >
                   {app?.containerImage}
                 </ResourceLink>
               ) : (

@@ -2,11 +2,6 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { posix } from 'node:path';
 
 const dataDirectory = '/data';
-export const downloadSubdirectories = ['media', '0', 'Download'] as const;
-export const downloadDirectory = posix.join(
-  dataDirectory,
-  ...downloadSubdirectories,
-);
 const sharedStorageDirectory = posix.join(dataDirectory, 'media', '0');
 
 // Who may change files where: everyone, or only the device's shared storage.
@@ -37,7 +32,7 @@ export function assertRuntimeFileWritable(
   throw new ForbiddenException({
     statusCode: 403,
     code: 'runtime_file_scope',
-    message: `Only administrators can change files outside ${root} while devices run privileged.`,
+    message: `Only administrators can change files outside ${root} while devices can reach the host.`,
   });
 }
 

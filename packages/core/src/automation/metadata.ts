@@ -131,6 +131,24 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     description: "Profile name selected for this run.",
   },
   {
+    key: "target.id",
+    label: "Machine ID",
+    type: "string",
+    description: "ID of the machine this run works on.",
+  },
+  {
+    key: "target.name",
+    label: "Machine name",
+    type: "string",
+    description: "Name of the machine this run works on.",
+  },
+  {
+    key: "target.kind",
+    label: "Machine kind",
+    type: "string",
+    description: "device, virtual-machine or container.",
+  },
+  {
     key: "device.id",
     label: "Device ID",
     type: "string",
@@ -143,16 +161,10 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     description: "Managed or external.",
   },
   {
-    key: "device.packageName",
-    label: "Package name",
-    type: "string",
-    description: "Android package configured on a managed device.",
-  },
-  {
     key: "device.status",
     label: "Device status",
     type: "string",
-    description: "Current runtime or attachment status.",
+    description: "Current runtime status of a managed device.",
   },
   {
     key: "device.profileName",
@@ -167,6 +179,14 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     description: "Active profile mode on a managed device.",
   },
 ];
+
+/** Offered by earlier versions, but a run never had a value for them. */
+export const retiredRunContextKeys = ["device.packageName"];
+
+/** Whether a workflow may refer to the key. Saved workflows keep their retired keys. */
+export const isRunContextKey = (key: string) =>
+  runContextOutputs.some((output) => output.key === key) ||
+  retiredRunContextKeys.includes(key);
 
 export const controlStepOutputs: Record<
   string,

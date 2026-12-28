@@ -4,7 +4,7 @@ import { actionOk } from '@/shared/actions/action-result'
 import { ShortcutList } from './shortcut-list'
 import type { SavedShortcut, WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
-const savedShortcut: WorkflowShortcut = {
+const savedShortcut = {
   id: 'preview-shortcut',
   name: 'Morning stock check',
   target: {
@@ -21,7 +21,7 @@ const savedShortcut: WorkflowShortcut = {
   schemaVersion: 1,
   createdAt: '',
   updatedAt: ''
-}
+} satisfies WorkflowShortcut
 
 export function ShortcutsPreview({ empty = false, large = false }: { empty?: boolean; large?: boolean }) {
   const savedShortcuts: SavedShortcut[] = [savedShortcut]
@@ -30,6 +30,18 @@ export function ShortcutsPreview({ empty = false, large = false }: { empty?: boo
       ...savedShortcut,
       id: 'preview-evening-shortcut',
       name: 'Check remaining stock across the warehouse before the evening shift'
+    })
+    savedShortcuts.push({
+      kind: 'device',
+      id: 'preview-machine-shortcut',
+      name: 'Build server',
+      targetName: 'Build server',
+      target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' },
+      picture: { icon: 'debian' },
+      revision: 1,
+      schemaVersion: 1,
+      createdAt: '',
+      updatedAt: ''
     })
   }
   savedShortcuts.push({

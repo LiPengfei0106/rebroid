@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { buildTargetImageError } from '../model/build-validation'
 import { useActiveImageBuild } from './use-active-image-build'
 import { useBuildIssueText } from './use-build-issue-text'
@@ -19,7 +20,6 @@ interface GappsBuildControllerInput {
 }
 
 export const useGappsBuildController = ({ presetResponse, initialJob, uploadedApkId }: GappsBuildControllerInput) => {
-  const failureText = useFailureText()
   const t = useTranslations('platformImageBuilder.toasts')
   const issueText = useBuildIssueText()
   const [selection, setSelection] = useState<{ version: SupportedGappsAndroidVersion; targetImage?: string }>({
@@ -41,13 +41,12 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
     isSettingDefault,
     setAsDefault
   } = useActiveImageBuild(initialJob)
-  const [isClearing, setIsClearing] = useState(false)
-  const clearing = useRef(false)
+  const { run, pending: isClearing } = useAction()
   const targetImageIssue = buildTargetImageError(targetImage)
   const targetImageError = targetImageIssue ? issueText(targetImageIssue) : undefined
 
   const startBuild = async () => {
-    if (clearing.current || !presetResponse.resources.canBuild || !preset || targetImageError) return
+    if (isClearing || !presetResponse.resources.canBuild || !preset || targetImageError) return
     await startActiveBuild(
       () => sendBff<ContainerImageBuildJob>('/api/bff/platform/image-builds/gapps', { androidVersion, targetImage }),
       t('gappsQueued')
@@ -55,28 +54,24 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
   }
 
   const clearCache = async () => {
-    if (clearing.current || !isIdle() || !preset) return
-    clearing.current = true
-    setIsClearing(true)
-    try {
-      await sendBff<unknown>('/api/bff/platform/image-builds/gapps/cache', { androidVersion }, 'DELETE')
-      toast({ title: t('cacheCleared', { version: androidVersion }), variant: 'success' })
-    } catch (error) {
-      toast({ title: t('cacheClearFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      clearing.current = false
-      setIsClearing(false)
-    }
+    if (!isIdle() || !preset) return
+    await run(
+      async () => {
+        await sendBff<unknown>('/api/bff/platform/image-builds/gapps/cache', { androidVersion }, 'DELETE')
+        toast({ title: t('cacheCleared', { version: androidVersion }), variant: 'success' })
+      },
+      { failed: t('cacheClearFailed') }
+    )
   }
-
-  const createAppQuery = new URLSearchParams({ image: activeJob?.targetImage ?? targetImage })
-  if (uploadedApkId) createAppQuery.set('apk', uploadedApkId)
 
   return {
     activeJob,
     androidVersion,
     presets: presetResponse.presets,
-    createAppHref: `/devices/new?kind=managed&${createAppQuery.toString()}`,
+    createAppHref: withQuery(pagePath('/machines/new/android'), {
+      image: activeJob?.targetImage ?? targetImage,
+      apk: uploadedApkId
+    }),
     isClearing,
     isCancelling,
     isRunning,
