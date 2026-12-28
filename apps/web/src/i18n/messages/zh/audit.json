@@ -1,0 +1,423 @@
+{
+  "actor": {
+    "system": "系统",
+    "outside": "Rebroid 之外",
+    "scheduledTask": "计划任务：{name}"
+  },
+  "action": {
+    "api": {
+      "request": "API 请求"
+    },
+    "apk": {
+      "publish": "发布 APK",
+      "upload": "上传 APK"
+    },
+    "application": {
+      "create": "创建应用",
+      "update": "更新应用",
+      "delete": "删除应用",
+      "start": "启动应用",
+      "stop": "停止应用",
+      "clone": "克隆应用",
+      "recreate": "重建应用",
+      "apk": {
+        "update": "更新应用 APK"
+      },
+      "clone_icon_failed": "复制克隆应用图标",
+      "icon_cleanup_failed": "清理应用图标",
+      "delete_cleanup_deferred": "推迟应用清理",
+      "delete_cleanup_discard_failed": "放弃应用清理",
+      "delete_cleanup_not_removing": "跳过应用清理",
+      "external": {
+        "connect": "连接外部设备",
+        "disconnect": "断开外部设备",
+        "forget": "忘记外部设备",
+        "register": "注册外部设备",
+        "remember": "记住外部设备",
+        "verify": "验证外部设备"
+      },
+      "file": {
+        "delete": "删除应用文件",
+        "directory": {
+          "create": "创建应用文件夹"
+        },
+        "download": "下载应用文件",
+        "rename": "重命名应用文件",
+        "upload": "上传应用文件"
+      },
+      "network": {
+        "apply": "应用网络策略",
+        "reconcile": "对账网络策略",
+        "update": "更新网络策略",
+        "route": "更改网络路由"
+      },
+      "profile": {
+        "delete": "删除应用配置"
+      },
+      "screenshot": {
+        "capture": "截取屏幕截图"
+      },
+      "viewer": {
+        "control": "在观看端控制应用",
+        "end_session": "结束显示会话"
+      }
+    },
+    "audit": {
+      "export": "导出审计日志",
+      "purge": "清除审计日志",
+      "record_failed": "记录审计事件",
+      "retention": {
+        "update": "更新审计保留设置"
+      }
+    },
+    "auth": {
+      "account": {
+        "disabled_inactive": "禁用不活跃账户"
+      },
+      "api_token": {
+        "create": "创建 API 令牌",
+        "revoke": "撤销 API 令牌"
+      },
+      "initial_admin_password_file_deleted": "删除初始管理员密码文件",
+      "initial_admin_password_file_delete_failed": "删除初始管理员密码文件",
+      "login": {
+        "success": "登录",
+        "failure": "登录",
+        "lockout": "登录锁定"
+      },
+      "primary_credentials": {
+        "success": "验证登录凭据",
+        "failure": "验证登录凭据"
+      },
+      "sessions": {
+        "revoke": "退出会话",
+        "revoke_all": "退出所有人的会话"
+      }
+    },
+    "automation": {
+      "create": "创建工作流",
+      "update": "更新工作流",
+      "delete": "删除工作流",
+      "run": "运行工作流",
+      "step": {
+        "run": "运行工作流步骤"
+      },
+      "ai": {
+        "run": "运行 AI 步骤"
+      },
+      "authorization_rejected": "授权工作流运行",
+      "authorization_unavailable": "授权工作流运行",
+      "trigger": {
+        "create": "创建触发器",
+        "update": "更新触发器",
+        "delete": "删除触发器",
+        "run": "运行触发器"
+      }
+    },
+    "backup": {
+      "created": "创建备份",
+      "cancelled": "取消备份",
+      "downloaded": "下载备份",
+      "uploaded": "上传备份",
+      "deleted": "删除备份",
+      "restore": {
+        "requested": "请求还原"
+      },
+      "restored": "还原备份",
+      "restore_result_unavailable": "读取还原结果",
+      "snapshot_cancel_failed": "取消备份快照"
+    },
+    "container_workspace": {
+      "create": "创建容器",
+      "start": "启动容器",
+      "stop": "停止容器",
+      "delete": "删除容器",
+      "open": "打开容器屏幕",
+      "reset_home": "删除容器已保存的文件",
+      "set_idle_limit": "更改容器的空闲时限",
+      "set_color": "更改容器颜色",
+      "download": "从容器下载文件",
+      "upload": "向容器发送文件"
+    },
+    "container_workspace_template": {
+      "create": "创建工作区",
+      "update": "更新工作区",
+      "delete": "删除工作区"
+    },
+    "container_workspace_registry": {
+      "create": "添加镜像仓库",
+      "update": "更新镜像仓库",
+      "delete": "移除镜像仓库"
+    },
+    "remote_desktop": {
+      "create": "添加远程桌面",
+      "update": "更改远程桌面",
+      "delete": "删除远程桌面",
+      "open": "打开远程桌面",
+      "trust": "信任另一个证书或主机密钥",
+      "download": "从远程桌面下载文件",
+      "upload": "向远程桌面发送文件"
+    },
+    "saved_sign_in": {
+      "create": "保存登录信息",
+      "update": "更改已保存的登录信息",
+      "delete": "删除已保存的登录信息"
+    },
+    "docker": {
+      "container": {
+        "start": "启动容器",
+        "stop": "停止容器",
+        "remove": "移除容器",
+        "restart": "重启容器",
+        "kill": "强制停止容器",
+        "exec": "在容器中运行命令",
+        "terminal": {
+          "open": "打开容器终端",
+          "close": "关闭容器终端"
+        }
+      },
+      "image": {
+        "pull": "拉取镜像",
+        "remove": "移除镜像"
+      },
+      "image_build": {
+        "start": "开始镜像构建",
+        "cancel": "取消镜像构建",
+        "context_file": {
+          "upload": "上传构建上下文文件",
+          "remove": "移除构建上下文文件"
+        },
+        "gapps_cache": {
+          "clear": "清空 GApps 缓存"
+        },
+        "gapps_patch": {
+          "start": "开始 GApps 补丁"
+        },
+        "recipe": {
+          "create": "创建构建配方"
+        }
+      },
+      "network": {
+        "detach": "分离网络",
+        "remove": "移除网络"
+      },
+      "volume": {
+        "remove": "移除卷"
+      }
+    },
+    "egress_gateway": {
+      "create": "创建出口网关",
+      "update": "更新出口网关",
+      "delete": "删除出口网关",
+      "rename": "重命名出口网关",
+      "test": "测试出口网关",
+      "attach": "挂载出口网关容器",
+      "rebuild": "重建出口网关",
+      "container_replaced": "替换出口网关容器"
+    },
+    "group": {
+      "create": "创建组",
+      "update": "更新组",
+      "delete": "删除组"
+    },
+    "scheduled_task": {
+      "update": "更新计划任务"
+    },
+    "settings": {
+      "account_policy": {
+        "update": "更新账户策略",
+        "reset": "还原账户策略默认值"
+      },
+      "ai_provider": {
+        "create": "创建 AI 提供商",
+        "update": "更新 AI 提供商",
+        "delete": "删除 AI 提供商"
+      },
+      "ai_provider_model": {
+        "create": "创建 AI 模型",
+        "update": "更新 AI 模型",
+        "delete": "删除 AI 模型",
+        "download": "下载 AI 模型"
+      },
+      "android_rendering": {
+        "update": "更新 Android 渲染"
+      },
+      "android_container_security": {
+        "update": "更新 Android 容器安全设置"
+      },
+      "docker_limits": {
+        "update": "更新 Docker 限制"
+      },
+      "external_adb": {
+        "tcp_policy": {
+          "update": "更新外部 ADB TCP 策略"
+        },
+        "trust_policy": {
+          "update": "更新外部 ADB 信任策略"
+        }
+      },
+      "features": {
+        "update": "更新平台功能"
+      },
+      "log_level": {
+        "update": "更新日志级别"
+      },
+      "orchestrator": {
+        "update": "更新运行时默认值",
+        "reset": "还原运行时默认值"
+      },
+      "runtime": {
+        "update": "更新运行时设置"
+      },
+      "web": {
+        "update": "更新 Web 设置"
+      }
+    },
+    "user": {
+      "create": "创建用户",
+      "update": "更新用户",
+      "delete": "删除用户",
+      "disable": "禁用用户",
+      "enable": "启用用户"
+    },
+    "virtual_machine": {
+      "start": "启动虚拟机",
+      "shutdown": "将虚拟机关机",
+      "force_off": "将虚拟机强制关机",
+      "reboot": "重启虚拟机",
+      "reset": "重置虚拟机",
+      "pause": "暂停虚拟机",
+      "resume": "恢复虚拟机运行",
+      "autostart": "更改虚拟机自动启动",
+      "console_setup": "设置虚拟机控制台",
+      "edit_definition": "编辑虚拟机硬件",
+      "snapshot_create": "创建虚拟机快照",
+      "snapshot_revert": "将虚拟机恢复到快照",
+      "snapshot_delete": "删除虚拟机快照",
+      "tune": "调优虚拟机",
+      "disk_resize": "调整虚拟机磁盘大小",
+      "block_job": "更改虚拟机磁盘作业",
+      "checkpoint_create": "创建虚拟机检查点",
+      "checkpoint_delete": "删除虚拟机检查点",
+      "backup": "备份虚拟机",
+      "job_abort": "取消虚拟机作业",
+      "fs_freeze": "冻结虚拟机文件系统",
+      "fs_thaw": "解冻虚拟机文件系统",
+      "stop": "停止虚拟机",
+      "define": "定义虚拟机",
+      "undefine": "取消定义虚拟机",
+      "console_opened": "打开虚拟机控制台",
+      "rdp_address": "更改 RDP 地址",
+      "rdp_certificate_trust": "信任 RDP 证书",
+      "connection": {
+        "create": "为虚拟机添加连接",
+        "update": "更改虚拟机的连接",
+        "delete": "删除虚拟机的连接",
+        "trust": "信任虚拟机连接的证书或主机密钥",
+        "download": "通过虚拟机连接下载文件",
+        "upload": "通过虚拟机连接发送文件"
+      },
+      "workflow_stop": "停止虚拟机上的工作流",
+      "create": "创建虚拟机",
+      "delete": "删除虚拟机",
+      "network": {
+        "create": "创建虚拟机网络",
+        "start": "启动虚拟机网络",
+        "stop": "停止虚拟机网络",
+        "restart": "重启虚拟机网络",
+        "update": "更新虚拟机网络",
+        "autostart": "更改虚拟机网络自动启动",
+        "delete": "删除虚拟机网络"
+      },
+      "pool": {
+        "create": "添加存储",
+        "activate": "启动存储",
+        "deactivate": "停止存储",
+        "autostart": "更改存储自动启动",
+        "delete": "移除存储"
+      },
+      "volume": {
+        "create": "创建存储卷",
+        "uploaded": "上传存储卷",
+        "delete": "删除存储卷"
+      }
+    },
+    "virtual_machine_host": {
+      "create": "添加虚拟机主机",
+      "enrol": "为虚拟机主机创建注册命令",
+      "update": "更新虚拟机主机",
+      "delete": "移除虚拟机主机",
+      "accept_host_key": "接受虚拟机主机的新密钥",
+      "rekey": "为虚拟机主机生成新密钥",
+      "reconnect": "重新连接虚拟机主机"
+    },
+    "webhook": {
+      "create": "创建 Webhook",
+      "rename": "重命名 Webhook",
+      "settings": "更新 Webhook 设置",
+      "copy-url": "复制 Webhook 链接",
+      "rotate": "轮换 Webhook URL",
+      "enable": "启用 Webhook",
+      "disable": "禁用 Webhook",
+      "delete": "删除 Webhook",
+      "listener": {
+        "add": "添加 Webhook 监听器",
+        "update": "更新 Webhook 监听器",
+        "remove": "移除 Webhook 监听器"
+      }
+    }
+  },
+  "value": {
+    "success": "成功",
+    "failure": "失败",
+    "api": "API",
+    "apk": "APK",
+    "application": "应用",
+    "audit": "审计",
+    "auth": "身份验证",
+    "automation": "自动化",
+    "backup": "备份",
+    "container_workspace": "容器",
+    "container_workspace_template": "工作区",
+    "container_workspace_registry": "镜像仓库",
+    "device": "设备",
+    "docker": "Docker",
+    "group": "组",
+    "network": "网络",
+    "remote_desktop": "远程桌面",
+    "saved_sign_in": "已保存的登录信息",
+    "settings": "设置",
+    "user": "用户",
+    "virtual_machine": "虚拟机",
+    "virtual_machine_host": "虚拟机主机",
+    "virtual_machine_network": "虚拟机网络",
+    "storage_pool": "存储",
+    "storage_volume": "存储卷",
+    "casting_session": "显示会话",
+    "account_policy": "账户策略",
+    "ai_provider": "AI 提供商",
+    "android_rendering": "Android 渲染",
+    "android_container_security": "Android 容器安全",
+    "api_access": "API 访问",
+    "audit_log": "审计日志",
+    "backup_file": "备份文件",
+    "backup_job": "备份任务",
+    "docker_container": "Docker 容器",
+    "docker_image": "Docker 镜像",
+    "docker_image_build": "Docker 镜像构建",
+    "docker_image_build_cache": "Docker 镜像构建缓存",
+    "docker_image_build_context_file": "Docker 镜像构建上下文文件",
+    "docker_image_build_recipe": "Docker 镜像构建配方",
+    "docker_network": "Docker 网络",
+    "docker_operation_limits": "Docker 操作限制",
+    "docker_volume": "Docker 卷",
+    "egress_gateway": "出口网关",
+    "external_adb_policy": "外部 ADB 策略",
+    "feature_flags": "功能开关",
+    "log_level": "日志级别",
+    "network_policy": "网络策略",
+    "scheduled_task": "计划任务",
+    "ui_settings": "界面设置",
+    "web_settings": "Web 设置"
+  }
+}

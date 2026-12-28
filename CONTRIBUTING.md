@@ -350,7 +350,7 @@ A capability is a part of Rebroid with its own switches and pages, such as Docke
 3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order and message keys. The compiler refuses a feature without a presentation. Then add the groups to `features/platform/features/feature-presentation.spec.ts` and the permissions to `shared/permissions`.
 4. **Web, pages.** Add an area in `shared/navigation/areas` and its pages, a search source in `server/search/sources`, and a new search area to `shared/contracts/workspace-search.ts` with its name and icon in `shared/ui/workspace-search`.
 5. **A new kind of machine** also needs a line in `shared/model/machines/machine-kinds.ts`, an inventory in `app/(protected)/(standard)/machines/(inventory)`, its actions in `shared/ui/machine-actions` with a case in `useRecentMachineActions`, and its reads in `server/shortcuts/machines.ts`, so that a shortcut can open it. A new kind of shortcut target also needs a web migration, because `workflow_shortcuts` lists the kinds it accepts.
-6. **Copy and guides.** English and Polish messages, and the operator guides.
+6. **Copy and guides.** Messages in every language, and the operator guides.
 
 ### Automations
 
@@ -417,11 +417,11 @@ UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tok
 
 ### Translations
 
-Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json`. English (`en`) is the typed source; Polish (`pl`) must have the same keys, and `pnpm --filter rebroid-web i18n:check` (part of `lint`) fails when one is missing or extra.
+Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json`. English (`en`) is the typed source; Polish (`pl`) and Simplified Chinese (`zh`) must have the same keys, and `pnpm --filter rebroid-web i18n:check` (part of `lint`) fails when one is missing or extra.
 
-- **New namespace.** Use one per feature area, in camelCase. Add the file in both locales and export it from both `index.ts` files. Shared text goes in `common` and `errors`.
+- **New namespace.** Use one per feature area, in camelCase. Add the file in every locale and export it from every `index.ts`. Shared text goes in `common` and `errors`.
 - **Keys** say what the text is for, not what it says: `settingsActivity.table.emptyTitle`. Error messages use the error code: `errors.<code>`.
-- **Plurals** use ICU. Polish needs `one`, `few`, `many` and `other`: `{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}`.
+- **Plurals** use ICU. Polish needs `one`, `few`, `many` and `other`: `{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}`. Chinese has only `other`.
 - **Whole sentences only.** Don't join fragments; use `t.rich` for a link or emphasis inside a sentence.
 - **Dates and numbers** use the named formats in `i18n/formats.ts` through `useFormatter` or `getFormatter`. CSV exports and file names stay the same in every language.
 - **Not translated:** logs, messages from the orchestrator and text that users wrote.

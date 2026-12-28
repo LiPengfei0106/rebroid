@@ -1,0 +1,159 @@
+{
+  "label": "远程桌面 {name}",
+  "connect": "连接",
+  "unencrypted": "未加密",
+  "state": {
+    "connecting": "正在连接到 {name}",
+    "reconnecting": "正在重新连接到 {name}",
+    "failed": "无法打开 {name}。",
+    "disconnected": "{name} 未连接。"
+  },
+  "pinned": {
+    "title": "远程桌面正在小播放器中显示",
+    "action": "在此处显示"
+  },
+  "closed": {
+    "machine_stopped": "虚拟机已停止。",
+    "idle": "连接因未使用而关闭。",
+    "expired": "连接已达到时间上限，因此已关闭。",
+    "closed": "连接已关闭。",
+    "revoked": "你已无权访问此远程桌面。",
+    "denied": "Rebroid 拒绝了此连接。",
+    "upstream_failed": "无法连接到计算机。",
+    "console_auth_unsupported": "此 VNC 服务器使用的登录方式不受 Rebroid 支持。",
+    "protocol_error": "发生协议错误，连接已关闭。",
+    "limit": "打开的远程桌面过多。",
+    "slow_client": "浏览器处理速度跟不上，因此连接已关闭。",
+    "unverified": "Rebroid 无法检查你对此远程桌面的访问权限。",
+    "workflow": "工作流正在使用该虚拟机，因此连接已关闭。",
+    "identity_changed": "计算机的证书或主机密钥已更改。",
+    "remote_target_not_allowed": "Rebroid 无法连接到此地址。",
+    "remote_target_unreachable": "计算机没有响应。",
+    "sign_in_refused": "计算机拒绝了登录。",
+    "sign_in_not_allowed": "此账户不允许在该计算机上使用远程桌面。",
+    "guest_ended": "计算机上的会话已结束。",
+    "lost": "连接已丢失。"
+  },
+  "signIn": {
+    "waiting": "登录以使用 {name}。",
+    "open": "登录",
+    "title": "登录 {name}",
+    "another": "使用其他登录信息",
+    "savedHint": "从现在起用于此连接。",
+    "forget": "忘记登录信息",
+    "notChosen": "无法选择登录信息",
+    "notForgotten": "无法忘记登录信息",
+    "rdpDescription": "使用计算机上的账户。Rebroid 不会保存你在此输入的内容。",
+    "vncDescription": "Rebroid 与计算机之间的连接未加密。Rebroid 不会保存你在此输入的密码。",
+    "sshDescription": "使用计算机上的账户。Rebroid 不会保存你在此输入的内容。",
+    "command": "启动命令",
+    "commandChanged": "此连接的启动命令已更改。它将以你登录时使用的用户身份运行。",
+    "commandRemoved": "此连接的启动命令已移除。现在会打开该用户的 shell。",
+    "username": "用户名",
+    "password": "密码",
+    "domain": "域",
+    "domainHint": "本地账户请留空。",
+    "vncPasswordHint": "VNC 只使用前 8 个字符。",
+    "method": "登录方式",
+    "methods": {
+      "password": "密码",
+      "key": "私钥"
+    },
+    "key": "私钥",
+    "keyHint": "仅用于此连接。",
+    "keyNone": "未选择文件",
+    "keyKept": "你之前选择的密钥",
+    "keyMissing": "请选择文件。",
+    "keyTooLarge": "该文件过大，不可能是私钥。",
+    "keyInvalid": "此文件不包含私钥。",
+    "keyUnusable": "此密钥已损坏，或属于 Rebroid 不支持的类型。",
+    "passphrase": "口令",
+    "passphraseHint": "如果密钥没有口令，请留空。",
+    "passphraseWrong": "请输入此密钥的正确口令。",
+    "connect": "连接"
+  },
+  "saveSignIn": {
+    "account": "使用计算机上的账户。",
+    "vnc": "Rebroid 与计算机之间的连接未加密。",
+    "save": "保存此登录信息",
+    "saveHint": "加密存储，仅供你的账户使用，并从现在起用于此连接。",
+    "update": "更新已保存的登录信息",
+    "updateHint": "在你所有使用它的连接中替换它。",
+    "saved": "登录信息已保存",
+    "failed": "无法保存登录信息",
+    "unchecked": "计算机未确认你输入的内容。你可以在编辑连接时保存它。"
+  },
+  "prompts": {
+    "waiting": "{name} 需要更多信息才能让你登录。",
+    "open": "回答",
+    "title": "继续登录",
+    "description": "这是 SSH 服务器要求提供的信息。Rebroid 不会保存你的回答。",
+    "answer": "回答"
+  },
+  "identity": {
+    "open": "比对指纹",
+    "retry": "重试",
+    "readFailed": "无法读取指纹",
+    "pinned": "已记住（SHA-256）",
+    "offered": "当前出示（SHA-256）",
+    "trust": "信任并连接",
+    "certificate": {
+      "title": "证书已更改",
+      "description": "计算机重新安装系统或续订证书时会出现这种情况。另一台计算机在此地址响应时也会出现这种情况。"
+    },
+    "hostKey": {
+      "title": "主机密钥已更改",
+      "description": "计算机重新安装系统时会出现这种情况。另一台计算机在此地址响应时也会出现这种情况。"
+    }
+  },
+  "resize": {
+    "label": "调整桌面大小",
+    "description": "更改计算机的分辨率以适应屏幕区域。"
+  },
+  "clipboard": {
+    "sendNow": "将剪贴板发送到计算机",
+    "sendLabel": "要发送到计算机的文本",
+    "send": "发送",
+    "receivedLabel": "上次从计算机收到的文本"
+  },
+  "terminal": {
+    "copySelection": "复制所选内容",
+    "copyVisible": "复制可见文本",
+    "copied": "已复制",
+    "copyFailed": "无法复制文本",
+    "selectFirst": "请先选择一些文本",
+    "paste": "粘贴",
+    "pasteFailed": "无法读取剪贴板",
+    "tooLong": "文本过长，无法发送",
+    "smallerText": "缩小文字",
+    "largerText": "放大文字",
+    "keyBar": "终端按键",
+    "keys": {
+      "escape": "Esc",
+      "tab": "Tab",
+      "ctrl": "Ctrl",
+      "left": "左箭头",
+      "up": "上箭头",
+      "down": "下箭头",
+      "right": "右箭头"
+    }
+  },
+  "files": {
+    "title": "文件",
+    "copied": "已在计算机上复制",
+    "empty": "在计算机上复制的文件会显示在这里。",
+    "choose": "发送文件",
+    "download": "下载 {name}",
+    "paste": "在计算机上粘贴，以完成 {count, plural, other {# 个文件}}的发送",
+    "pasted": "{count, plural, other {# 个文件}}已发送",
+    "notPasted": "{count, plural, other {# 个文件}}未发送",
+    "notPastedReason": "文件未在一分钟内粘贴到计算机上，或者粘贴被中断。",
+    "notDownloaded": "无法下载 {name}",
+    "notDownloadedReason": "计算机不再提供该文件，或者文件大于 2 GB。",
+    "description": "在计算机上复制文件，即可在此处下载。你发送的文件会留在计算机的剪贴板中，直到你粘贴它们。"
+  },
+  "sessionFiles": {
+    "start": "登录以查看文件",
+    "startDescription": "Rebroid 通过 SSH 连接 {name} 打开它们。"
+  }
+}

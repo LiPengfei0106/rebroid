@@ -1,0 +1,235 @@
+{
+  "title": "机器",
+  "allDevices": "所有机器",
+  "results": "设备结果",
+  "loading": "正在加载设备",
+  "refresh": "刷新设备",
+  "retry": "重试",
+  "retrying": "正在重试…",
+  "count": "{count, plural, other {# 台机器}}",
+  "countAvailable": "{count, plural, other {可用结果中有 # 台机器}}",
+  "source": {
+    "managed": "Android",
+    "external": "外部 Android",
+    "vm": "虚拟机",
+    "container": "容器",
+    "remote": "远程桌面"
+  },
+  "packageMatch": {
+    "apk": "APK · {value}",
+    "package": "包 · {value}"
+  },
+  "action": {
+    "details": "查看详情",
+    "openLiveScreen": "打开实时屏幕",
+    "start": "启动",
+    "verify": "验证设备",
+    "reconnect": "重新连接"
+  },
+  "add": {
+    "any": "新建机器",
+    "android": "创建虚拟设备",
+    "external": "连接现有设备",
+    "virtual-machine": "添加虚拟机",
+    "container-workspace": "启动应用或桌面",
+    "remote-desktop": "添加远程桌面"
+  },
+  "sections": {
+    "managed": "虚拟设备",
+    "external": "外部设备",
+    "vm": "虚拟机",
+    "container": "容器",
+    "remote": "远程桌面"
+  },
+  "selection": {
+    "done": "完成",
+    "select": "选择",
+    "selectMachines": "选择机器",
+    "actions": "操作",
+    "menuLabel": "机器操作",
+    "start": "{count, plural, other {启动 # 项}}",
+    "stop": "{count, plural, other {停止 # 项}}",
+    "shutdown": "{count, plural, other {关闭 # 台机器}}",
+    "delete": "{count, plural, other {删除 # 项}}",
+    "selectAll": "全选",
+    "clearSelection": "清除选择",
+    "confirm": {
+      "machines": "所选机器",
+      "stop": {
+        "title": "{count, plural, other {停止 # 台机器？}}",
+        "confirm": "停止",
+        "pending": "正在停止…"
+      },
+      "shutdown": {
+        "title": "{count, plural, other {关闭 # 台机器？}}",
+        "confirm": "关机",
+        "pending": "正在关机…"
+      },
+      "delete": {
+        "title": "{count, plural, other {删除 # 台机器？}}",
+        "confirm": "删除",
+        "pending": "正在删除…"
+      }
+    }
+  },
+  "search": {
+    "placeholder": "搜索机器",
+    "label": "按名称、地址、标签、备注、APK 或包搜索"
+  },
+  "filters": {
+    "button": "筛选与排序",
+    "title": "筛选与排序设备",
+    "description": "更改立即生效。",
+    "source": {
+      "label": "类型",
+      "all": "所有来源",
+      "managed": "Android",
+      "external": "外部 Android",
+      "vm": "虚拟机",
+      "container": "容器",
+      "remote": "远程桌面"
+    },
+    "status": {
+      "label": "状态",
+      "all": "所有状态",
+      "running": "运行中",
+      "stopped": "已停止",
+      "working": "进行中",
+      "error": "需要处理",
+      "ready": "已验证并连接",
+      "disconnected": "已断开连接",
+      "verification": "需要验证",
+      "paused": "已暂停或已挂起"
+    },
+    "owner": {
+      "label": "所有权",
+      "all": "全部所有者",
+      "mine": "归我所有",
+      "others": "归他人所有"
+    },
+    "sort": {
+      "label": "排序方式",
+      "smart": "智能",
+      "name": "名称 A–Z",
+      "descending": "名称 Z–A",
+      "running": "运行中优先",
+      "recent": "最近打开"
+    },
+    "view": {
+      "label": "视图",
+      "gallery": "画廊",
+      "list": "列表"
+    },
+    "host": {
+      "label": "主机",
+      "all": "所有主机"
+    },
+    "tag": {
+      "label": "标签",
+      "all": "所有标签"
+    }
+  },
+  "pagination": {
+    "label": "{section} 分页",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "第 {page, number} 页，共 {total, number} 页"
+  },
+  "unavailable": {
+    "external": "无法加载外部设备",
+    "managed": "无法加载虚拟设备",
+    "all": "设备列表不可用",
+    "refreshFailed": "无法刷新设备列表",
+    "partialDescription": "正在显示可用的机器。状态可能不是最新的。",
+    "description": "请重试以加载设备列表。",
+    "vm": "无法加载虚拟机",
+    "container": "无法加载容器",
+    "remote": "无法加载远程桌面"
+  },
+  "empty": {
+    "title": "还没有设备",
+    "description": "你有权访问的设备会显示在这里。",
+    "add": {
+      "any": "添加一台机器，即可从此控制台使用它。",
+      "android": "为你的工作创建一个虚拟 Android 设备。你可以选择一个 APK 进行安装。",
+      "external": "连接你已有的 Android 手机或虚拟机。",
+      "virtual-machine": "在你的一台主机上创建虚拟机。",
+      "container-workspace": "在服务器上启动应用（例如 Firefox 或 LibreOffice）或 Linux 桌面。",
+      "remote-desktop": "保存计算机的地址，即可在此通过 RDP、VNC 或 SSH 使用它。"
+    }
+  },
+  "noResults": {
+    "title": "没有匹配的设备",
+    "titleAvailable": "可用设备中没有匹配项",
+    "description": "请尝试其他设备名称、APK 或包，或清除当前筛选条件。",
+    "clear": "清除搜索和筛选条件"
+  },
+  "row": {
+    "select": "选择 {name}（{id}）",
+    "actionsFor": "{name} 的操作"
+  },
+  "tile": {
+    "screenOf": "{name} 的屏幕",
+    "open": "打开 {name}",
+    "openWithId": "打开 {name}（{id}）",
+    "quickAction": "{action} — {name}"
+  },
+  "chooser": {
+    "options": "机器类型",
+    "android": {
+      "title": "Android 设备",
+      "description": "在你的服务器上运行的 Android 手机或平板电脑。"
+    },
+    "external": {
+      "title": "外部 Android",
+      "description": "你已有的手机或 Android 虚拟机，通过 USB 或 Wi-Fi 连接。"
+    },
+    "virtual-machine": {
+      "title": "虚拟机",
+      "description": "在你的一台主机上运行的 Windows、Linux 或其他系统。"
+    },
+    "container-workspace": {
+      "title": "应用或桌面",
+      "description": "在容器中运行的 Firefox、VS Code 或完整的 Linux 桌面。"
+    },
+    "remote-desktop": {
+      "title": "远程桌面",
+      "description": "你已有的计算机，通过 RDP、VNC 或 SSH 连接。"
+    }
+  },
+  "vm": {
+    "action": {
+      "start": "启动",
+      "resume": "恢复",
+      "shutdown": "关机",
+      "reboot": "重启",
+      "pause": "暂停",
+      "force-off": "强制关机",
+      "reset": "重置"
+    }
+  },
+  "machineState": {
+    "stale": "已过时",
+    "state": {
+      "running": "运行中",
+      "paused": "已暂停",
+      "stopped": "已停止",
+      "crashed": "已崩溃",
+      "suspended": "已挂起",
+      "shuttingDown": "正在关机",
+      "unknown": "未知"
+    },
+    "reason": {
+      "user": "由用户操作",
+      "migration": "正在迁移",
+      "save": "正在保存",
+      "dump": "正在转储",
+      "io-error": "磁盘错误",
+      "watchdog": "看门狗",
+      "snapshot": "快照",
+      "api-error": "API 错误",
+      "postcopy": "后拷贝迁移",
+      "postcopy-failed": "后拷贝失败"
+    }
+  }
+}

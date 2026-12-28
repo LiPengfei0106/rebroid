@@ -6,7 +6,8 @@ export type ClientCatalog = Locale | typeof pseudoLocale
 
 const chunks: Record<Locale, () => Promise<{ messages: unknown }>> = {
   en: () => import('./client-catalog/en'),
-  pl: () => import('./client-catalog/pl')
+  pl: () => import('./client-catalog/pl'),
+  zh: () => import('./client-catalog/zh')
 }
 
 const load = async (catalog: ClientCatalog): Promise<Messages> => {

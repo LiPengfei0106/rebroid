@@ -1,0 +1,270 @@
+{
+  "action": {
+    "android": {
+      "launchPackage": "启动应用",
+      "viewerCommand": "设备控制",
+      "key": "按 Android 按键",
+      "openSystemSettings": "打开 Android 设置",
+      "expandQuickSettings": "显示快捷设置",
+      "collapsePanels": "关闭 Android 面板",
+      "rotateDisplay": "设置屏幕方向",
+      "listPackages": "列出已安装的应用",
+      "getSetting": "读取 Android 设置项",
+      "adbShell": "运行 ADB shell 命令",
+      "tapText": "点击文本",
+      "tap": "按像素点击",
+      "swipe": "按像素滑动",
+      "waitForText": "等待文本",
+      "pushFile": "写入文件到 Android",
+      "pullFile": "从 Android 读取文件",
+      "deleteFile": "删除 Android 文件",
+      "fileExists": "检查文件是否存在",
+      "listFiles": "列出 Android 文件",
+      "network": {
+        "allowCidr": "允许 IPv4 地址或范围",
+        "removeAllowedCidr": "移除允许的 IPv4 地址或范围",
+        "clearAllowedCidrs": "清空自定义允许列表",
+        "setRestrictions": "设置网络限制",
+        "resetPolicy": "重置网络策略",
+        "setEgressGateway": "设置出口网关"
+      },
+      "assertTextExists": "要求屏幕上存在文本",
+      "assertTextMissing": "要求屏幕上不存在文本"
+    },
+    "flow": {
+      "stop": "成功结束工作流",
+      "fail": "使工作流失败",
+      "condition": "条件",
+      "switch": "分支",
+      "repeat": "重复",
+      "ref": "返回上一步",
+      "wait": "等待一段时间"
+    },
+    "assert": {
+      "fileExists": "要求存在 Android 文件"
+    },
+    "vision": {
+      "observe": "观察屏幕",
+      "locate": "在屏幕上查找"
+    },
+    "debug": {
+      "log": "写入运行日志"
+    },
+    "ai": {
+      "run": "运行设备代理任务"
+    },
+    "machine": {
+      "start": "启动机器",
+      "waitForState": "等待机器状态",
+      "shutdown": "关闭机器",
+      "restart": "重启机器",
+      "forceOff": "强制关闭机器",
+      "createSnapshot": "创建快照",
+      "revertSnapshot": "恢复到快照"
+    },
+    "screen": {
+      "tap": "点击相对位置",
+      "swipe": "滑动",
+      "typeText": "输入文本",
+      "capture": "截取屏幕截图"
+    },
+    "mouse": {
+      "click": "点击",
+      "scroll": "滚动"
+    },
+    "keyboard": {
+      "press": "按下按键"
+    },
+    "clipboard": {
+      "read": "读取剪贴板",
+      "write": "设置剪贴板"
+    },
+    "container": {
+      "exec": "在容器中运行命令"
+    }
+  },
+  "actionDescription": {
+    "android": {
+      "launchPackage": "启动已安装的 Android 应用包。启用 requireSuccess 后，如果 Android 无法启动该应用包，此步骤将失败。",
+      "viewerCommand": "发送受支持的观看端控制命令。",
+      "key": "发送 Android 按键事件。",
+      "openSystemSettings": "使用类型化、由内部管理的 Android intent 路由打开 Android 系统设置的首页。",
+      "expandQuickSettings": "使用原生状态栏/观看端控件打开 Android 快捷设置面板。需要操作快捷设置磁贴时，请用它代替 screen.swipe。",
+      "collapsePanels": "关闭已打开的 Android 系统面板。",
+      "rotateDisplay": "设置 Android 显示方向。",
+      "listPackages": "列出已安装的 Android 应用包，可按包名文本筛选。",
+      "getSetting": "按命名空间和键读取一项 Android 设置。",
+      "adbShell": "在 Android 设备中运行 shell 命令。",
+      "tapText": "查找可见的 UI 文本并点击其边界中心。",
+      "tap": "点击绝对显示坐标。",
+      "swipe": "在绝对显示坐标之间滑动。",
+      "waitForText": "等待可见、可点击的 Android 标签。",
+      "pushFile": "将 base64 内容写入设备文件。",
+      "pullFile": "以 base64 内容读取设备文件。",
+      "deleteFile": "删除设备文件。",
+      "fileExists": "检查设备文件是否存在。",
+      "listFiles": "列出目录下的设备文件。",
+      "network": {
+        "allowCidr": "向所选应用容器的网络允许列表添加一个 CIDR。",
+        "removeAllowedCidr": "从所选应用容器的网络允许列表移除一个 CIDR。",
+        "clearAllowedCidrs": "清空所选应用容器网络允许列表中的全部自定义 CIDR。",
+        "setRestrictions": "为所选应用容器启用或禁用 Rebroid 网络限制。",
+        "resetPolicy": "将应用限制为仅访问已批准的地址，并清空自定义允许列表 CIDR。"
+      },
+      "assertTextExists": "当前 Android UI 层级中没有匹配的可见标签时失败。",
+      "assertTextMissing": "当前 Android UI 层级中有匹配的可见标签时失败。"
+    },
+    "flow": {
+      "stop": "在此步骤成功停止自动化。",
+      "fail": "故意令自动化失败。",
+      "wait": "让自动化暂停固定的时长。"
+    },
+    "assert": {
+      "fileExists": "设备文件不存在时失败。"
+    },
+    "vision": {
+      "observe": "截取当前屏幕并返回归一化的已检测元素。",
+      "locate": "按文本、标签、角色或描述查找可见的 UI 元素。"
+    },
+    "debug": {
+      "log": "在运行步骤结果中记录一条消息。"
+    },
+    "ai": {
+      "run": "运行 AI harness，它可以调用允许的自动化工具来完成提示词。"
+    },
+    "machine": {
+      "start": "启动机器。如果机器已在运行，则立即成功。此后客户机可能仍在启动。",
+      "waitForState": "等待机器进入运行或已关机状态，或等待其客户机代理响应。",
+      "shutdown": "请求客户机关机，不等待机器关闭。",
+      "restart": "请求客户机重启，不等待其重新启动完成。",
+      "forceOff": "立即关闭机器，不经过客户机关机流程。",
+      "createSnapshot": "创建磁盘快照；机器运行时还包括内存。如果机器已有同名快照，则失败。",
+      "revertSnapshot": "将机器恢复到某个快照，并丢弃其当前状态。"
+    },
+    "screen": {
+      "tap": "点击 0 到 1 的归一化屏幕坐标。",
+      "swipe": "在 0 到 1 的归一化屏幕坐标的起点和终点之间滑动。",
+      "typeText": "在屏幕上获得焦点的字段中输入文本。",
+      "capture": "截取 PNG 截图产物。"
+    },
+    "mouse": {
+      "click": "在屏幕上的某一点点击鼠标按键，坐标取值为 0 到 1。",
+      "scroll": "在屏幕上的某一点滚动鼠标滚轮，坐标取值为 0 到 1。"
+    },
+    "keyboard": {
+      "press": "按下一个按键或组合键，例如 Enter、Ctrl+S 或 Ctrl+Alt+Delete。"
+    },
+    "clipboard": {
+      "read": "读取剪贴板中的文本。",
+      "write": "将文本写入剪贴板。"
+    },
+    "container": {
+      "exec": "运行程序及其参数，不会附加 Shell。退出码不为 0 时步骤失败，输出保存在运行记录中。"
+    }
+  },
+  "actionGroup": {
+    "flowControl": "流程控制",
+    "deviceApps": "设备与应用",
+    "touchGestures": "触摸与手势",
+    "mouseKeyboard": "鼠标与键盘",
+    "textClipboard": "文本与剪贴板",
+    "timing": "时序",
+    "checks": "检查",
+    "screenVision": "屏幕与视觉",
+    "files": "文件",
+    "network": "网络",
+    "ai": "AI",
+    "debugging": "调试",
+    "power": "电源",
+    "container": "容器",
+    "snapshots": "快照"
+  },
+  "operator": {
+    "equals": "等于",
+    "notEquals": "不等于",
+    "contains": "包含",
+    "doesNotContain": "不包含",
+    "exists": "存在",
+    "doesNotExist": "不存在",
+    "isEmpty": "为空",
+    "isNotEmpty": "不为空",
+    "isTrue": "为 true",
+    "isFalse": "为 false",
+    "greaterThan": "大于",
+    "greaterThanOrEqual": "大于或等于",
+    "lessThan": "小于",
+    "lessThanOrEqual": "小于或等于",
+    "matches": "匹配正则表达式",
+    "lengthEquals": "长度等于",
+    "lengthGreaterThan": "长度大于",
+    "lengthLessThan": "长度小于"
+  },
+  "unknownStep": "工作流步骤",
+  "containerActionDescription": {
+    "machine": {
+      "start": "启动容器。如果容器已在运行，则立即成功。",
+      "waitForState": "等待容器进入运行或已关机状态，或通过健康检查。",
+      "shutdown": "停止容器。超过停止时限后，引擎会强制结束它。",
+      "restart": "重启容器；如果容器已关闭，则启动它。",
+      "forceOff": "立即结束容器。"
+    }
+  },
+  "virtualMachineActionDescription": {
+    "screen": {
+      "tap": "在屏幕上的某一点点击鼠标左键，坐标取值为 0 到 1。",
+      "swipe": "按住鼠标左键，从屏幕上的起点拖动到终点，坐标取值为 0 到 1。"
+    }
+  },
+  "maintenanceAction": {
+    "clean_orphaned_apk_files": "清理孤立的 APK 文件",
+    "clean_runtime_logs": "清理运行时日志",
+    "clean_interrupted_image_builds": "清理中断的镜像构建",
+    "clean_image_build_history": "镜像构建历史保留期",
+    "clean_workflow_history": "清理工作流历史",
+    "prune_images": "清理镜像",
+    "prune_containers": "清理容器",
+    "prune_networks": "清理网络",
+    "prune_volumes": "清理卷",
+    "prune_all": "全面清理",
+    "measure_volume_sizes": "测量 Docker 卷大小",
+    "clean_orphaned_vm_metadata": "清理孤立的虚拟机记录",
+    "start_virtual_machine": "启动虚拟机",
+    "shut_down_virtual_machine": "关闭虚拟机",
+    "clean_workspace_images": "清理旧的容器镜像",
+    "download_workspace_images": "下载容器镜像"
+  },
+  "maintenanceActionDescription": {
+    "clean_orphaned_apk_files": "移除未完成的传输和没有上传记录的 APK 文件。",
+    "clean_runtime_logs": "移除旧的编排器运行时日志文件。",
+    "clean_interrupted_image_builds": "当构建不再活动时，移除超过 24 小时的 GApps 构建暂存文件。",
+    "clean_image_build_history": "移除旧的已完成镜像构建及其日志，同时为每个目标镜像保留最近一次完成的构建。",
+    "clean_workflow_history": "在保留期过后，移除已结束的工作流运行及其步骤结果和事件。",
+    "prune_images": "移除没有容器使用的悬空 Docker 镜像。由 Rebroid 构建或供其容器启动的镜像会保留。",
+    "prune_containers": "移除 Rebroid 之外已停止的 Docker 容器。",
+    "prune_networks": "移除 Rebroid 之外未使用的 Docker 网络。",
+    "prune_volumes": "移除 Rebroid 之外未使用的未命名 Docker 卷。",
+    "prune_all": "移除 Rebroid 之外已停止的容器、未使用的网络、悬空镜像和未使用的未命名卷。",
+    "measure_volume_sizes": "分批测量每个 Docker 卷占用的空间。此操作会读取每个文件，因此请安排在主机空闲时运行。",
+    "clean_orphaned_vm_metadata": "对于在宽限期内未在任何主机上出现的虚拟机，删除其所有者、标签、备注和关联的远程桌面。主机无法连接或已被移除的时间不计入。",
+    "start_virtual_machine": "启动选定的虚拟机。如果虚拟机不存在、其主机未连接，或所有者已达到打开机器的上限，则运行失败。",
+    "shut_down_virtual_machine": "请求选定的虚拟机关机。如果虚拟机不存在或其主机未连接，则运行失败。",
+    "clean_workspace_images": "移除由 Rebroid 早期版本下载、且没有容器或工作区使用的内置应用和桌面镜像。来自已添加镜像仓库的镜像和你自己的镜像会保留。",
+    "download_workspace_images": "下载已设为可用的工作区中此服务器尚没有的镜像，这样首次启动时无需等待下载。每个镜像可能占用数 GB 磁盘空间。已有的镜像不会更新。"
+  },
+  "maintenanceTask": {
+    "clean-orphaned-apk-files": "清理孤立的 APK 文件",
+    "clean-interrupted-image-builds": "清理中断的镜像构建",
+    "clean-workflow-history": "工作流历史保留期",
+    "clean-image-build-history": "镜像构建历史保留期",
+    "clean-runtime-logs": "清理运行时日志",
+    "prune-docker-images": "清理 Docker 镜像",
+    "prune-stopped-containers": "清理已停止的容器",
+    "prune-unused-networks": "清理未使用的网络",
+    "prune-unused-volumes": "清理未使用的卷",
+    "full-docker-cleanup": "全面清理 Docker",
+    "measure-docker-volume-sizes": "测量 Docker 卷大小",
+    "clean-orphaned-vm-metadata": "虚拟机记录清理",
+    "clean-old-workspace-images": "清理旧的容器镜像",
+    "download-workspace-images": "下载容器镜像"
+  }
+}

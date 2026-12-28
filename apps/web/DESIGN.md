@@ -178,7 +178,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 - Write for the person operating the console, not for someone reading its source code. Use familiar terms from the glossary and active, direct sentences.
 - Leave out text that repeats a heading, status, button or value. Explain a technical detail only when it affects a decision or helps diagnose a problem.
 - In an error or empty state, say what happened and what the person can do next, if there is a useful next step. In a confirmation, make the consequences clear, especially what is lost, kept or interrupted.
-- Write the English and Polish copy as natural language in context, not as literal translations of each other.
+- Write the copy of each language as natural language in context, not as literal translations of each other.
 
 ## Layout
 

@@ -1,0 +1,827 @@
+{
+  "codeEditor": {
+    "xmlSyntax": "XML 格式不正确。",
+    "xmlDeclaration": "不支持文档类型声明和实体声明。",
+    "loading": "正在加载编辑器…",
+    "unavailable": "代码编辑器无法加载，因此高亮和代码建议已关闭。重新加载页面以重试。"
+  },
+  "codeViewer": {
+    "wrap": "自动换行",
+    "loading": "正在加载 {format}"
+  },
+  "searchField": {
+    "clear": "清除搜索"
+  },
+  "cardGrid": {
+    "scrollArea": "{label} 滚动区域"
+  },
+  "unsavedChanges": {
+    "title": "不保存就离开？",
+    "description": "如果离开此页面，你的更改将被丢弃。",
+    "keepEditing": "继续编辑",
+    "leave": "离开页面"
+  },
+  "detailFields": {
+    "copy": "复制 {label}",
+    "notAvailable": "不可用"
+  },
+  "dateTime": {
+    "empty": "未记录时间戳"
+  },
+  "unsavedChangesBar": {
+    "changes": "{count, plural, other {# 项未保存的更改}}",
+    "changesWithNote": "{changes} · {note}",
+    "saving": "正在保存更改…",
+    "saved": "更改已保存",
+    "discard": "放弃",
+    "hide": "隐藏",
+    "region": "未保存的更改",
+    "save": "保存更改"
+  },
+  "createSummary": {
+    "discard": "放弃",
+    "showDetails": "显示将要创建的内容"
+  },
+  "breadcrumbs": {
+    "home": "首页",
+    "earlierPages": "之前的页面"
+  },
+  "editableTitle": {
+    "saveFailed": "无法保存名称",
+    "edit": "编辑 {label}"
+  },
+  "platformUnavailable": {
+    "title": "无法连接运行时服务",
+    "description": "请稍后重试。如果服务持续离线，请联系你的管理员。",
+    "engineTitle": "容器引擎不可用",
+    "engineDescription": "Rebroid 未收到 Docker 或 Podman 的响应。"
+  },
+  "pageLoadFailure": {
+    "retry": "重试",
+    "retrying": "正在重试…"
+  },
+  "refresh": {
+    "action": "刷新",
+    "updated": "已更新"
+  },
+  "workspaceSearch": {
+    "open": "搜索工作区",
+    "openWithShortcut": "搜索工作区（⌘K / Ctrl+K）"
+  },
+  "schedule": {
+    "legend": "计划",
+    "cronExpression": "Cron 表达式",
+    "replace": "替换计划",
+    "frequency": "频率",
+    "frequencyOption": {
+      "hourly": "每隔几小时",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月"
+    },
+    "intervalHours": "间隔（小时）",
+    "time": "时间",
+    "weekdayLabel": "星期几",
+    "weekday": "{day, select, 0 {星期日} 1 {星期一} 2 {星期二} 3 {星期三} 4 {星期四} 5 {星期五} 6 {星期六} other {{day}}}",
+    "monthDay": "每月几号",
+    "monthDayHint": "选择 1 到 28 中的一天。",
+    "summary": {
+      "hourly": "{hours, plural, other {每 # 小时}}",
+      "weekly": "每{day, select, 0 {星期日} 1 {星期一} 2 {星期二} 3 {星期三} 4 {星期四} 5 {星期五} 6 {星期六} other {周}}",
+      "monthly": "每月的第 {day, number, ::group-off} 天",
+      "daily": "每天"
+    },
+    "preview": {
+      "checking": "正在检查计划时区和下次运行时间…",
+      "unavailable": "计划预览不可用。",
+      "retry": "重试预览",
+      "timeZone": "计划时区：{timeZone}",
+      "nextRun": "你所在时区的下次计划时间：<time></time>",
+      "nextRunIfEnabled": "如果启用，你所在时区的下次运行将是：<time></time>"
+    }
+  },
+  "serviceLinks": {
+    "container": "打开 Docker 容器",
+    "containerFor": "打开 {service} 的 Docker 容器",
+    "logs": "查看日志",
+    "logsFor": "查看 {service} 的日志"
+  },
+  "hostTotal": {
+    "unavailable": "主机总量不可用",
+    "cpus": "{count, plural, other {# 个逻辑 CPU}}",
+    "total": "主机总量 <strong>{value}</strong>"
+  },
+  "liveResources": {
+    "title": "实时资源",
+    "statsFailed": "无法收集实时容器统计信息。",
+    "paused": "已暂停",
+    "live": "实时 · 每 {seconds, number} 秒",
+    "resume": "继续",
+    "pause": "暂停",
+    "clear": "清除",
+    "cpu": "CPU",
+    "cpuDetail": "平均 {average} · 峰值 {peak}",
+    "memory": "内存",
+    "memoryDetail": "峰值 {peak} · 上限 {limit}",
+    "memoryDetailNoLimit": "峰值 {peak} · 无 Docker 上限",
+    "network": "网络",
+    "networkDetail": "总计 ↓ {received} · ↑ {sent}",
+    "sampling": "图表历史不会保存。",
+    "samplingWithSpan": "历史：{span}。不会保存。"
+  },
+  "network": {
+    "internetThrough": "通过 {gateway} 访问互联网",
+    "singleAddressPort": "单个地址，端口 {port}",
+    "remove": "移除 {range}",
+    "alwaysAllowed": "始终允许"
+  },
+  "networkAccess": {
+    "needsInternet": "需要联网权限。",
+    "outboundAccess": "出站访问",
+    "mode": {
+      "approved": "仅允许的目标",
+      "internet": "仅互联网",
+      "unrestricted": "不受限制"
+    },
+    "modeDescription": {
+      "internet": "互联网，但不包括你的本地网络或其它私有网络。",
+      "unrestricted": "任何目标，包括你的本地网络。"
+    },
+    "allowedLocal": "允许的本地目标",
+    "allowed": "允许的目标",
+    "count": "{count, plural, other {# 个目标}}",
+    "editAsText": "以文本编辑",
+    "addLabel": "添加 IPv4 目标",
+    "add": "添加",
+    "editLocalTitle": "编辑允许的本地目标",
+    "editTitle": "编辑允许的目标",
+    "editDescription": "保存会替换整个列表。保存页面后生效。",
+    "useList": "使用列表"
+  },
+  "egressRoute": {
+    "title": "互联网路由",
+    "loadFailed": "无法加载出口网关。",
+    "headingSeparator": "：",
+    "noPermission": "你需要出口网关权限才能更改互联网路由。",
+    "gateway": "网关",
+    "gatewayDescription": "使用同一网关的所有对象共用其出口 IP 地址。",
+    "mode": {
+      "gateway": "经出口网关",
+      "directDescription": "经服务器自身的互联网连接。",
+      "gatewayDescription": "通过 VPN 容器。网关断开期间无法访问互联网。"
+    },
+    "added": {
+      "title": "已添加 {name}",
+      "description": "Rebroid 正在连接该容器。隧道建立后会显示为「已连接」。"
+    },
+    "card": {
+      "add": "添加网关",
+      "loadFailed": "无法加载出口网关",
+      "retry": "重试",
+      "emptyTitle": "还没有出口网关",
+      "emptyManage": "在你运行的 VPN 容器上添加一个，然后在此选择。",
+      "emptyAdmin": "平台管理员可以在「网络」中添加一个。",
+      "change": "更改",
+      "choose": "选择",
+      "changeLabel": "更改网关",
+      "chooseLabel": "选择网关",
+      "manage": "管理出口网关",
+      "noneChosenTitle": "未选择网关",
+      "noneChosenDescription": "选择用于互联网流量的网关。",
+      "previous": "原为 {name}"
+    }
+  },
+  "ipRangeBulkEdit": {
+    "lineError": "第 {line, number, ::group-off} 行：{error}",
+    "tooMany": "最多输入 {max, number} 条。此列表有 {count, number} 条。",
+    "saveFailed": "无法保存列表。请重试。",
+    "fieldLabel": "每行一个范围",
+    "hint": "单个地址使用 /32。空行和 # 注释会被忽略。",
+    "moreProblems": "{count, plural, other {还有 # 个问题。}}",
+    "saving": "保存中…",
+    "save": "保存列表"
+  },
+  "egressGateway": {
+    "title": "添加出口网关",
+    "description": "通过你已在运行的 VPN 容器路由设备流量。使用它的设备共享其出口 IP。",
+    "name": "名称",
+    "nameHint": "显示在人们选择网关的位置。",
+    "namePlaceholder": "瑞典 VPN",
+    "containerHint": "一个不属于 Rebroid 的运行中容器。按名称、镜像或 ID 搜索。",
+    "containerEmpty": "启动你的 VPN 容器，然后再次打开此表单。Rebroid 自己的容器以及已经作为网关后端的容器不会列出。",
+    "changesTitle": "Rebroid 会更改此容器",
+    "changesDescription": "它会将容器挂载到一个新的出口网络，并添加一个小型路由器，只转发设备流量。",
+    "adding": "正在添加…",
+    "add": "添加网关"
+  },
+  "egressPicker": {
+    "listFailed": "无法列出运行中的容器",
+    "empty": "没有可选择的运行中容器",
+    "current": "当前容器",
+    "loading": "正在加载容器…",
+    "search": "按名称、镜像或 ID 搜索",
+    "label": "容器"
+  },
+  "appCard": {
+    "select": "选择 {name}",
+    "actions": "{name} 的操作",
+    "view": "查看 {name}",
+    "open": "打开 {name}",
+    "loadingActions": "正在加载应用操作",
+    "administratorView": "管理员视图",
+    "screenOf": "{name} 的屏幕",
+    "latestScreenshot": "{name} 的最新截图",
+    "previewLoading": "正在加载预览…",
+    "previewUnavailable": "预览不可用"
+  },
+  "runtimeImage": {
+    "android": "Android {version}",
+    "noGoogleServices": "无 Google 服务",
+    "customRuntime": "自定义运行时",
+    "useReference": "使用此镜像引用",
+    "placeholder": "选择镜像",
+    "metadataUnavailable": "镜像元数据不可用"
+  },
+  "logs": {
+    "source": "日志来源",
+    "allSources": "所有来源",
+    "allSourcesCount": "所有来源 · {count}",
+    "sourceCount": "{source} · {count}",
+    "output": "日志输出",
+    "lines": "{count, plural, other {# 行}}",
+    "visibleLines": "{count, plural, other {# 行}}中的 {visible} 行",
+    "collectedAt": "收集于 {time}",
+    "controls": "日志控件",
+    "search": "搜索日志",
+    "searchPlaceholder": "搜索",
+    "matchPosition": "第 {current, number} 个，共 {total} 个",
+    "noMatches": "没有匹配",
+    "previousMatch": "上一个匹配",
+    "nextMatch": "下一个匹配",
+    "streams": "流",
+    "stdout": "stdout {count}",
+    "stderr": "stderr {count}",
+    "timestamps": "时间戳",
+    "wrap": "自动换行",
+    "download": "下载",
+    "refresh": "刷新",
+    "allHidden": "所有行都被筛选器隐藏。",
+    "latest": "最新输出"
+  },
+  "applicationProfile": {
+    "label": "配置",
+    "temporary": "临时",
+    "temporaryHint": "会话结束后不会保存任何数据",
+    "active": "（活动）",
+    "selectedPersistent": "所选持久化配置",
+    "persistent": "持久化数据",
+    "remove": "移除 {name}",
+    "new": "新建配置",
+    "newHint": "在首次启动时创建持久化数据",
+    "newName": "新配置名称",
+    "newNamePlaceholder": "default",
+    "removeTitle": "移除配置？",
+    "removeDescription": "永久删除“{name}”及其已保存的数据。",
+    "removeConfirm": "移除配置",
+    "removing": "正在移除…"
+  },
+  "aiHealth": {
+    "checking": "检查中",
+    "unknown": "未知",
+    "online": "在线",
+    "disabled": "已禁用",
+    "error": "错误",
+    "checkFailed": "健康检查失败。"
+  },
+  "aiModel": {
+    "agentSettings": "代理设置：{model}",
+    "checkConnection": "检查连接",
+    "connection": "连接",
+    "healthLine": "{label}：{status}",
+    "recheck": "重新检查模型健康状态",
+    "choose": "选择 AI 模型",
+    "runSettings": "运行设置",
+    "search": "搜索模型",
+    "available": "可用模型",
+    "noMatches": "没有匹配的模型。",
+    "noneConfigured": "未配置已启用的 AI 提供商或模型。",
+    "message": "消息",
+    "visionProviderPlaceholder": "可选的视觉提供商",
+    "providerPlaceholder": "选择提供商",
+    "visionProvider": "视觉提供商",
+    "provider": "提供商",
+    "loadingProviders": "正在加载提供商…",
+    "visionModel": "视觉模型",
+    "model": "模型",
+    "visionModelPlaceholder": "可选的视觉模型",
+    "modelPlaceholder": "选择模型",
+    "defaultFor": "{roles} 默认"
+  },
+  "runStatus": {
+    "queued": "排队中",
+    "running": "运行中",
+    "success": "已完成",
+    "failed": "失败",
+    "canceled": "已取消",
+    "canceling": "停止中"
+  },
+  "runProgress": {
+    "checkingTarget": "正在检查应用和配置…",
+    "checkingVirtualMachine": "正在检查虚拟机…",
+    "checkingContainer": "正在检查容器…",
+    "startingApp": "正在启动应用…",
+    "waitingForAndroid": "正在等待 Android…",
+    "connectingDevice": "正在连接设备…",
+    "queued": "正在队列中等待…",
+    "runningStep": "正在运行步骤 · {step}",
+    "running": "正在运行工作流…",
+    "stopping": "正在停止工作流…"
+  },
+  "runFailure": {
+    "machineDenied": "工作流访问被拒绝",
+    "machineDeniedDescription": "该工作流不能使用此虚拟机或其某个命令。虚拟机和工作流必须属于同一所有者。",
+    "containerDeniedDescription": "只有管理员可以在 Docker 容器上运行工作流。",
+    "container": "{reason, select, lost {没有使用此名称的容器。} protected {此容器属于 Rebroid，因此工作流无法使用它。} unidentified {Rebroid 无法判断哪些容器是自己的，因此工作流无法使用容器。} engineAway {容器引擎没有响应。} dockerOff {Docker 已关闭或不可用，因此容器无法运行工作流。} replaced {容器在被选择后已重建或重命名。} hostAccess {无法在此容器中运行命令，因为它可以访问主机或 Rebroid 的数据。} paused {容器已暂停。} notRunning {容器未在运行。} tooMany {正在运行的容器命令过多。} exitCode {命令已结束，退出代码为 {value, number, ::group-off}。} withheld {命令已结束，退出代码为 {value, number, ::group-off}。其输出未保存，因为 Rebroid 无法确认该账户是否仍可使用容器。} unanswered {该步骤在 {value, number} 秒后超时，此时容器引擎尚未响应，因此更改可能已经执行。Rebroid 不会重复执行。} timeout {命令在 {value, number} 秒后超时。它可能仍在容器中运行。} other {容器引擎的响应已丢失，因此更改可能已经执行。Rebroid 不会重复执行。}}"
+  },
+  "runEvents": {
+    "queued": "工作流已排队",
+    "started": "工作流已启动",
+    "completed": "工作流已完成",
+    "canceled": "工作流已取消",
+    "stepCompleted": "已完成：{step}",
+    "ocrReturned": "OCR 返回了 {count, plural, other {# 个文本框}}",
+    "ocrFailed": "OCR 请求失败",
+    "ocrCanceled": "OCR 请求已取消",
+    "agentStarted": "设备 AI 代理已启动",
+    "modelAnswered": "模型已响应",
+    "screenObserved": "已观察屏幕",
+    "screenDescribed": "视觉模型已描述屏幕",
+    "toolStarted": "正在使用 {tool}",
+    "toolPrepared": "已准备 {tool}",
+    "toolCompleted": "已完成 {tool}",
+    "toolActionCompleted": "已完成工具操作",
+    "step": "步骤 {step}",
+    "requestId": "请求 ID <id></id>",
+    "eventData": "事件数据",
+    "emptyOcr": "未记录 OCR 交互",
+    "empty": "没有已记录的事件",
+    "emptyDescription": "使用「摘要」查看运行结果。",
+    "ocrEventsFor": "{step} 的 OCR 事件",
+    "showAll": "显示所有事件",
+    "log": "运行 {run} 的事件",
+    "waiting": "正在等待事件",
+    "waitingDescription": "事件会随着工作流运行而出现。",
+    "list": "工作流事件",
+    "count": "{count, plural, other {# 个已记录的事件}}",
+    "stopFailed": "无法停止工作流运行",
+    "stream": {
+      "reconnecting": "正在重新连接到实时更新…",
+      "unavailable": "实时更新暂时不可用。",
+      "loadFailed": "无法加载已记录的事件。"
+    },
+    "ocr": {
+      "eventData": "事件数据",
+      "screenshotAlt": "发送用于文本识别的 Android 截图",
+      "screenshotCaption": "已提交的截图预览",
+      "request": "OCR 请求",
+      "response": "OCR 响应"
+    }
+  },
+  "runInputs": {
+    "savedSecret": "留空以使用已保存的密钥。",
+    "stale": "工作流输入已更改。请检查当前字段并重新输入值。"
+  },
+  "runSummary": {
+    "title": "运行摘要"
+  },
+  "externalDevice": {
+    "state": {
+      "disconnected": "已断开",
+      "connecting": "正在连接…",
+      "awaiting_android_approval": "在手机上批准",
+      "awaiting_usb_replug": "重新插入 USB",
+      "awaiting_verification": "验证",
+      "ready": "已连接",
+      "offline": "离线"
+    }
+  },
+  "dataGrid": {
+    "matching": "{count, plural, other {# 个匹配}}",
+    "matchingOf": "共 {total, number} 个中的 {count, number} 个",
+    "clearFilters": "清除筛选",
+    "toggleColumns": "切换列",
+    "visibleColumns": "可见列",
+    "compactRows": "紧凑行",
+    "resizeColumn": "调整{column}列宽",
+    "pixels": "{count, plural, other {# 像素}}",
+    "activeFilters": "活动筛选",
+    "removeFilterValue": "移除 {filter} 筛选，{value}",
+    "removeFilter": "移除 {filter} 筛选",
+    "clearAll": "全部清除",
+    "range": "{first, number}–{last, number} / 共 {total, number} 个",
+    "results": "{count, plural, other {# 个结果}}",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "page": "第 {page, number} 页，共 {count, number} 页",
+    "loadMore": {
+      "showingItems": "已显示 {loaded, number} 个{items}",
+      "showingItemsOf": "已显示 {total, number} 个{items}中的 {loaded, number} 个",
+      "showingRows": "已显示 {loaded, plural, other {# 行}}",
+      "showingRowsOf": "已显示 {total, plural, other {# 行}}中的 {loaded, number} 行",
+      "failed": "无法加载更多。",
+      "retry": "重试",
+      "loading": "加载中…",
+      "action": "加载更多"
+    },
+    "empty": {
+      "clearSearch": "清除搜索",
+      "clearFilters": "清除筛选",
+      "resetView": "重置视图",
+      "noResultsTitle": "没有匹配的结果",
+      "noResultsDescription": "尝试其他搜索或调整筛选条件。",
+      "title": "还没有条目"
+    },
+    "rowActions": "行操作",
+    "openRowActions": "打开行操作",
+    "filters": "筛选",
+    "filtersCount": "{label}（{count, number}）",
+    "filtersApply": "筛选在更改时立即生效。",
+    "resetFilters": "重置筛选",
+    "done": "完成",
+    "scroll": {
+      "first": "前几行",
+      "previous": "上一批行",
+      "next": "下一批行",
+      "last": "后几行",
+      "navigation": "{label} 行导航",
+      "range": "第 {first, number}–{last, number} 行，共 {total, number} 行"
+    },
+    "containsText": "包含文本",
+    "updating": "正在更新结果…",
+    "noTime": "未记录时间",
+    "noValue": "无值",
+    "copyId": "复制 ID",
+    "selected": "已选择 {count, number} 个",
+    "selectPage": "选择当前页",
+    "selectRow": "选择行",
+    "selectAllMatching": "选择所有匹配的行",
+    "selectionActions": "选择操作",
+    "clearSelection": "清除选择",
+    "selectIdle": "选择行以进行批量操作",
+    "select": "选择",
+    "moreTags": "还有 {count, number} 个：{tags}",
+    "moreCount": "+{count, number}",
+    "scopes": {
+      "activeRuns": "活动运行",
+      "aiProviders": "AI 提供商",
+      "apkLibrary": "APK 库",
+      "apkReview": "APK 审核",
+      "assignedGroups": "已分配的组",
+      "auditLog": "审计日志",
+      "containers": "容器",
+      "deviceActivity": "设备活动",
+      "deviceRunHistory": "机器运行历史",
+      "folder": "此文件夹",
+      "gateways": "网关",
+      "groups": "组",
+      "hosts": "主机",
+      "images": "镜像",
+      "machines": "机器",
+      "models": "模型",
+      "networks": "网络",
+      "permissions": "权限",
+      "policies": "策略",
+      "previewResources": "预览资源",
+      "relatedContainers": "相关容器",
+      "rememberedDevices": "已记住的设备",
+      "resources": "资源",
+      "runHistory": "运行历史",
+      "scheduledTasks": "计划任务",
+      "schedules": "计划",
+      "services": "服务",
+      "sessions": "会话",
+      "users": "用户",
+      "volumes": "卷",
+      "webhooks": "Webhook",
+      "workflows": "工作流"
+    }
+  },
+  "machinePulse": {
+    "cpu": "CPU 使用率 {value}",
+    "memory": "内存已使用 {used}，共 {total}",
+    "waiting": "正在读取使用情况…",
+    "unavailable": "无法读取使用情况"
+  },
+  "machineType": {
+    "name": "{type, select, android {Android} docker {Docker} other {虚拟机}}",
+    "description": "{type, select, android {在虚拟 Android 设备和已连接的手机上运行。} docker {在此服务器的 Docker 容器上运行。只有管理员可以使用。} other {在你的主机的虚拟机上运行。}}"
+  },
+  "webhookNoDocker": {
+    "title": "Webhook 不会启动用于 Docker 容器的工作流",
+    "description": "管理员可以手动、按计划或通过快捷键运行它们。"
+  },
+  "machineRuns": {
+    "deletedWorkflow": "已删除的工作流",
+    "launch": "运行工作流",
+    "details": {
+      "label": "运行详情",
+      "notFound": "未找到工作流运行",
+      "loadFailed": "无法加载工作流运行",
+      "notFoundDescription": "此运行对该机器不可用。",
+      "retry": "重试",
+      "runAgain": "再次运行",
+      "fixInEditor": "在编辑器中修复",
+      "openInEditor": "在编辑器中打开",
+      "stopping": "正在停止…",
+      "stopRun": "停止运行",
+      "refreshFailed": "无法刷新工作流运行",
+      "stopFailed": "无法停止工作流运行",
+      "summary": "摘要",
+      "events": "事件"
+    },
+    "fields": {
+      "runId": "运行 ID",
+      "created": "创建时间",
+      "started": "开始时间",
+      "finished": "结束时间",
+      "duration": "耗时",
+      "trigger": "触发器"
+    },
+    "history": {
+      "title": "运行历史",
+      "columns": {
+        "workflow": "工作流",
+        "status": "状态",
+        "time": "时间",
+        "trigger": "触发器",
+        "duration": "耗时"
+      },
+      "run": "运行 {id}",
+      "searchPlaceholder": "搜索工作流或运行 ID",
+      "searchDetail": "运行 {id} · {status}",
+      "refreshFailed": "无法刷新工作流运行",
+      "loadFailed": "无法加载工作流运行",
+      "emptyTitle": "尚无工作流运行",
+      "emptyDescription": "在此机器上运行工作流后，会显示在这里。",
+      "itemLabel": "运行"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "手动",
+      "schedule": "计划"
+    },
+    "outcome": {
+      "steps": "{count, plural, other {# 个步骤}}",
+      "allPassed": "全部 {steps}已在 {duration} 内通过",
+      "finishedIn": "在 {duration} 内完成",
+      "failedBeforeFirst": "在第一步之前失败",
+      "failedAtStep": "在第 {step, number, ::group-off} 步失败",
+      "passedStoppedAfter": "{passed} 个通过 · 在 {duration} 后停止",
+      "stoppedAfterStep": "在第 {count, number} 步之后停止",
+      "stoppedBeforeFirst": "在第一步之前停止",
+      "passed": "{passed} 个通过",
+      "doneSoFar": "目前已完成 {steps}",
+      "starting": "正在启动",
+      "slowerThanUsual": "比平时慢（{usual}）",
+      "fasterThanUsual": "比平时快（{usual}）",
+      "aboutAsFast": "与平时大致一样快",
+      "firstFailureAfter": "第一次失败发生在 {passes, plural, other {# 次通过}}后",
+      "passedOfTotal": "已通过 {passed, number} / {total, number}",
+      "median": " · 中位数 {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "临时配置",
+        "named": "{name} 配置",
+        "default": "默认"
+      },
+      "stepFailed": "{step} 失败",
+      "couldNotStart": "工作流无法启动",
+      "requestId": "请求 ID",
+      "copyRequestId": "复制请求 ID",
+      "steps": "步骤",
+      "skipped": "已跳过",
+      "lastRuns": "最近 {count, number} 次运行",
+      "recentAria": "最近 {count, number} 次运行，最早的在前",
+      "recentRunAria": "{date} 的 {status} 运行",
+      "run": "运行",
+      "copyRunId": "复制运行 ID",
+      "openTrace": "打开完整追踪",
+      "fullTrace": "完整追踪",
+      "status": {
+        "passed": "已通过",
+        "failed": "失败",
+        "stopped": "已停止",
+        "running": "运行中",
+        "queued": "排队中"
+      }
+    },
+    "stepTools": {
+      "record": "录制步骤",
+      "try": "试运行步骤"
+    }
+  },
+  "groupPicker": {
+    "placeholder": "搜索并添加组",
+    "empty": "没有与搜索匹配的组。",
+    "selected": "已选择 {selected, number} 个，共 {count, plural, other {# 个组}}"
+  },
+  "fileBrowser": {
+    "folder": "文件夹",
+    "items": "{count, plural, other {# 个项目}}",
+    "nameErrors": {
+      "empty": "请输入名称。",
+      "reserved": "请选择其他名称。",
+      "separator": "名称不能包含路径分隔符。",
+      "control": "名称不能包含控制字符。",
+      "tooLong": "名称不能超过 {max, number} 个字符。"
+    },
+    "locationsLabel": "文件位置",
+    "moreFolders": "更多文件夹",
+    "currentFolder": "当前文件夹",
+    "newFolder": "新建文件夹",
+    "uploadFiles": "上传文件",
+    "saving": "正在保存…",
+    "create": {
+      "title": "创建文件夹",
+      "description": "在当前运行时目录中创建文件夹。",
+      "label": "文件夹名称"
+    },
+    "rename": {
+      "title": "重命名项目",
+      "description": "重命名此项目，而不将其移动到其他目录。",
+      "label": "新名称",
+      "submit": "重命名"
+    },
+    "delete": {
+      "folderTitle": "删除文件夹？",
+      "fileTitle": "删除文件？",
+      "folderDescription": "永久删除“{path}”及其中的所有内容。",
+      "fileDescription": "永久删除“{path}”。",
+      "confirm": "永久删除",
+      "pending": "正在删除…",
+      "bulkTitle": "{count, plural, other {删除 # 个项目？}}",
+      "bulkDescription": "{count, plural, other {永久删除 # 个项目。}}",
+      "bulkWithFolders": "{count, plural, other {永久删除 # 个项目。}} 文件夹会连同其中所有内容一起删除。",
+      "showItems": "显示项目"
+    },
+    "inspector": {
+      "title": "文件详情",
+      "description": "所选文件的预览和操作。",
+      "fileDetails": "文件详情",
+      "previewAlt": "{name} 的预览",
+      "path": "路径",
+      "type": "类型",
+      "file": "文件",
+      "size": "大小",
+      "modified": "修改时间",
+      "unknown": "未知"
+    },
+    "preparingDownload": "正在准备下载…",
+    "download": "下载",
+    "deleteAction": "删除",
+    "columns": {
+      "name": "名称",
+      "size": "大小",
+      "modified": "修改时间"
+    },
+    "searchPlaceholder": "搜索此文件夹",
+    "deleteSelected": "删除所选",
+    "deleteSelectedCount": "删除所选（{count, number}）",
+    "sortLabel": "按 {field} 排序，{direction, select, asc {升序} other {降序}}",
+    "sort": "排序",
+    "refreshing": "正在刷新…",
+    "entriesLabel": "文件夹条目",
+    "openFolder": "打开文件夹",
+    "openNamed": "打开 {name}",
+    "downloadNamed": "下载 {name}",
+    "loadFailed": "无法加载此文件夹",
+    "tryAgain": "重试",
+    "empty": {
+      "title": "此文件夹为空",
+      "description": "在此上传或拖放文件，或选择其他位置。"
+    },
+    "truncated": "仅显示前 {count, number} 个条目。",
+    "status": {
+      "preparingMany": "正在准备 {count, number} 个下载。",
+      "preparingOne": "正在准备 {name} 的下载。",
+      "entries": "{path} 中有 {count, plural, other {# 个条目}}。",
+      "entriesRefreshing": "{path} 中有 {count, plural, other {# 个条目}}，正在刷新。",
+      "loading": "正在加载 {path}。"
+    },
+    "destination": "目标位置：{path}",
+    "uploads": {
+      "title": "上传队列",
+      "active": "{count, plural, other {# 个上传进行中}}",
+      "cancel": "取消 {name}",
+      "retry": "重试",
+      "skip": "跳过",
+      "replace": "替换",
+      "dismiss": "关闭 {name}",
+      "progressLabel": "{name} 的上传进度",
+      "status": {
+        "processing": "正在处理…",
+        "progress": "{value, number, percent}",
+        "conflict": "文件已存在",
+        "failed": "失败",
+        "completed": "完成",
+        "canceled": "已取消",
+        "queued": "排队中",
+        "renamed": "已保存为 {name}"
+      },
+      "errors": {
+        "failed": "文件上传失败。",
+        "invalidResponse": "上传服务返回了无效的响应。",
+        "timedOut": "文件上传超时。",
+        "tooLarge": "文件上传超出 {limit, number} MB 的限制。"
+      }
+    },
+    "toasts": {
+      "created": "已创建文件夹",
+      "createdDescription": "{name} 在 {path} 中可用。",
+      "createFailed": "无法创建文件夹",
+      "renamed": "已重命名项目",
+      "renamedDescription": "{from} 现已重命名为 {to}。",
+      "renameFailed": "无法重命名项目",
+      "deleted": "{count, plural, other {已删除 # 个项目}}",
+      "deletedDescription": "{name} 已被永久删除。",
+      "deleteFailed": "无法删除项目",
+      "bulkDeleteFailed": "部分项目无法删除",
+      "downloadFailed": "无法下载文件"
+    }
+  },
+  "machineFiles": {
+    "home": "主文件夹",
+    "session": {
+      "title": "没有打开的会话",
+      "description": "会话连接期间，你可以打开此计算机的文件。",
+      "connect": "连接"
+    }
+  },
+  "machineActions": {
+    "open": "打开",
+    "openFullPage": "打开完整页面",
+    "more": "更多操作",
+    "actionsFor": "{name} 的操作",
+    "select": "选择",
+    "liveScreen": "打开实时屏幕",
+    "start": "启动",
+    "stop": "停止",
+    "copyToMine": "复制到我的设备",
+    "configuration": "配置",
+    "connection": "连接",
+    "exportDefinition": "导出定义",
+    "removeFromRecent": "从最近使用中移除",
+    "removeFromRecentFailed": "无法从最近使用中移除该机器",
+    "delete": "删除",
+    "cancelAndDelete": "取消并删除"
+  },
+  "machineColor": {
+    "label": "颜色",
+    "hint": "「自动」取决于名称的首字母。",
+    "automatic": "自动",
+    "colors": {
+      "red": "红色",
+      "orange": "橙色",
+      "amber": "琥珀色",
+      "lime": "青柠色",
+      "green": "绿色",
+      "teal": "蓝绿色",
+      "cyan": "青色",
+      "blue": "蓝色",
+      "indigo": "靛蓝色",
+      "violet": "紫罗兰色",
+      "pink": "粉色",
+      "slate": "灰色"
+    }
+  },
+  "connectionReadings": {
+    "unknown": "–"
+  },
+  "viewerWindow": {
+    "back": "返回机器"
+  },
+  "sharedFolder": {
+    "name": "共享文件夹",
+    "description": "在计算机上，此文件夹是名为 {drive} 的驱动器。将文件放在这里即可在计算机上打开，将文件复制到该驱动器即可在这里下载。关闭或重新加载此页面会清空它。",
+    "closed": {
+      "title": "远程桌面未连接",
+      "description": "计算机仅在远程桌面会话期间能看到此文件夹。",
+      "connect": "连接"
+    },
+    "refused": {
+      "title": "计算机未打开此文件夹",
+      "description": "Windows 和 xrdp 可以使用共享文件夹。GNOME Remote Desktop 不支持，因此请在那里使用 SSH 连接。你也可以通过剪贴板复制文件。"
+    },
+    "errors": {
+      "taken": "此名称在该文件夹中已被使用。",
+      "invalid": "名称不能包含 < > : \" / \\ | ? *，也不能以点或空格结尾。",
+      "missing": "此文件或文件夹已不在这里。",
+      "full": "共享文件夹中的文件过多。"
+    }
+  },
+  "accountLanguage": {
+    "saveFailed": "无法保存语言"
+  }
+}

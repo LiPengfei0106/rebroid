@@ -1,0 +1,92 @@
+{
+  "fields": {
+    "username": "用户名",
+    "usernameHint": "使用 VNC 密码时请留空。",
+    "usernameMissing": "请输入用户名。",
+    "method": "登录方式",
+    "methods": {
+      "password": "密码",
+      "key": "私钥"
+    },
+    "password": "密码",
+    "passwordKept": "留空以保留已保存的密码。",
+    "passwordMissing": "请输入密码。",
+    "key": "私钥",
+    "keyNone": "未选择文件",
+    "keyKept": "在你选择其他文件之前，会保留已保存的密钥。",
+    "keyMissing": "请选择文件。",
+    "keyTooLarge": "该文件过大，不可能是私钥。",
+    "keyInvalid": "此文件不包含私钥。",
+    "passphrase": "口令",
+    "passphraseHint": "如果密钥没有口令，请留空。",
+    "domain": "域",
+    "domainHint": "使用本地账户时请留空。",
+    "domainAnyHint": "仅用于 RDP。使用本地账户时请留空。",
+    "name": "登录信息的名称",
+    "nameHint": "在你选择登录信息时显示。",
+    "nameInvalid": "请输入 {min, number} 到 {max, number} 个字符的名称。"
+  },
+  "choice": {
+    "label": "登录信息",
+    "ask": "每次询问",
+    "new": "新的登录信息",
+    "saved": "已保存的登录信息",
+    "askHint": "连接时，Rebroid 会询问密码。",
+    "savedHint": "加密存储，仅供你的账户使用。",
+    "username": "用户名",
+    "usernameHint": "Rebroid 询问密码时会自动填入。"
+  },
+  "options": {
+    "title": "更多设置",
+    "command": "启动命令",
+    "commandHint": "连接时运行，代替用户的 shell。",
+    "viewOnly": "仅查看",
+    "viewOnlyHint": "仅显示屏幕，不发送按键、指针或剪贴板内容。",
+    "exclusive": "断开其他观看者",
+    "exclusiveHint": "连接时请求 VNC 服务器关闭其他连接。",
+    "keyboardLayout": "键盘布局",
+    "computersLayout": "由计算机设置",
+    "effects": "视觉效果",
+    "effectsHint": "「精简」会省去壁纸、主题和动画。",
+    "effectLevels": {
+      "reduced": "精简",
+      "standard": "标准",
+      "full": "完整"
+    },
+    "layouts": {
+      "us": "英语（美国）",
+      "gb": "英语（英国）",
+      "de": "德语",
+      "fr": "法语",
+      "es": "西班牙语",
+      "it": "意大利语",
+      "pl": "波兰语",
+      "se": "瑞典语",
+      "ch-de": "瑞士德语"
+    }
+  },
+  "manage": {
+    "title": "已保存的登录信息",
+    "description": "用于远程桌面和虚拟机的连接。只有你的账户可以使用它们。",
+    "add": "添加登录信息",
+    "empty": "你没有已保存的登录信息。",
+    "readFailed": "无法读取已保存的登录信息",
+    "withPassword": "密码",
+    "withKey": "私钥",
+    "withoutSecret": "无密码",
+    "edit": "编辑",
+    "editNamed": "编辑 {name}",
+    "delete": "删除",
+    "deleteNamed": "删除 {name}",
+    "addTitle": "添加登录信息",
+    "addDescription": "之后可在连接的设置中选择它。",
+    "editTitle": "编辑 {name}",
+    "editDescription": "更改会应用到使用此登录信息的所有连接。",
+    "save": "保存",
+    "saving": "正在保存…",
+    "failed": "未保存登录信息",
+    "deleteTitle": "删除 {name}？",
+    "deleteDescription": "使用此登录信息的连接会重新询问密码。",
+    "deleting": "正在删除…"
+  }
+}

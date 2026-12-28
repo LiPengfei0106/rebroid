@@ -1,0 +1,134 @@
+{
+  "steps": {
+    "outcome": {
+      "notFound": "未找到",
+      "uncertain": "不确定",
+      "failed": "失败",
+      "skipped": "已跳过",
+      "unsupported": "不支持",
+      "commandFailed": "命令失败",
+      "success": "成功"
+    },
+    "columns": {
+      "step": "步骤",
+      "result": "结果",
+      "duration": "耗时"
+    },
+    "stepTitle": "{number, number, ::group-off}. {label}",
+    "identifiers": "步骤标识",
+    "stepId": "步骤 ID",
+    "commandId": "命令 ID",
+    "ocrEventsFor": "{step} 的 OCR 事件",
+    "ocrEvents": "OCR 事件",
+    "emptyTitle": "没有记录的步骤",
+    "emptyDescription": "任何已记录的执行活动都会显示在「事件」下。",
+    "gridLabel": "工作流步骤",
+    "commandOutput": {
+      "open": "显示输出",
+      "openFor": "显示 {step} 的输出",
+      "title": "命令输出",
+      "exitCode": "退出代码：{code}",
+      "stdout": "标准输出",
+      "stderr": "错误输出",
+      "format": "文本",
+      "empty": "该命令没有输出任何内容。",
+      "truncated": "较早的输出已省略。",
+      "notText": "输出不是文本，因此不显示。"
+    }
+  },
+  "trace": {
+    "tabsLabel": "运行详情",
+    "stopping": "正在停止…",
+    "stop": "停止运行",
+    "tabs": {
+      "summary": "摘要",
+      "steps": "步骤",
+      "events": "事件"
+    },
+    "stopFailed": "无法停止该运行",
+    "failed": "工作流运行失败",
+    "viewFailedStep": "查看失败的步骤",
+    "failedStep": "失败的步骤 {number, number, ::group-off} · {label}",
+    "commandMayRun": "Rebroid 已停止等待。该命令可能仍在容器中运行。",
+    "fields": {
+      "runId": "运行 ID",
+      "requestId": "请求 ID",
+      "targetDeviceId": "目标设备 ID",
+      "profile": "配置",
+      "trigger": "触发器",
+      "created": "创建时间",
+      "started": "开始时间",
+      "finished": "结束时间",
+      "duration": "耗时",
+      "targetMachineId": "虚拟机 ID",
+      "targetContainerId": "容器 ID",
+      "targetContainer": "容器"
+    },
+    "profileTemporary": "临时",
+    "profileDefault": "默认",
+    "draftTrigger": "草稿测试",
+    "trigger": "{trigger, select, manual {手动} schedule {计划} webhook {Webhook} api {API} other {{trigger}}}"
+  },
+  "page": {
+    "workflowRun": "工作流运行",
+    "runHistory": "运行历史",
+    "startedBy": "发起者：<source></source>",
+    "recordedSource": "记录的来源 · {id}",
+    "loadingFields": {
+      "runId": "运行 ID",
+      "profile": "配置",
+      "trigger": "触发器",
+      "created": "创建时间",
+      "started": "开始时间",
+      "finished": "结束时间",
+      "duration": "耗时",
+      "target": "机器"
+    },
+    "runUnavailable": "工作流运行不可用",
+    "runUnavailableDescription": "在此工作流中找不到该运行。",
+    "title": "{name} 运行历史",
+    "deliveriesFailed": "无法加载最近的 webhook 投递记录。",
+    "deliveries": "最近的 webhook 投递记录（{count, number}）",
+    "deliveryRunQueued": "运行已排队 · 打开运行",
+    "deliveryNoRun": "已收到请求，但未启动运行 · {status}",
+    "reviewInputs": "检查输入"
+  },
+  "history": {
+    "itemPlural": "次运行",
+    "draftTrigger": "草稿测试",
+    "trigger": "{trigger, select, manual {手动} schedule {计划} webhook {Webhook} api {API} other {{trigger}}}",
+    "status": "{status, select, queued {排队中} running {运行中} success {成功} failed {失败} canceled {已取消} other {{status}}}",
+    "stepsCompleted": "已完成 {completed, number} 个",
+    "stepsCompletedFailed": "已完成 {completed, number} 个，失败 {failed, number} 个",
+    "columns": {
+      "run": "运行",
+      "source": "来源",
+      "target": "目标",
+      "steps": "步骤",
+      "duration": "耗时",
+      "status": "状态"
+    },
+    "runShort": "运行 {id}",
+    "runFull": "运行 {id}",
+    "externalAdb": "外部 ADB",
+    "profile": "{name} / {mode, select, persistent {持久} temporary {临时} other {{mode}}}",
+    "searchPlaceholder": "搜索运行、目标或错误",
+    "filters": {
+      "status": "状态",
+      "anyStatus": "任意状态",
+      "source": "来源",
+      "anySource": "任意来源",
+      "target": "目标",
+      "anyTarget": "任意目标"
+    },
+    "refresh": "刷新运行",
+    "emptyFilteredTitle": "没有匹配的运行",
+    "emptyTitle": "还没有运行记录",
+    "emptyFilteredDescription": "更改搜索或筛选条件以找到其他运行。",
+    "emptyDescription": "运行此工作流以记录其首次执行。",
+    "sectionLabel": "工作流执行",
+    "sectionDescription": "选择一次运行以查看其步骤和记录的事件。",
+    "virtualMachine": "虚拟机",
+    "container": "Docker 容器"
+  }
+}
