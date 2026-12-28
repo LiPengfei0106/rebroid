@@ -9,7 +9,8 @@ import type { Locale } from './locales'
 // Asks for the chunk from the page's HTML, so hydration does not wait for a second round trip.
 const preloads: Record<Locale, React.ComponentType> = {
   en: dynamic(() => import('./client-catalog/en')),
-  pl: dynamic(() => import('./client-catalog/pl'))
+  pl: dynamic(() => import('./client-catalog/pl')),
+  zh: dynamic(() => import('./client-catalog/zh'))
 }
 
 /**
