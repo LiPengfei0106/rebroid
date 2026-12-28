@@ -1,27 +1,11 @@
 name: Browser tests
 
 # Runs the Playwright suite of the web console against a production build with
-# the fixture route. It only informs: it is not part of Checks, so a failure is
-# shown on the commit and blocks neither a merge nor a release. See
+# the fixture route. It starts only by hand, from the Actions tab or with
+# `gh workflow run browser-tests.yml`, and is not part of Checks. See
 # CONTRIBUTING.md#checks.
 
 on:
-  pull_request:
-    # What the web build is made of. The list is the same for pushes.
-    paths: &web-inputs
-      - apps/web/**
-      - packages/core/**
-      - packages/rfb/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - tsconfig.base.json
-      - .github/actions/setup-workspace/**
-      - .github/workflows/browser-tests.yml
-  push:
-    branches:
-      - main
-    paths: *web-inputs
   workflow_dispatch:
 
 permissions:

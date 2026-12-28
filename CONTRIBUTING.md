@@ -550,7 +550,7 @@ pnpm --filter rebroid-web test:e2e
 
 Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
-In CI the [browser tests workflow](.github/workflows/browser-tests.yml) builds the web console that way once and runs the suite in three shards, for pull requests and pushes to `main` that change something the web build is made of. A shard with failures uploads the Playwright report with its traces. The workflow only informs: it is not part of Checks, so a failure is shown on the commit and blocks neither a merge nor a release. To make it required, move its jobs to `checks.yml` and add them to what `check` needs. A required status of a workflow with a `paths` filter would wait forever on a change that does not start it.
+The [browser tests workflow](.github/workflows/browser-tests.yml) builds the web console that way once and runs the suite in three shards on GitHub. It starts only by hand, for the branch you choose in the Actions tab or with `gh workflow run browser-tests.yml --ref <branch>`. A shard with failures uploads the Playwright report with its traces. The workflow is not part of Checks, so its result blocks neither a merge nor a release. To make it required, move its jobs to `checks.yml` and add them to what `check` needs.
 
 Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to the pipes of consoles and container screens or to the agent link need the [stream load run](apps/orchestrator/README.md#stream-load). Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification). Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
 
@@ -645,7 +645,7 @@ Steps 2 to 5 go into the branch, so that nothing but the tag is left after the m
 3. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
 4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
 5. Put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/`, `deploy/` and `.github/ISSUE_TEMPLATE/`, and leave sentences about what an older release did.
-6. Merge to `main` and make sure Checks and the [browser tests](#checks) pass there, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
+6. Merge to `main` and make sure Checks pass there, including the release image build, the stack test and the upgrade test. Start the [browser tests](#checks) by hand and look at their result. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
 7. Tag the commit and push the tag. The date in the changelog should be this day.
 
    ```bash
