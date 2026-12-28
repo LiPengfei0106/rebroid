@@ -1,10 +1,8 @@
 {
   "page": {
-    "section": "管理",
-    "title": "服务日志",
     "description": "Rebroid 自身服务输出的诊断信息，用于排查问题。人员做过的事情记录在<link>审计日志</link>中。",
     "saveFailed": "无法保存日志级别",
-    "unavailableTitle": "服务日志不可用",
+    "unavailableTitle": "日志不可用",
     "unavailableDescription": "无法从编排器加载日志级别。"
   },
   "services": {
@@ -39,6 +37,10 @@
     "ocr-sidecar": {
       "label": "OCR",
       "role": "供工作流使用的屏幕文字"
+    },
+    "stream-relay": {
+      "label": "流中继",
+      "role": "RDP、远程桌面和容器屏幕"
     },
     "firewall-agent": {
       "label": "防火墙代理",

@@ -25,12 +25,12 @@
       "failed": "失败"
     },
     "stateDescription": {
-      "connected": "VPN 容器正在运行，此网关上的设备通过它访问互联网。",
-      "reconnecting": "Rebroid 正在连接 VPN 容器。在连接成功之前，此网关上的设备无法访问互联网。",
-      "container-stopped": "VPN 容器未运行。在它运行之前，此网关上的设备无法访问互联网。",
-      "tunnel-down": "VPN 容器正在运行，但其隧道已断开。在隧道恢复之前，此网关上的设备无法访问互联网。",
-      "setup-required": "在你更改 VPN 容器之前，Rebroid 无法挂载它。在此之前，此网关上的设备无法访问互联网。",
-      "failed": "Rebroid 无法设置该网关，正在持续重试。在连接成功之前，此网关上的设备无法访问互联网。"
+      "connected": "VPN 容器正在运行，互联网流量经由它传输。",
+      "reconnecting": "Rebroid 正在连接 VPN 容器。在连接成功之前，使用此网关的所有对象都无法访问互联网。",
+      "container-stopped": "VPN 容器未运行。在它运行之前，使用此网关的所有对象都无法访问互联网。",
+      "tunnel-down": "VPN 容器正在运行，但其隧道已断开。在隧道恢复之前，使用此网关的所有对象都无法访问互联网。",
+      "setup-required": "在你更改 VPN 容器之前，Rebroid 无法挂载它。在此之前，使用此网关的所有对象都无法访问互联网。",
+      "failed": "Rebroid 无法设置该网关，正在持续重试。在连接成功之前，使用此网关的所有对象都无法访问互联网。"
     }
   },
   "aiModel": {

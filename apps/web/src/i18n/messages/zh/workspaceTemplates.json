@@ -1,0 +1,250 @@
+{
+  "description": "用户可以启动的应用和桌面，以及它们各自可以使用的资源。",
+  "add": "新建工作区",
+  "back": "返回工作区",
+  "search": "搜索工作区",
+  "columns": {
+    "name": "名称",
+    "image": "镜像",
+    "home": "配置",
+    "access": "访问",
+    "containers": "容器",
+    "enabled": "可用"
+  },
+  "home": {
+    "kept": "持久",
+    "temporary": "临时"
+  },
+  "access": {
+    "everyone": "所有人",
+    "nobody": "仅管理员"
+  },
+  "offer": "将 {name} 设为可用",
+  "withdraw": "将 {name} 设为不可用",
+  "offerAction": "设为可用",
+  "withdrawAction": "设为不可用",
+  "offerFailed": "无法更改 {name}",
+  "unreadable": "无法读取已保存的设置",
+  "edit": "编辑 {name}",
+  "editAction": "编辑",
+  "deleteAction": "删除",
+  "bulk": {
+    "offer": "设为可用（{count, number}）",
+    "withdraw": "设为不可用（{count, number}）",
+    "delete": "删除所选（{count, number}）",
+    "offered": "{count, plural, other {所选工作区已可用}}",
+    "withdrawn": "{count, plural, other {所选工作区已不可用}}",
+    "offerFailed": "{count, plural, other {无法更改所有工作区}}"
+  },
+  "empty": {
+    "title": "还没有工作区",
+    "description": "添加一个工作区，让用户可以启动应用或 Linux 桌面。"
+  },
+  "delete": {
+    "title": "删除 {name}？",
+    "description": "将无法再从此工作区启动新容器。",
+    "containers": "{count, plural, other {从它创建的 # 个容器不会被删除，但停止后无法再次启动。}}",
+    "confirm": "删除",
+    "pending": "正在删除…",
+    "done": "{name} 已删除",
+    "bulkTitle": "{count, plural, other {删除所选的 # 个工作区？}}",
+    "bulkDescription": "将无法再从这些工作区启动新容器。",
+    "bulkContainers": "{count, plural, other {从它们创建的 # 个容器不会被删除，但停止后无法再次启动。}}",
+    "bulkDone": "所选工作区已删除",
+    "bulkFailed": "无法删除所有工作区"
+  },
+  "chooseDescription": "选择要运行的应用或桌面。",
+  "registries": {
+    "description": "工作区镜像的来源。",
+    "add": "添加镜像仓库",
+    "search": "搜索镜像仓库",
+    "builtIn": "内置镜像",
+    "withRebroid": "随 Rebroid 提供",
+    "columns": {
+      "name": "名称",
+      "source": "来源",
+      "images": "镜像",
+      "updated": "上次更新"
+    },
+    "refresh": "更新 {name}",
+    "refreshAction": "更新",
+    "refreshFailed": "无法更新 {name}",
+    "editAction": "更改链接",
+    "deleteAction": "移除",
+    "bulk": {
+      "refresh": "更新所选（{count, number}）",
+      "delete": "移除所选（{count, number}）",
+      "refreshed": "所选镜像仓库已更新",
+      "refreshFailed": "无法更新所有镜像仓库"
+    },
+    "saved": "{name}：{count, plural, other {# 个镜像}}",
+    "dialog": {
+      "addTitle": "添加镜像仓库",
+      "editTitle": "更改 {name} 的链接",
+      "description": "Rebroid 现在会从此链接读取镜像列表，之后仅在你更新时再次读取。",
+      "link": "链接",
+      "invalid": "请输入以 https:// 开头且不含用户名或密码的链接。",
+      "taken": "此链接已在列表中。",
+      "add": "添加",
+      "save": "保存",
+      "reading": "正在读取…"
+    },
+    "delete": {
+      "title": "移除 {name}？",
+      "description": "{count, plural, =0 {其镜像将无法再用于工作区。} other {# 个工作区使用其中的镜像，将无法再启动新容器。}}",
+      "confirm": "移除",
+      "pending": "正在移除…",
+      "done": "{name} 已移除",
+      "bulkTitle": "{count, plural, other {移除所选的 # 个镜像仓库？}}",
+      "bulkDescription": "{count, plural, =0 {它们的镜像将无法再用于工作区。} other {# 个工作区使用其中的镜像，将无法再启动新容器。}}",
+      "bulkDone": "所选镜像仓库已移除",
+      "bulkFailed": "无法移除所有镜像仓库"
+    }
+  },
+  "editor": {
+    "newDescription": "每个启动此工作区的人都会获得一个采用这些设置的专属容器。",
+    "editDescription": "容器会在下次启动时使用新设置。",
+    "unreadable": {
+      "title": "无法读取已保存的设置",
+      "description": "这些设置由其他版本的 Rebroid 保存，或加密密钥环无法解锁环境变量。在你重新保存之前，无法从此工作区启动容器。下方显示的是默认设置。",
+      "save": "保存这些设置"
+    },
+    "details": "详情",
+    "image": "镜像",
+    "change": "更改",
+    "changeTitle": "更改镜像",
+    "ownImage": "你自己的镜像",
+    "reference": "镜像引用",
+    "referenceDescription": "带标签或摘要的完整镜像名称。Rebroid 拉取时不会登录镜像仓库。",
+    "name": "名称",
+    "descriptionLabel": "描述",
+    "descriptionPlaceholder": "供支持团队使用的浏览器",
+    "colorDescription": "新容器初始使用此颜色，其所有者可以更改。「自动」根据名称的首字母决定颜色。",
+    "size": "资源",
+    "sizeDescription": "单个容器最多可使用的资源。同一用户所有运行中的容器合计最多可使用 {memory} 内存和 {cpus, plural, other {# 个 CPU}}。",
+    "memory": "内存",
+    "cpus": "CPU",
+    "cpusValue": "{cpus, plural, other {# 个 CPU}}",
+    "home": "配置",
+    "homeDescription": "每个容器的文件、设置和浏览器数据。更改仅应用于新容器。",
+    "persistent": "持久配置",
+    "persistentDescription": {
+      "kept": "在多次启动之间保留。用户可以在某次启动容器时不使用它，也可以将其重置。",
+      "temporary": "每次启动时都是空的，容器停止时会删除所有内容。"
+    },
+    "access": "访问",
+    "accessLabel": "谁可以启动此工作区",
+    "audience": {
+      "everyone": {
+        "title": "所有人",
+        "detail": "任何有权创建容器的人。"
+      },
+      "groups": {
+        "title": "所选组",
+        "detail": "所选组中有权创建容器的成员。"
+      }
+    },
+    "groups": "组",
+    "groupsNobody": "未选择任何组。只有管理员可以启动此工作区。",
+    "enabled": "对用户可用",
+    "enabledDescription": "关闭后，只有管理员可以启动此工作区。运行中的容器不受影响。",
+    "network": "网络",
+    "gatewayUnknown": "不可用的网关",
+    "limits": "限制",
+    "containersPerUser": "每人容器数",
+    "containersPerUserDescription": "每人可以从此工作区拥有的容器数量，包括已停止的容器。",
+    "containersUnit": "{count, plural, other {个容器}}",
+    "idle": "不使用时停止",
+    "idleDescription": {
+      "deployment": "使用服务器设置：{when}。",
+      "own": "容器的屏幕关闭达到此时长后，停止该容器。",
+      "never": "容器会一直运行，直到有人将其停止。"
+    },
+    "idleWhen": {
+      "never": "从不",
+      "after": "屏幕关闭 {minutes, plural, other {# 分钟}}后"
+    },
+    "idleOptions": {
+      "deployment": "默认",
+      "own": "自定义",
+      "never": "从不"
+    },
+    "idleMinutes": "空闲多久后停止",
+    "minutesUnit": "分钟",
+    "screen": "屏幕",
+    "clipboard": "剪贴板",
+    "clipboardDescription": "在浏览器和容器之间复制和粘贴文本。",
+    "uploads": "文件上传",
+    "uploadsDescription": "将文件从浏览器发送到容器。",
+    "downloads": "文件下载",
+    "downloadsDescription": "浏览容器中的文件，并在浏览器中保存。",
+    "startUp": "启动",
+    "arguments": "应用参数",
+    "argumentsDescription": "添加到启动 {app} 的命令中。",
+    "variables": "环境变量",
+    "variablesDescription": "在每个容器中设置。由 Rebroid 自行设置的变量无法更改。",
+    "variableName": "变量 {number, number} 的名称",
+    "variableValue": "变量 {number, number} 的值",
+    "variableRemove": "移除变量 {number, number}",
+    "variableAdd": "添加变量",
+    "command": "命令",
+    "commandDescription": "与应用一同运行，命令结束时容器会停止。含空格的参数请用引号括起来。$HOME 等变量不会展开。",
+    "commandOwnDescription": "替换镜像的命令，命令结束时容器会停止。含空格的参数请用引号括起来。$HOME 等变量不会展开。",
+    "summary": {
+      "title": "摘要",
+      "correct": "请修正标记的字段",
+      "internet": "互联网",
+      "internetThrough": "通过 {gateway} 访问互联网",
+      "noInternet": "无互联网",
+      "local": "{count, plural, other {# 个本地地址}}",
+      "containers": "{count, plural, other {每人 # 个容器}}",
+      "idleAfter": "空闲 {minutes, plural, other {# 分钟}}后停止",
+      "idleNever": "空闲时继续运行",
+      "clipboard": "剪贴板",
+      "uploads": "文件上传",
+      "downloads": "文件下载",
+      "nothing": "剪贴板、文件上传和文件下载均已关闭",
+      "arguments": "应用参数",
+      "variables": "{count, plural, other {# 个变量}}",
+      "command": "自定义命令",
+      "default": "镜像默认值",
+      "allLocal": "所有本地网络"
+    },
+    "create": "创建工作区",
+    "creating": "正在创建…",
+    "created": "{name} 已创建",
+    "networkAccess": {
+      "title": "网络访问",
+      "description": "容器可以连接的位置。Rebroid 及其所在的服务器始终被屏蔽。",
+      "approved": "仅限你在下方列出的本地地址。",
+      "entryApproved": "一个本地地址或 CIDR 范围，例如文件服务器。可一次粘贴多个，用逗号或空格分隔。",
+      "entryInternet": "容器仍可访问的本地地址，例如打印机或服务器。可一次粘贴多个，用逗号或空格分隔。"
+    },
+    "internetRoute": {
+      "description": "容器访问互联网的方式。服务器本地网络上的地址始终直连。",
+      "loadFailed": "无法读取网关列表。"
+    }
+  },
+  "problems": {
+    "nameTooShort": "请至少输入 {min, plural, other {# 个字符}}。",
+    "imageReference": "请输入完整的镜像名称，例如 ghcr.io/example/desktop:1.0。",
+    "outOfRange": "请输入 {min} 到 {max} 之间的数字。",
+    "localNotAdded": "请添加此地址或清空该字段。",
+    "variables": "请修正标记的变量。",
+    "variableName": "请使用字母、数字和下划线。首字符不能是数字。",
+    "variableReserved": "Rebroid 或镜像已设置此变量。",
+    "variableTwice": "此变量已在列表中。",
+    "commandIncomplete": "请补全引号，或移除末尾的反斜杠。",
+    "commandEmptyArgument": "参数不能为空。",
+    "commandTooLong": "最多使用 {arguments, number} 个参数，每个不超过 {length, number} 个字符。",
+    "imageUnknown": "镜像 {id} 已不再可用。请选择其他镜像。",
+    "gatewayMissing": "请选择网关。"
+  },
+  "networks": {
+    "empty": "请输入本地地址或 CIDR 范围。",
+    "invalid": "{entry} 不是有效的 IPv4 地址或 CIDR 范围。",
+    "notLocal": "{entry} 不是本地地址。只有 10.0.0.0/8、172.16.0.0/12 和 192.168.0.0/16 是本地地址。",
+    "listed": "{entry} 已在列表中。",
+    "tooMany": "列表最多可包含 {max, number} 个条目。"
+  }
+}

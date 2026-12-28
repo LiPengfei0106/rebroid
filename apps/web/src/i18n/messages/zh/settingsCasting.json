@@ -1,7 +1,6 @@
 {
   "failureWithReference": "{message} 参考编号 {requestId}。",
   "displayService": {
-    "title": "显示服务",
     "unavailableDescription": "检查显示服务并管理观看者会话。",
     "previousSessionsTitle": "显示的是此前报告的会话",
     "sessionsUnavailableTitle": "观看者会话不可用",
@@ -76,6 +75,8 @@
     "emptyDescription": "在观看端中打开应用以开始会话。",
     "endSelectedMenu": "结束所选（{count, number}）",
     "endSession": "结束会话",
+    "openDevice": "打开设备",
+    "serviceUnavailable": "显示服务不可用。",
     "confirmTitle": "{count, plural, other {结束 # 个显示会话?}}",
     "confirmDescription": "这会断开所选观看者。他们的设备会继续运行。",
     "confirmLabel": "{count, plural, other {结束会话}}",
@@ -92,13 +93,12 @@
     "statusValue": "{status, select, created {已创建} active {活跃} released {已释放} expired {已过期} other {{status}}}"
   },
   "externalAdb": {
-    "title": "外部设备 (ADB)",
     "unavailableDescription": "管理外部设备代理和允许的 TCP 端点。",
     "brokerStatus": {
       "available": "可用",
       "availableDetail": "代理已就绪，可验证外部设备并为其观看者会话提供服务。",
       "feature_disabled": "外部设备已关闭",
-      "feature_disabledDetail": "在功能管理中开启「外部设备」以允许注册和附加。",
+      "feature_disabledDetail": "在「系统 → 功能」中开启「外部设备」以允许注册和附加。",
       "not_configured": "代理未配置",
       "not_configuredDetail": "在部署中配置外部 ADB 代理以允许设备连接。",
       "broker_unavailable": "代理不可用",
@@ -112,7 +112,6 @@
     },
     "broker": {
       "sectionTitle": "服务",
-      "title": "外部设备代理",
       "description": "处理手机和 Android 虚拟机的设备验证及观看者会话。",
       "status": "代理状态",
       "usbEnrollment": "USB 注册",
@@ -127,7 +126,6 @@
       "description": "此代理所服务的设备和观看端页面。",
       "devices": "设备",
       "devicesDescription": "手机和 Android 虚拟机，包括通过代理连接的设备。",
-      "viewerDefaults": "观看端默认值",
       "viewerDefaultsDescription": "新观看者会话的串流质量和控制。"
     }
   },
@@ -164,7 +162,7 @@
   },
   "rememberedPolicy": {
     "title": "记住设备策略",
-    "description": "验证设备的人可以选择在再次连接该设备时跳过验证。",
+    "description": "允许用户记住已验证的设备，并在重新连接时无需再次输入验证码。",
     "allowLabel": "允许记住设备",
     "allowDescription": "Rebroid 会在设备上保存一个密钥，并在每次连接时校验。任何拥有设备 shell 访问权限的人都能读取它。",
     "durationLabel": "记住时长",
@@ -189,7 +187,7 @@
     "stop": "停止记住",
     "stopDevice": "停止记住 {name}",
     "emptyTitle": "没有已记住的设备",
-    "emptyDescription": "当有人验证设备并选择记住时，设备会显示在这里。",
+    "emptyDescription": "还没有设备在验证后被记住。",
     "columns": {
       "device": "设备",
       "owner": "所有者",

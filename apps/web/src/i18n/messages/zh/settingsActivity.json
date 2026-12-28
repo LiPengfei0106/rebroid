@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "管理",
-    "title": "审计日志",
     "description": "查看管理和应用活动。选择一个事件以查看其详情。"
   },
   "loadingApplication": "应用",
@@ -9,8 +7,6 @@
     "auditPlaceholder": "搜索审计日志",
     "appPlaceholder": "搜索活动",
     "label": "搜索操作者、操作、资源或详情",
-    "auditScope": "审计日志",
-    "appScope": "设备活动",
     "appRegion": "应用活动",
     "eventUnavailable": "活动事件不可用。"
   },
@@ -62,7 +58,7 @@
     "inspectBy": "查看 {actor} 的 {action}",
     "details": "详情",
     "emptyTitle": "暂无活动",
-    "emptyDescription": "操作完成后，记录的事件会显示在这里。你也可以扩大日期范围。",
+    "emptyDescription": "请尝试扩大日期范围。",
     "itemLabel": "个事件"
   },
   "toolbar": {
@@ -98,12 +94,14 @@
     "sheetDescription": "此审计事件的记录详情。",
     "sheetTitle": "事件详情",
     "succeeded": "{actor} {verb, select, clone {克隆了} create {创建了} delete {删除了} purge {清除了} remove {移除了} reset {重置了} revoke {吊销了} run {运行了} start {启动了} stop {停止了} update {更新了} other {更新了}}{withTarget, select, yes { {target}} other {}}",
-    "failed": "{actor} 无法{verb, select, clone {克隆} create {创建} delete {删除} purge {清除} remove {移除} reset {重置} revoke {吊销} run {运行} start {启动} stop {停止} update {更新} other {更新}}{withTarget, select, yes { {target}} other {}}"
+    "failed": "{actor} 无法{verb, select, clone {克隆} create {创建} delete {删除} purge {清除} remove {移除} reset {重置} revoke {吊销} run {运行} start {启动} stop {停止} update {更新} other {更新}}{withTarget, select, yes { {target}} other {}}",
+    "machine": "虚拟机",
+    "workflow": "工作流"
   },
   "retention": {
     "title": "活动保留期",
-    "description": "选择审计事件在自动删除前保留多长时间。",
-    "label": "保留天数",
+    "description": "超过此时间后自动删除审计事件。",
+    "label": "事件保留时间",
     "hint": "保留事件 {min, number}–{max, number} 天。默认为 {default, plural, other {# 天}}。",
     "unit": "天",
     "saving": "保存中…",

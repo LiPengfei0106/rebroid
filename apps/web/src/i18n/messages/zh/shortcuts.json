@@ -22,12 +22,13 @@
     "empty": {
       "managed": "固定一个虚拟设备以便快速访问。",
       "external": "固定一个外部设备以便快速访问。",
-      "all": "固定一个应用或设备以便快速访问。"
+      "all": "固定一台机器以便快速访问。",
+      "workflows": "固定一个工作流运行以便快速访问。"
     },
     "removeFailed": "无法移除快捷键。请重试。",
     "loadFailed": "无法加载快捷键。请重试。",
     "new": "新建快捷键",
-    "newDevice": "打开应用或设备",
+    "newMachine": "打开机器",
     "newWorkflow": "运行工作流",
     "selection": "快捷键选择",
     "selected": "已选择 {count, number}",
@@ -40,16 +41,28 @@
     "retrying": "重试中…",
     "showFewer": "显示更少",
     "showMore": "显示更多",
-    "removeTitle": "{count, plural, other {移除 # 个快捷键？}}",
+    "removeTitle": "{count, plural, =1 {移除 {name}？} other {移除 # 个快捷键？}}",
     "removeDescription": "这会从“我的快捷键”中移除所选的快捷键。",
     "removeConfirm": "{count, plural, other {移除快捷键}}",
     "removing": "移除中…",
     "openingEditor": "正在打开快捷键编辑器…"
   },
-  "deviceRow": {
-    "virtualDevice": "虚拟设备",
-    "externalDevice": "外部设备",
-    "summary": "{kind} · {target}"
+  "kind": {
+    "managed": "虚拟设备",
+    "external": "外部设备",
+    "virtual-machine": "虚拟机",
+    "container-workspace": "容器",
+    "remote-desktop": "远程桌面"
+  },
+  "kinds": {
+    "managed": "虚拟设备",
+    "external": "外部设备",
+    "virtual-machine": "虚拟机",
+    "container-workspace": "容器",
+    "remote-desktop": "远程桌面"
+  },
+  "machineRow": {
+    "unavailable": "不可用"
   },
   "row": {
     "completed": "已完成",
@@ -64,6 +77,7 @@
     "startsApp": "启动应用",
     "reviewsInputs": "检查输入",
     "opensViewer": "打开观看端",
+    "opensConsole": "打开控制台",
     "staysHere": "留在当前页面",
     "reviewTitle": "运行 {name}",
     "reviewDescription": "检查 {workflow} 在 {target} 上的输入。更改仅应用于此次运行。",
@@ -72,7 +86,8 @@
     "queuing": "排队中…",
     "openConnection": "打开连接",
     "viewRun": "查看运行",
-    "openViewer": "打开观看端"
+    "openViewer": "打开观看端",
+    "openConsole": "打开控制台"
   },
   "save": {
     "action": "保存为快捷键",
@@ -81,47 +96,34 @@
   "editor": {
     "editTitle": "编辑快捷键",
     "newTitle": "新建快捷键",
-    "description": "在一个应用或设备上运行已保存的工作流。",
+    "description": "在一台机器上运行已保存的工作流。",
     "choicesUnavailable": "选项不可用",
     "retry": "重试",
-    "loadingChoices": "正在加载工作流与目标…",
-    "loadChoicesFailed": "无法加载工作流和目标选项。",
+    "loadingChoices": "正在加载工作流和机器…",
+    "loadChoicesFailed": "无法加载工作流和机器。",
     "workflow": "工作流",
     "workflowUnavailable": "此工作流不可用。请选择其他工作流。",
     "noWorkflows": "你需要一个可运行的工作流才能保存快捷键。",
     "chooseWorkflow": "选择工作流",
-    "target": {
-      "all": "应用或设备",
-      "managed": "应用",
-      "external": "设备"
-    },
-    "chooseTarget": {
-      "all": "选择应用或设备",
-      "managed": "选择应用",
-      "external": "选择设备"
-    },
-    "targetUnavailable": "此目标不可用。请选择其他目标。",
-    "noTargets": "没有可用的合适目标。",
-    "virtualDevices": "虚拟设备",
-    "externalDevices": "外部设备",
     "name": "快捷键名称",
     "namePlaceholder": "展示商店卡片",
     "externalConnection": "此设备在运行该快捷键时需要已验证的连接，除非你允许工作流为其建立连接。",
     "openViewer": "成功后打开观看端",
-    "openViewerDescription": "关闭以静默运行并留在当前页面。",
+    "openViewerDescription": "关闭后，运行工作流时不会打开观看端。",
     "remove": "移除",
     "saving": "保存中…",
     "save": "保存快捷键",
     "saveFailed": "无法保存你的快捷键。你的更改仍保留在这里。",
     "removeFailed": "无法移除你的快捷键。请重试。",
     "removeTitle": "移除“{name}”？",
-    "removeDescription": "工作流、目标和已有的运行记录仍会保留。",
+    "removeDescription": "仅移除快捷键。工作流、机器和运行历史会保留。",
     "removeConfirm": "移除快捷键",
     "removing": "移除中…",
     "discardTitle": "放弃快捷键更改？",
     "discardDescription": "你对这个快捷键的修改将被丢弃。",
     "discard": "放弃",
-    "keepEditing": "继续编辑"
+    "keepEditing": "继续编辑",
+    "openConsole": "成功后打开控制台"
   },
   "inputs": {
     "legend": "快捷键输入",
@@ -148,18 +150,18 @@
     "name": "配置名称",
     "start": "应用已停止时启动"
   },
-  "deviceEditor": {
-    "editTitle": "编辑设备快捷键",
-    "newTitle": "新建设备快捷键",
-    "description": "直接从“我的快捷键”打开应用或设备。",
-    "target": "应用或设备",
-    "noTargets": "没有可用的应用或设备。",
-    "choose": "选择应用或设备",
-    "loading": "正在加载设备…",
-    "loadFailed": "无法加载设备。",
+  "machineEditor": {
+    "editTitle": "编辑机器快捷键",
+    "newTitle": "新建机器快捷键",
+    "description": "从「我的快捷键」直接打开机器。",
+    "target": "机器",
+    "noTargets": "没有可用的机器。",
+    "choose": "选择机器",
+    "loading": "正在加载机器…",
+    "loadFailed": "无法加载机器。",
+    "incomplete": "可能缺少部分机器",
+    "unread": "无法完整加载：{kinds}。",
     "saveFailed": "无法保存此快捷键。",
-    "virtualDevices": "虚拟设备",
-    "externalDevices": "外部设备",
     "name": "快捷键名称",
     "retry": "重试",
     "saving": "保存中…",

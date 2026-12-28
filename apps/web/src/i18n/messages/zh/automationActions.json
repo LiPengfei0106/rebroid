@@ -1,6 +1,5 @@
 {
   "fields": {
-    "labelWithUnit": "{label} ({unit})",
     "outOfRangeBoth": "输入一个至少为 {min, number} 且至多为 {max, number} 的值。",
     "outOfRangeMin": "输入一个至少为 {min, number} 的值。",
     "outOfRangeMax": "输入一个至多为 {max, number} 的值。",
@@ -12,7 +11,6 @@
     "no": "否",
     "useYaml": "使用步骤菜单中的「编辑 YAML」。",
     "editInYaml": "在 YAML 中编辑 {label}。",
-    "noVisualEditor": "此动作还没有可视化编辑器。",
     "durationPresets": "{label} 预设值",
     "seconds": "{seconds, number} s",
     "timeout": "超时",
@@ -60,13 +58,13 @@
     "advanced": "读取超时"
   },
   "clipboard": {
-    "get": "返回剪贴板文本以及设备是否支持读取剪贴板。",
+    "get": "返回剪贴板文本以及剪贴板是否可读取。",
     "setLabel": "剪贴板文本",
-    "setDescription": "替换 Android 剪贴板内容。"
+    "setDescription": "替换剪贴板内容。"
   },
   "inputText": {
     "label": "要输入的文字",
-    "description": "输入到获得焦点的 Android 字段中。"
+    "description": "输入到获得焦点的字段中。"
   },
   "key": {
     "label": "按键",
@@ -112,7 +110,7 @@
   },
   "swipeNormalized": {
     "summary": "{direction, select, up {上滑} down {下滑} left {左滑} right {右滑} other {自定义滑动}} · {duration, number} ms",
-    "fingerDirection": "手指方向",
+    "direction": "滑动方向",
     "up": "上",
     "down": "下",
     "left": "左",
@@ -129,6 +127,36 @@
     "across": "横向",
     "down": "纵向",
     "center": "居中"
+  },
+  "mouseClick": {
+    "button": "鼠标按键",
+    "left": "左键",
+    "middle": "中键",
+    "right": "右键",
+    "clicks": "点击次数",
+    "single": "单击",
+    "double": "双击",
+    "triple": "三击"
+  },
+  "mouseScroll": {
+    "summary": "{direction, select, up {向上} other {向下}}，{notches, plural, other {# 格}}",
+    "direction": "方向",
+    "up": "上",
+    "down": "下",
+    "notches": "滚轮格数",
+    "position": "指针位置"
+  },
+  "pressKeys": {
+    "keys": "按键",
+    "custom": "其他按键",
+    "customLabel": "按键名称",
+    "customDescription": "按键名称之间用加号连接。除最后一个外，其余按键均保持按住。",
+    "invalid": "请用加号连接按键，例如 Ctrl+Alt+Delete、Win 或 F5。",
+    "repeat": "重复",
+    "times": "按下次数",
+    "timesDescription": "最后一个按键按下的次数。",
+    "timesSummary": "{count, plural, other {# 次}}",
+    "summaryEmpty": "选择按键"
   },
   "uiText": {
     "tapSummary": "“{text}” · {match, select, contains {包含文本} other {精确标签}}",
@@ -180,8 +208,7 @@
   },
   "debug": {
     "message": "消息",
-    "messageDescription": "将此消息写入此步骤的运行结果。",
-    "saveScreenshot": "为此步骤的运行结果捕获一张新截图。"
+    "messageDescription": "将此消息写入此步骤的运行结果。"
   },
   "flow": {
     "failLabel": "失败消息",
@@ -278,7 +305,13 @@
     "currentModel": "设备控制模型：{model}",
     "workflowDefault": "工作流默认值",
     "capabilities": "允许的能力",
-    "capabilitiesDescription": "默认值遵循你的权限。代理每次运行最多收到五个相关路由的能力。",
+    "capabilitiesDescription": "默认值遵循你的权限。只有当任务以英语或波兰语提出要求时，才会提供默认值以外的能力。",
+    "capabilityEffects": {
+      "look": "查看",
+      "control": "控制设备",
+      "files": "更改文件",
+      "network": "更改网络"
+    },
     "resetCapabilities": "将允许的能力重置为默认值",
     "customize": "自定义能力",
     "capabilityUnavailable": "此账户不可用。",
@@ -292,5 +325,43 @@
     "deny": "拒绝",
     "allowListed": "允许的已列命令",
     "maxActions": "最大动作数"
+  },
+  "waitForState": {
+    "label": "{machine, select, container {等待容器达到以下状态} other {等待机器达到以下状态}}",
+    "running": "正在运行",
+    "shutOff": "已关机",
+    "guestAgent": "客户机代理有响应",
+    "healthy": "通过健康检查",
+    "runningDescription": "{machine, select, container {容器中的程序可能仍在启动。} other {客户机系统可能仍在启动。}}",
+    "shutOffDescription": "{machine, select, container {自行结束的容器视为已关机。} other {崩溃的机器视为已关机。}}",
+    "guestAgentDescription": "客户机系统已启动，且其代理可以连接。",
+    "healthyDescription": "如果容器没有健康检查，则步骤失败。",
+    "waitUpTo": "等待至多",
+    "summary": "{state}，最长 {seconds, number} 秒"
+  },
+  "runCommand": {
+    "command": "命令",
+    "commandDescription": "参数以空格分隔，用引号可将含空格的内容作为一个参数。变量、通配符和管道不会展开。",
+    "incomplete": "请补全引号，或移除末尾的反斜杠。",
+    "summaryEmpty": "输入命令",
+    "options": "命令选项",
+    "entries": "程序和参数",
+    "user": "用户",
+    "userDescription": "用户名或 ID，后面可加 :group。留空则使用容器的默认用户。",
+    "workingDirectory": "工作目录",
+    "workingDirectoryDescription": "留空则使用容器的工作目录。",
+    "absolutePath": "请输入以 / 开头的绝对路径。",
+    "timeLimit": "时间限制"
+  },
+  "snapshot": {
+    "name": "快照名称",
+    "createNameDescription": "如果机器已有同名快照，则步骤失败。",
+    "revertNameDescription": "如果机器没有此名称的快照，则步骤失败。",
+    "invalidName": "请使用字母、数字、点、短横线和下划线，并以字母或数字开头。",
+    "description": "描述",
+    "revertTitle": "恢复会丢弃当前状态",
+    "revertWarning": "恢复会丢弃自创建快照以来对磁盘和内存的更改。工作流不会请求确认。虚拟机会回到快照中保存的电源状态。",
+    "summaryEmpty": "输入快照名称",
+    "revertSummary": "{name}，丢弃当前状态"
   }
 }

@@ -80,15 +80,14 @@
     "notRunning": {
       "neverStarted": "已创建，但从未启动",
       "stateTitle": "容器{state}",
-      "deviceDescription": "从其设备启动它，即可查看实时资源并打开终端。",
+      "deviceDescription": "从其机器页面启动它，即可查看实时资源并打开终端。",
       "description": "容器运行期间可查看实时资源和终端。",
       "viewLogs": "查看日志",
-      "openDevice": "打开设备"
+      "openDevice": "打开机器"
     },
     "header": {
-      "startFromDevice": "从设备启动",
+      "startFromDevice": "从机器页面启动",
       "moreActions": "更多容器操作",
-      "breadcrumb": "容器",
       "managed": "已管理",
       "uptime": "已运行 {uptime}"
     },
@@ -119,7 +118,7 @@
         "title": "运行时",
         "cpuLimit": "{cpus} 个 CPU",
         "memoryLimit": "内存 {memory}",
-        "device": "设备",
+        "device": "机器",
         "component": "组件",
         "image": "镜像",
         "imageMissing": "{image}（本地已不存在）",
@@ -222,13 +221,13 @@
     "done": "已将 {container} 从 {network} 分离",
     "errorTitle": "无法分离容器",
     "openEgressGateways": "打开出口网关",
-    "openDevice": "打开设备",
+    "openDevice": "打开机器",
     "blocked": {
       "networkMode": "位于 {network} 网络中的容器将其用作网络模式，因此 Docker 无法将它们分离。请改用其它网络重新创建容器。",
-      "egressNetwork": "此网络属于一个出口网关，Rebroid 通过它路由设备流量。要将其停用，请删除该出口网关。",
+      "egressNetwork": "有出口网关使用此网络传输设备流量。要移除该网络，请删除该网关。",
       "managedNetwork": "此网络由 Rebroid 管理，不再需要时它会与容器一起被移除。",
-      "device": "Rebroid 会连接 {device} 到其网络，并在这些网络上执行防火墙策略。请改为更改该设备的网络设置，或移除该设备。",
-      "unnamedDevice": "Rebroid 会连接此设备到其网络，并在这些网络上执行防火墙策略。请改为更改该设备的网络设置，或移除该设备。",
+      "device": "Rebroid 为 {device} 管理此网络和防火墙。请改为更改该设备的网络设置，或移除该设备。",
+      "unnamedDevice": "Rebroid 管理此设备的网络和防火墙。请改为更改其网络设置，或移除该设备。",
       "managedContainer": "此容器及其网络由 Rebroid 管理，因此无法在此分离。",
       "rebroidService": "这是 Rebroid 自身的服务容器之一，分离它会破坏 Rebroid。请在部署的 Compose 文件中更改其网络。"
     },
@@ -237,7 +236,7 @@
       "stopped": "它再次启动时不会重新加入此网络。",
       "onlyNetwork": "这是它唯一的网络，因此在再次连接到某个网络之前将无法访问网络。",
       "compose": "下次其项目重新创建容器时，Docker Compose 会再次将它连接回来。",
-      "networkEmpty": "此网络上将不再留有容器，之后你可以移除它。"
+      "networkEmpty": "此网络将变为空，之后可以移除。"
     }
   },
   "topology": {
@@ -278,10 +277,6 @@
   },
   "containerCount": "{count, plural, other {# 个容器}}",
   "header": {
-    "docker": "Docker",
-    "networks": "网络",
-    "images": "镜像",
-    "volumes": "卷",
     "containers": "容器"
   },
   "badges": {
@@ -297,7 +292,7 @@
     "allowed": "已允许"
   },
   "fields": {
-    "device": "设备",
+    "device": "机器",
     "created": "创建时间"
   },
   "resource": {
@@ -358,12 +353,13 @@
     "noReference": "没有镜像仓库标签或摘要",
     "size": "大小",
     "sizeValue": "{size} · 虚拟 {virtual} · 共享 {shared}",
+    "sizeValueUnshared": "{size} · 虚拟 {virtual}",
     "platform": "平台",
     "layers": "层",
     "id": "镜像 ID",
     "usedBy": "使用者",
     "devices": "设备",
-    "devicesDescription": "配置为运行此镜像。设备启动时会用它创建容器，即使容器此前已被移除。",
+    "devicesDescription": "配置为使用此镜像的设备会在下次创建容器时使用它。",
     "removeBlocked": "这些容器被移除之前无法移除。",
     "unused": "没有设备或本地容器使用此镜像。",
     "inUse": "使用中 · {summary}",
@@ -416,14 +412,14 @@
   "volume": {
     "badges": {
       "managed": "已管理",
-      "removedDevice": "已移除的设备"
+      "removedDevice": "已移除的机器"
     },
     "removeError": "无法移除卷",
     "removed": "卷已移除",
     "removeBlocked": "无法移除：{reason}",
     "removeConfirm": "移除卷",
     "removeDescription": "其数据会从 Docker 中删除且无法恢复，除非从备份恢复。",
-    "removedDevice": "已移除的设备 · 数据已保留",
+    "removedDevice": "已移除的机器 · 数据已保留",
     "profile": "配置",
     "defaultProfile": "默认配置",
     "panel": "卷",
@@ -432,7 +428,7 @@
     "notReported": "未报告",
     "mountedBy": "挂载者",
     "noContainers": "没有容器挂载此卷。",
-    "deviceRemounts": "设备启动时会再次挂载它。",
+    "deviceRemounts": "机器启动时会再次挂载它。",
     "sizeNotMeasured": "未测量大小",
     "mountingCount": "{count, plural, other {# 个容器挂载了它}}",
     "size": {
@@ -441,18 +437,19 @@
       "notFoundDescription": "Docker 中已不存在此卷。",
       "measureError": "无法测量大小",
       "notMeasured": "未测量",
+      "localOnly": "仅测量运行 Rebroid 的机器上的卷大小。",
       "measuring": "正在测量…",
       "failedSummary": "无法测量",
       "measure": "测量",
       "measureAgain": "再次测量",
       "measuringTitle": "正在测量此卷",
-      "measuringDescription": "测量完成后大小会显示在这里。文件很多的卷可能需要几分钟，你可以离开此页面。",
+      "measuringDescription": "较大的卷可能需要几分钟才能完成测量。你可以离开此页面。",
       "failedTitle": "无法测量此卷",
       "failedDescription": "{reason} 请检查其存储是否可用，然后选择「再次测量」。",
       "failedReasonFallback": "大小辅助程序无法读取此卷。",
       "unavailableTitle": "卷大小不可用",
       "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
-      "unmeasured": "尚未测量。测量会读取卷中的每个文件，因此 Rebroid 只在你要求时才执行。选择「测量」，或在<link>维护任务</link>中计划<task>测量 Docker 卷大小</task>。",
+      "unmeasured": "测量会扫描每个文件。选择「测量」，或在<link>维护任务</link>中计划<task>测量 Docker 卷大小</task>。",
       "lastMeasured": "上次测量大小",
       "measured": "已测量"
     }
@@ -461,7 +458,7 @@
     "columns": {
       "container": "容器",
       "state": "状态",
-      "application": "应用",
+      "application": "机器",
       "image": "镜像",
       "address": "地址"
     },
@@ -470,8 +467,7 @@
     "searchPlaceholder": "搜索相关容器",
     "label": "相关容器",
     "emptyTitle": "没有相关容器",
-    "emptyDescription": "当前没有容器使用此资源。",
-    "details": "详情"
+    "emptyDescription": "当前没有容器使用此资源。"
   },
   "terminal": {
     "messages": {
@@ -503,7 +499,7 @@
     "label": "终端",
     "copied": "已复制所选内容",
     "copyFailed": "无法复制所选内容",
-    "startFromDevice": "从设备启动",
+    "startFromDevice": "从机器页面启动",
     "selectFirst": "请先在终端中选择文本",
     "phoneHint": "终端使用硬件键盘体验最佳。下方的快捷命令会为你输入常用的检查命令。",
     "session": "终端会话",
@@ -521,7 +517,7 @@
     "disconnect": "断开连接",
     "terminalFor": "{name} 的终端",
     "containerTerminal": "容器终端",
-    "connectPrompt": "以 <user></user> 身份在此设备中打开 Shell。容器停止时会话结束。",
+    "connectPrompt": "以 <user></user> 身份在此容器中打开 Shell。容器停止时会话结束。",
     "connect": "连接",
     "quickCommands": "快捷命令",
     "shortcutsApple": "⌘C 复制 · ⌘V 粘贴",

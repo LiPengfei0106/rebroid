@@ -28,8 +28,7 @@
     "unknown": "未知",
     "none": "无",
     "yes": "是",
-    "no": "否",
-    "notAvailable": "不可用"
+    "no": "否"
   },
   "bulk": {
     "summary": "{succeeded, plural, =0 {无成功} other {# 项成功}}，{failed, plural, other {# 项失败}}。"

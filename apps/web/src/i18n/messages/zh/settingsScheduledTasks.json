@@ -1,17 +1,10 @@
 {
   "page": {
-    "title": "维护任务",
-    "description": "Docker 清理、数据保留和完整性检查。立即运行任何任务，或按计划运行。",
-    "descriptionWithSummary": "Docker 清理、数据保留和完整性检查。{total, plural, other {# 个任务}} · {enabled, number} 个已计划 · {paused, number} 个已暂停。",
+    "description": "清理和维护 Rebroid 运行的所有内容，按用途分组。立即运行任何任务，或按计划运行。",
+    "descriptionWithSummary": "清理和维护 Rebroid 运行的所有内容，按用途分组。{total, plural, other {# 个任务}} · {enabled, number} 个已计划 · {paused, number} 个已暂停。",
     "newTask": "新建任务",
     "failedTitle": "{count, plural, other {# 个任务上次运行失败}}",
     "failedDescription": "在「上次运行」列中打开失败的结果，查看出了什么问题。"
-  },
-  "groups": {
-    "docker": "Docker 清理",
-    "retention": "数据保留",
-    "integrity": "完整性",
-    "custom": "自定义任务"
   },
   "columns": {
     "task": "任务",
@@ -30,7 +23,8 @@
     "disable": "禁用 {name}",
     "run": "立即运行 {name}",
     "runNow": "立即运行",
-    "noScheduledRun": "无计划运行"
+    "noScheduledRun": "无计划运行",
+    "machineNotFound": "未找到机器"
   },
   "lastRun": {
     "running": "运行中…",
@@ -47,6 +41,9 @@
   "table": {
     "searchPlaceholder": "搜索计划任务",
     "filterTitle": "筛选计划任务",
+    "feature": "功能",
+    "anyFeature": "任何功能",
+    "otherFeature": "其他",
     "kind": "类型",
     "anyKind": "任何类型",
     "state": "状态",
@@ -74,9 +71,9 @@
     "runTitle": "立即运行「{name}」？",
     "runTitleGeneric": "立即运行任务？",
     "runConfirmation": {
-      "prune_volumes": "永久删除没有容器引用的 Docker 卷。它们仍可能保存着已保存的应用数据。",
-      "prune_containers": "移除 Docker 主机上所有已停止的容器，包括 Rebroid 之外的容器。这将删除它们的可写数据。",
-      "prune_all": "移除整个 Docker 主机上已停止的容器、悬空镜像、未使用的网络和未使用的卷，包括 Rebroid 之外的。已移除容器和卷中的数据将丢失。APK 上传会保留。"
+      "prune_volumes": "永久删除 Rebroid 之外没有容器使用的未命名 Docker 卷。它们仍可能保存着应用数据。已命名的卷和 Rebroid 的卷会被保留。",
+      "prune_containers": "从 Docker 主机移除 Rebroid 之外已停止的容器。这将删除它们的可写数据。Rebroid 及其机器的容器会被保留。",
+      "prune_all": "从 Docker 主机移除 Rebroid 之外的已停止容器、悬空镜像、未使用的网络，以及未使用的未命名卷。已移除容器和卷中的数据将丢失。已命名的卷和属于 Rebroid 的所有内容会被保留。"
     },
     "deleteTitleOne": "删除「{name}」？",
     "deleteTitleMany": "删除 {count, plural, other {# 个计划任务}}？",
@@ -102,6 +99,7 @@
     "name": "名称",
     "namePlaceholder": "夜间清理",
     "action": "操作",
+    "actionPlaceholder": "搜索操作",
     "enabled": "已启用",
     "enabledDescription": "按此计划自动运行。",
     "danglingOnly": "仅悬空镜像",
@@ -115,7 +113,16 @@
     "saving": "正在保存更改…",
     "creating": "正在创建任务…",
     "save": "保存更改",
-    "create": "创建任务"
+    "create": "创建任务",
+    "machine": {
+      "label": "机器",
+      "description": "此任务操作的虚拟机。",
+      "placeholder": "搜索机器",
+      "loading": "正在加载机器…",
+      "notFound": "未找到机器",
+      "missing": "此机器已不在其主机的列表中。请选择另一台。",
+      "loadFailed": "无法加载机器。"
+    }
   },
   "controller": {
     "updated": "计划任务已更新",
@@ -124,6 +131,9 @@
     "updateFailed": "无法更新计划任务",
     "alreadyRunningError": "{name} 已在运行。",
     "alreadyRunning": "已在运行",
+    "stillRunning": "仍在运行",
+    "stillRunningDescription": "{name} 所需的时间超过了此页面的等待时间。完成后，其结果会显示在这里。",
+    "stillRunningError": "{name} 仍在运行。",
     "runReportedFailure": "该任务报告运行失败。请检查其上次结果。",
     "completed": "计划任务已完成",
     "runFailed": "无法运行计划任务",

@@ -41,10 +41,13 @@
     "switchStep": "分支步骤",
     "switchStepDetail": "Rebroid 自动化 switch 步骤",
     "tag": "标签",
-    "tagDetail": "带徽标颜色的自动化标签"
+    "tagDetail": "带徽标颜色的自动化标签",
+    "olderFormat": "这是较旧的格式。保存时会进行转换。",
+    "wrongType": "此步骤不适用于：{type}",
+    "wrongState": "此状态不存在于：{type}",
+    "machineRules": "机器始终为必填项，且没有默认值。"
   },
   "workspace": {
-    "breadcrumb": "工作流",
     "nameLabel": "工作流名称",
     "history": "工作流编辑历史",
     "undo": "撤销",
@@ -54,7 +57,8 @@
     "editorLabel": "工作流编辑器",
     "mode": "编辑器模式",
     "visualMode": "可视化编辑器",
-    "yamlMode": "YAML"
+    "yamlMode": "YAML",
+    "type": "类型：{type}"
   },
   "aiDraft": {
     "title": "用 AI 草拟工作流",
@@ -62,10 +66,10 @@
     "modelsFailedTitle": "无法加载规划模型",
     "noModelTitle": "添加规划模型",
     "modelsFailedDescription": "重新加载工作流编辑器并重试。",
-    "noModelDescription": "在「平台 → AI」中启用用途为规划的模型。",
+    "noModelDescription": "在「集成 → AI 提供商」中启用用途为规划的模型。",
     "openAiSettings": "打开 AI 设置",
     "promptLabel": "描述你的工作流",
-    "promptPlaceholder": "例如：打开应用并等待进入主屏幕…",
+    "promptPlaceholder": "{type, select, android {例如：打开应用并等待进入主屏幕…} docker {例如：重启容器并等待其通过健康检查…} other {例如：重启机器并等待其运行…}}",
     "preparing": "正在准备你的草稿…",
     "readyTitle": "草稿已就绪",
     "readyDescription": "应用它即可查看并编辑生成的步骤。",
@@ -94,7 +98,7 @@
     "visualMode": "可视化编辑器",
     "yamlMode": "YAML",
     "details": "工作流详情",
-    "schedule": "计划工作流…",
+    "schedule": "计划工作流",
     "runHistory": "运行历史",
     "delete": "删除",
     "detailsDescription": "保存工作流时才会保存更改。",
@@ -153,22 +157,25 @@
     "secretEmpty": "输入密钥或撤销更改。",
     "required": "运行时必填",
     "remove": "移除输入",
-    "apply": "应用更改"
+    "apply": "应用更改",
+    "machineChip": "机器：{type}",
+    "machineChipTitle": "机器输入 {key}。每次运行和每个计划都需选择。"
   },
   "starts": {
     "loadFailed": "无法加载工作流触发器和最新运行",
     "retry": "重试",
     "editScheduleNamed": "编辑计划 {name}",
     "paused": "已暂停",
-    "scheduleDetails": "· {target} · {zone}",
+    "scheduleDetails": "· <target></target> · {zone}",
     "schedulerTime": "调度器时间",
     "nextRun": "下次 <time></time>（你的时间）",
+    "notStarted": "上次运行未启动。{reason}",
     "scheduleActions": "{name} 的计划操作",
     "editSchedule": "编辑计划",
     "pauseSchedule": "暂停计划",
     "resumeSchedule": "恢复计划",
     "removeSchedule": "移除计划",
-    "incomingWebhook": "传入 webhook · {target}",
+    "incomingWebhook": "传入 Webhook · <target></target>",
     "latestDelivery": "最新投递 · {status} · <time></time>",
     "needsReview": "工作流已更改。下次投递前请检查输入。",
     "removeListener": "从此工作流移除",
@@ -186,11 +193,11 @@
     "defaultWebhookName": "{name} webhook",
     "title": "添加触发器",
     "chooseDescription": "选择启动 {name} 的方式。",
-    "dirtyNote": "触发器运行的是已保存的工作流，因此请先保存最新编辑。",
+    "dirtyNote": "请先保存你的编辑。触发器始终使用已保存的工作流。",
     "scheduleTile": "计划",
     "scheduleTileDescription": "在固定时间运行，例如每个工作日 9:00。",
     "webhookTile": "传入 webhook",
-    "webhookTileDescription": "当其他服务向某个 URL 发送请求时运行。",
+    "webhookTileDescription": "响应发往 Webhook URL 的 HTTP 请求时运行。",
     "addedTitle": "已添加 webhook 触发器",
     "addedDescription": "向此 URL 发送的请求会运行 {name}。请立即将其复制到发送方服务中：它不会再次显示。",
     "copyUrl": "复制 URL",
@@ -201,18 +208,35 @@
     "createdNotice": "{name} 已创建。请立即复制其 URL：它只会显示一次。",
     "useExisting": "使用现有 webhook",
     "createNew": "新建 webhook",
-    "existingDescription": "所有连接到它的工作流都会在它收到请求时运行。",
+    "existingDescription": "收到传入请求时，会启动连接到此 Webhook 的所有工作流。",
     "choosePlaceholder": "选择 webhook",
     "nameLabel": "Webhook 名称",
     "nameDescription": "添加触发器后你会获得它的 URL。",
     "requestOptions": "请求选项",
     "requestSummary": "· {methods}{expires, select, true { · 过期} other {}}",
-    "device": "设备",
     "back": "上一步",
     "close": "关闭",
     "cancel": "取消",
     "creating": "创建中…",
     "adding": "添加中…",
     "createAndAdd": "创建 webhook 并添加触发器"
+  },
+  "unsupportedSteps": {
+    "title": "这些步骤不适用于{type, select, android { Android} docker { Docker 容器} other {虚拟机}}",
+    "statesTitle": "{count, plural, other {以下等待的状态}}在{type, select, android { Android } docker { Docker 容器} other {虚拟机}}上不存在",
+    "steps": "{steps}{more, plural, =0 {} other {以及另外 # 个}}"
+  },
+  "chooseType": {
+    "title": "此工作流在什么上运行？",
+    "description": "每次运行和每个计划都由你选择机器。"
+  },
+  "changeType": {
+    "title": "更改类型",
+    "description": "保存工作流后生效。",
+    "label": "机器类型",
+    "schedules": "{count, plural, other {# 个计划}}在指定{type, select, android {设备} docker {容器} other {虚拟机}}之前不会运行。",
+    "listeners": "{count, plural, other {# 个 Webhook 监听器}}在指定{type, select, android {设备} other {虚拟机}}之前不会运行。",
+    "startsUnknown": "{type, select, android {使用其他机器的计划和 Webhook 监听器在指定设备之前不会运行。} docker {使用其他机器的计划在指定容器之前不会运行。Webhook 监听器将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。} other {使用其他机器的计划和 Webhook 监听器在指定虚拟机之前不会运行。}}",
+    "listenersStop": "{count, plural, other {# 个 Webhook 监听器}}将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。"
   }
 }

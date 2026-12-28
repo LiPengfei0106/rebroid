@@ -21,8 +21,7 @@
     "uploading": "上传中…",
     "choose": "选择文件",
     "chooseNamed": "选择 {name}",
-    "empty": "未选择文件",
-    "progress": "文件上传进度"
+    "empty": "未选择文件"
   },
   "field": {
     "unsaved": "未保存的更改",
@@ -43,6 +42,10 @@
   "notice": {
     "retry": "重试",
     "retrying": "重试中…"
+  },
+  "number": {
+    "decrease": "减少",
+    "increase": "增加"
   },
   "slider": {
     "default": "默认"

@@ -4,7 +4,6 @@
       "label": "默认语言",
       "description": "新账户使用此语言。现有账户保留其语言。"
     },
-    "title": "账户策略",
     "description": "所有账户的登录、密码和会话规则，以及新用户的默认设置。",
     "saveFailed": "无法保存账户策略",
     "restored": "已恢复账户策略默认值",
@@ -31,7 +30,7 @@
     },
     "passwords": {
       "title": "密码",
-      "description": "在设置或重置密码时检查。现有密码继续有效。",
+      "description": "这些要求在设置或重置密码时适用。现有密码继续有效。",
       "minimumLength": "最小长度",
       "noMinimum": "无最小长度"
     },
@@ -56,12 +55,12 @@
         "everyone": "所有人"
       },
       "gracePeriod": "设置宽限期",
-      "gracePeriodHint": "在必须完成设置之前，用户仍可工作的时间。",
+      "gracePeriodHint": "在强制要求 MFA 之前，允许用户完成设置的时间。",
       "atNextVisit": "下次访问时"
     },
     "sessions": {
       "title": "会话",
-      "description": "用户可以在<link>安全设置</link>中查看和结束自己的会话。",
+      "description": "用户可以在账户菜单的<link>安全</link>中查看和结束自己的会话。",
       "lifetime": "会话有效期",
       "lifetimeHint": "每次访问都会将会话延长到此长度。适用于新登录和下次访问。",
       "idle": "空闲多久后退出登录",
@@ -73,7 +72,7 @@
       "title": "让所有人退出登录",
       "dirty": "请先保存或放弃你的更改。",
       "description": "立即结束所有会话和已打开的观看端，包括你自己的。API 令牌继续有效。",
-      "action": "让所有人退出登录…",
+      "action": "让所有人退出登录",
       "failed": "无法让所有人退出登录",
       "confirmTitle": "让所有人退出登录？",
       "confirmDescription": "每个用户（包括你）都必须重新登录。已打开的观看端会关闭。API 令牌继续有效。",
@@ -101,7 +100,7 @@
       "description": "将此页面上的每个值恢复为内置默认值。",
       "restoreTitle": "恢复账户策略默认值",
       "restoreDescription": "丢弃未保存的修改，并立即为所有账户恢复这些规则。",
-      "action": "恢复默认值…",
+      "action": "恢复默认值",
       "confirmTitle": "恢复账户策略默认值？",
       "confirmDescription": "这会为所有人恢复默认的密码、登录、会话和新账户规则。",
       "confirmAction": "恢复默认值",
@@ -131,7 +130,7 @@
       "groupDescription": "为成员授予或拒绝权限。不设置则将该权限留给其他组；靠后的组优先。"
     },
     "quotas": {
-      "description": "应用和会话的资源限制。保存后生效。"
+      "description": "设置机器资源和会话的上限。更改在保存后生效。"
     },
     "loading": "正在加载设置"
   },
@@ -186,7 +185,7 @@
     "dialogTitle": "编辑组成员关系",
     "dialogDescription": "为此用户选择组。可以在「组」标签页中调整它们的优先级。",
     "groups": "组",
-    "groupsHint": "移除所有组会恢复默认组。选择「保存用户」将成员关系更改应用到该账户。",
+    "groupsHint": "如果移除所有组，将分配默认组。保存用户以应用更改。",
     "apply": "应用成员关系",
     "assignedCount": "{count, plural, other {已分配 # 个组}}。保存后生效。",
     "search": "搜索已分配的组",
@@ -200,11 +199,6 @@
       "group": "组",
       "priority": "优先级",
       "actions": "成员关系操作"
-    },
-    "picker": {
-      "placeholder": "搜索并添加组",
-      "empty": "没有与搜索匹配的组。",
-      "selected": "已选择 {selected, number} 个，共 {count, plural, other {# 个组}}"
     }
   },
   "groupList": {
@@ -241,9 +235,9 @@
     "maxSessionSeconds": {
       "label": "最大会话时长",
       "description": "用户可请求的最大空闲超时时间。",
-      "suffix": " 秒",
-      "unit": "秒",
-      "value": "{value, plural, other {# 秒}}"
+      "suffix": " 分钟",
+      "unit": "分钟",
+      "value": "{value, plural, other {# 分钟}}"
     },
     "maxMemoryMb": {
       "label": "最大内存",
@@ -269,7 +263,10 @@
     "network-access": "网络访问",
     "profiles-diagnostics": "配置与诊断",
     "viewer-files": "观看端与文件",
-    "automations": "自动化"
+    "automations": "自动化",
+    "virtual-machines": "虚拟机",
+    "container-workspaces": "容器",
+    "remote-desktops": "远程桌面"
   },
   "permission": {
     "api-tokens:manage": {
@@ -342,7 +339,7 @@
     },
     "applications:change-container-args": {
       "name": "更改容器参数",
-      "description": "覆盖容器命令参数。设备以特权模式运行时，只有管理员可以更改显示设置以外的参数。"
+      "description": "覆盖容器命令参数。设备可以访问主机时，只有管理员可以更改显示设置以外的参数。"
     },
     "applications:configure-egress": {
       "name": "配置出口",
@@ -366,7 +363,7 @@
     },
     "applications:transfer-files": {
       "name": "传输文件",
-      "description": "通过实时观看端工作区上传和下载文件。设备以特权模式运行时，只有管理员可以更改共享存储之外的文件。"
+      "description": "通过实时观看端工作区上传和下载文件。设备可以访问主机时，只有管理员可以更改共享存储之外的文件。"
     },
     "applications:manage-files": {
       "name": "管理文件",
@@ -398,7 +395,7 @@
     },
     "automations:run-adb-shell": {
       "name": "运行 ADB shell 步骤",
-      "description": "允许运行 Android shell 命令的自动化步骤。设备以特权模式运行时，只有管理员可以使用它们，因为特权 shell 可以访问主机。"
+      "description": "允许运行 Android shell 命令的自动化步骤。设备可以访问主机时，只有管理员可以使用它们，因为 Android 中的 root shell 也可以访问主机。"
     },
     "automations:manage-network": {
       "name": "管理自动化网络策略",
@@ -407,6 +404,98 @@
     "automations:run-ai": {
       "name": "运行 AI 自动化",
       "description": "允许使用已配置的 AI 提供商和工具调用的自动化步骤。"
+    },
+    "virtual-machines:view": {
+      "name": "查看虚拟机",
+      "description": "在「机器」中查看你拥有的虚拟机，并打开其页面。所有其他虚拟机权限都需要此权限。"
+    },
+    "virtual-machines:start": {
+      "name": "启动虚拟机",
+      "description": "启动和恢复你拥有的虚拟机。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:stop": {
+      "name": "停止虚拟机",
+      "description": "关机、强制关机和暂停你拥有的虚拟机。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:restart": {
+      "name": "重启虚拟机",
+      "description": "重启和重置你拥有的虚拟机。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:change-autostart": {
+      "name": "更改虚拟机自动启动",
+      "description": "为你拥有的虚拟机开启或关闭自动启动。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:edit-details": {
+      "name": "编辑虚拟机详情",
+      "description": "更改你拥有的虚拟机的显示名称、图标、颜色、标签、备注、处理器、内存和部分设备设置，并移除其磁盘、网络接口和显示器。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:configure-console": {
+      "name": "配置虚拟机控制台",
+      "description": "为你拥有的虚拟机设置控制台并选择键盘布局。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:view-backend-details": {
+      "name": "查看虚拟机后端详情",
+      "description": "查看你拥有的虚拟机的磁盘、网络接口、图形设备和 XML。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:open-console": {
+      "name": "打开虚拟机控制台",
+      "description": "打开你可以查看的虚拟机的图形控制台。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:control-console": {
+      "name": "控制虚拟机控制台",
+      "description": "从已打开的虚拟机控制台发送键盘和指针输入。需要「打开虚拟机控制台」权限。"
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "同步虚拟机控制台剪贴板",
+      "description": "在浏览器与已打开的虚拟机控制台之间复制文本。需要「打开虚拟机控制台」权限。"
+    },
+    "virtual-machines:manage-snapshots": {
+      "name": "管理虚拟机快照",
+      "description": "查看、创建和删除你拥有的虚拟机的快照，以及恢复到快照。恢复到快照会丢弃该快照之后发生的所有更改。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:create": {
+      "name": "从模板创建虚拟机",
+      "description": "使用管理员提供的模板创建虚拟机，创建者即为所有者。每个模板都可以限制单个用户拥有的数量。需要「查看虚拟机」权限。"
+    },
+    "virtual-machines:delete": {
+      "name": "删除虚拟机",
+      "description": "删除你拥有的虚拟机，以及仅由它们使用的磁盘。已删除的虚拟机和磁盘无法找回。需要「查看虚拟机」权限。"
+    },
+    "container-workspaces:view": {
+      "name": "查看容器",
+      "description": "在「机器」中查看你拥有的容器，并打开其页面。所有其他容器权限都需要此权限。"
+    },
+    "container-workspaces:create": {
+      "name": "创建容器",
+      "description": "使用管理员向你提供的工作区启动容器，并成为其所有者。需要「查看容器」权限。"
+    },
+    "container-workspaces:operate": {
+      "name": "启动、停止和删除容器",
+      "description": "启动、停止和删除你拥有的容器及其配置。已删除的配置无法找回。需要「查看容器」权限。"
+    },
+    "container-workspaces:open": {
+      "name": "打开容器屏幕",
+      "description": "打开你可以查看的容器的屏幕。需要「查看容器」权限。"
+    },
+    "container-workspaces:control": {
+      "name": "控制容器屏幕",
+      "description": "向已打开的容器屏幕发送键盘和指针输入以及文件，并使用其剪贴板。需要「打开容器屏幕」权限。"
+    },
+    "container-workspaces:change-idle-limit": {
+      "name": "更改未使用容器的停止时间",
+      "description": "设置你拥有的容器在屏幕关闭时运行多久，或让它不限时运行。需要「查看容器」权限。"
+    },
+    "remote-desktops:view": {
+      "name": "查看远程桌面",
+      "description": "在「机器」中查看你保存的远程桌面，并打开其页面。所有其他远程桌面权限都需要此权限。"
+    },
+    "remote-desktops:create": {
+      "name": "添加远程桌面",
+      "description": "保存、更改和删除你自己的远程桌面，地址可以是服务器能够访问的任何地址，包括其本地网络中的地址。为关联到虚拟机的远程桌面输入地址时也需要此权限。需要「查看远程桌面」权限。"
+    },
+    "remote-desktops:open": {
+      "name": "打开远程桌面",
+      "description": "通过 RDP、VNC 或 SSH 连接到你可以查看的远程桌面，并使用其剪贴板。需要「查看远程桌面」权限。"
     }
   },
   "permissionEditor": {
@@ -452,28 +541,22 @@
     "disableSelected": "禁用所选",
     "deleteSelected": "删除所选",
     "gridLabel": "用户",
+    "edit": "编辑用户",
     "emptyTitle": "还没有用户",
     "emptyDescription": "添加用户以授予平台访问权限。",
     "enableSelectedCount": "启用所选（{count, number}）",
     "disableSelectedCount": "禁用所选（{count, number}）",
     "deleteSelectedCount": "删除所选（{count, number}）",
     "enable": "启用用户",
-    "disable": "禁用用户…",
+    "disable": "禁用用户",
     "delete": "删除"
   },
   "page": {
-    "section": "用户与组",
-    "groups": "组",
-    "groupsDescription": "组提供成员继承的权限和配额。",
-    "users": "用户",
-    "user": "用户",
-    "group": "组"
+    "groupsDescription": "组提供成员继承的权限和配额。"
   },
   "groupEditor": {
     "saveFailed": "无法保存组",
     "description": "组成员的默认权限和配额。",
-    "saving": "保存中…",
-    "save": "保存组",
     "adminQuotasDescription": "应用和会话的资源限制。",
     "adminQuotasTitle": "无限制配额",
     "adminQuotas": "管理员拥有无限制配额。组资源限制不会约束管理员用户。"
@@ -482,8 +565,6 @@
     "saveFailed": "无法保存用户",
     "description": "账户设置、配额、组和权限。",
     "passwordChangeRequired": "需要更改密码",
-    "saving": "保存中…",
-    "save": "保存用户",
     "quotasDescription": "根据所选组得出的有效限制。"
   },
   "users": {
@@ -496,6 +577,7 @@
     "updateFailed": "部分用户无法更新",
     "selectedDeleted": "所选用户已删除",
     "selectedDeleteFailed": "部分用户无法删除",
+    "signOutTitle": "让 {name} 的所有会话退出登录？",
     "listLabel": "用户列表",
     "disableConfirm": {
       "titleOne": "禁用 {name}？",

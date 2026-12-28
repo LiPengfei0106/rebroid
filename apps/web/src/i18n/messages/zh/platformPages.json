@@ -51,15 +51,15 @@
         },
         "sound": {
           "label": "开启声音",
-          "description": "仅在串流支持音频时请求。"
+          "description": "如果串流支持，则启用音频。"
         }
       },
       "lists": {
         "title": "列表",
-        "description": "控制台如何保持设备和运行列表的最新状态。",
+        "description": "托管设备发生变化时，其列表会立即更新。",
         "refreshInterval": {
           "label": "列表刷新间隔",
-          "description": "间隔越短，编排器负载越大。",
+          "description": "实时更新不可用时，按此间隔刷新 Android 设备列表。",
           "unit": "秒"
         }
       },
@@ -68,18 +68,12 @@
         "description": "将此页面上的每个值恢复为内置默认值。",
         "restoreTitle": "恢复观看端默认值",
         "restoreDescription": "丢弃未保存的编辑，并立即为所有人恢复这些设置。",
-        "restoreAction": "恢复默认值…"
+        "restoreAction": "恢复默认值"
       }
     }
   },
   "overview": {
-    "unavailableTitle": "概览",
     "unavailableDescription": "设备健康、近期活动、工作流运行与容量。",
-    "addDevice": {
-      "chooser": "添加设备",
-      "managed": "创建虚拟设备",
-      "external": "连接已有设备"
-    },
     "alerts": {
       "needsAttention": "需要处理",
       "inProgress": "进行中",
@@ -94,6 +88,10 @@
         "offline": "{service} 离线",
         "unhealthy": "{service} 不健康"
       },
+      "engineMissing": {
+        "title": "没有容器引擎",
+        "detail": "Docker 已开启，但此部署没有容器引擎。"
+      },
       "host": {
         "cpu": {
           "title": "主机 CPU 使用率 {percent, number}%",
@@ -102,6 +100,16 @@
         "memory": {
           "title": "主机内存使用率 {percent, number}%",
           "detail": "已使用 {used}，共 {total}。设备可能无法启动。"
+        },
+        "disk": {
+          "low": {
+            "title": "服务器磁盘空间偏低",
+            "detail": "可用 {free}。最低要求为 {minimum}。"
+          },
+          "short": {
+            "title": "服务器磁盘空间低于最低要求",
+            "detail": "可用 {free}。最低要求为 {minimum}。新的设备、容器、镜像、APK 上传和备份会被拒绝。"
+          }
         },
         "storage": {
           "title": "Docker 存储空间不足",
@@ -140,19 +148,15 @@
   },
   "runtimeInventory": {
     "containers": {
-      "title": "容器",
       "description": "查看 Rebroid 管理的容器，或切换为此主机上的所有 Docker 资源。"
     },
     "networks": {
-      "title": "网络",
       "description": "平台可见的 Docker 网络，包括应用隔离网络。"
     },
     "volumes": {
-      "title": "卷",
-      "description": "Docker 卷，包括 Rebroid 保留的设备配置数据。大小来自最近一次测量。"
+      "description": "Docker 卷，包括持久的设备配置。大小为最近一次测量的结果。"
     },
     "images": {
-      "title": "镜像",
       "description": "应用容器、自定义运行时和平台 sidecar 可用的本地镜像。"
     }
   },

@@ -1,6 +1,8 @@
 {
   "actor": {
-    "system": "系统"
+    "system": "系统",
+    "outside": "Rebroid 之外",
+    "scheduledTask": "计划任务：{name}"
   },
   "action": {
     "api": {
@@ -56,7 +58,8 @@
         "capture": "截取屏幕截图"
       },
       "viewer": {
-        "control": "在观看端控制应用"
+        "control": "在观看端控制应用",
+        "end_session": "结束显示会话"
       }
     },
     "audit": {
@@ -124,11 +127,50 @@
       "restore_result_unavailable": "读取还原结果",
       "snapshot_cancel_failed": "取消备份快照"
     },
+    "container_workspace": {
+      "create": "创建容器",
+      "start": "启动容器",
+      "stop": "停止容器",
+      "delete": "删除容器",
+      "open": "打开容器屏幕",
+      "reset_home": "删除容器已保存的文件",
+      "set_idle_limit": "更改容器的空闲时限",
+      "set_color": "更改容器颜色",
+      "download": "从容器下载文件",
+      "upload": "向容器发送文件"
+    },
+    "container_workspace_template": {
+      "create": "创建工作区",
+      "update": "更新工作区",
+      "delete": "删除工作区"
+    },
+    "container_workspace_registry": {
+      "create": "添加镜像仓库",
+      "update": "更新镜像仓库",
+      "delete": "移除镜像仓库"
+    },
+    "remote_desktop": {
+      "create": "添加远程桌面",
+      "update": "更改远程桌面",
+      "delete": "删除远程桌面",
+      "open": "打开远程桌面",
+      "trust": "信任另一个证书或主机密钥",
+      "download": "从远程桌面下载文件",
+      "upload": "向远程桌面发送文件"
+    },
+    "saved_sign_in": {
+      "create": "保存登录信息",
+      "update": "更改已保存的登录信息",
+      "delete": "删除已保存的登录信息"
+    },
     "docker": {
       "container": {
         "start": "启动容器",
         "stop": "停止容器",
         "remove": "移除容器",
+        "restart": "重启容器",
+        "kill": "强制停止容器",
+        "exec": "在容器中运行命令",
         "terminal": {
           "open": "打开容器终端",
           "close": "关闭容器终端"
@@ -200,6 +242,9 @@
       "android_rendering": {
         "update": "更新 Android 渲染"
       },
+      "android_container_security": {
+        "update": "更新 Android 容器安全设置"
+      },
       "docker_limits": {
         "update": "更新 Docker 限制"
       },
@@ -234,6 +279,92 @@
       "delete": "删除用户",
       "disable": "禁用用户",
       "enable": "启用用户"
+    },
+    "virtual_machine": {
+      "start": "启动虚拟机",
+      "shutdown": "将虚拟机关机",
+      "force_off": "将虚拟机强制关机",
+      "reboot": "重启虚拟机",
+      "reset": "重置虚拟机",
+      "pause": "暂停虚拟机",
+      "resume": "恢复虚拟机运行",
+      "autostart": "更改虚拟机自动启动",
+      "console_setup": "设置虚拟机控制台",
+      "edit_definition": "编辑虚拟机硬件",
+      "snapshot_create": "创建虚拟机快照",
+      "snapshot_revert": "将虚拟机恢复到快照",
+      "snapshot_delete": "删除虚拟机快照",
+      "tune": "调优虚拟机",
+      "disk_resize": "调整虚拟机磁盘大小",
+      "block_job": "更改虚拟机磁盘作业",
+      "checkpoint_create": "创建虚拟机检查点",
+      "checkpoint_delete": "删除虚拟机检查点",
+      "backup": "备份虚拟机",
+      "job_abort": "取消虚拟机作业",
+      "fs_freeze": "冻结虚拟机文件系统",
+      "fs_thaw": "解冻虚拟机文件系统",
+      "stop": "停止虚拟机",
+      "define": "定义虚拟机",
+      "undefine": "取消定义虚拟机",
+      "console_opened": "打开虚拟机控制台",
+      "rdp_address": "更改 RDP 地址",
+      "rdp_certificate_trust": "信任 RDP 证书",
+      "connection": {
+        "create": "为虚拟机添加连接",
+        "update": "更改虚拟机的连接",
+        "delete": "删除虚拟机的连接",
+        "trust": "信任虚拟机连接的证书或主机密钥",
+        "download": "通过虚拟机连接下载文件",
+        "upload": "通过虚拟机连接发送文件"
+      },
+      "workflow_stop": "停止虚拟机上的工作流",
+      "create": "创建虚拟机",
+      "delete": "删除虚拟机",
+      "network": {
+        "create": "创建虚拟机网络",
+        "start": "启动虚拟机网络",
+        "stop": "停止虚拟机网络",
+        "restart": "重启虚拟机网络",
+        "update": "更新虚拟机网络",
+        "autostart": "更改虚拟机网络自动启动",
+        "delete": "删除虚拟机网络"
+      },
+      "pool": {
+        "create": "添加存储",
+        "activate": "启动存储",
+        "deactivate": "停止存储",
+        "autostart": "更改存储自动启动",
+        "delete": "移除存储"
+      },
+      "volume": {
+        "create": "创建存储卷",
+        "uploaded": "上传存储卷",
+        "delete": "删除存储卷"
+      }
+    },
+    "virtual_machine_host": {
+      "create": "添加虚拟机主机",
+      "enrol": "为虚拟机主机创建注册命令",
+      "update": "更新虚拟机主机",
+      "delete": "移除虚拟机主机",
+      "accept_host_key": "接受虚拟机主机的新密钥",
+      "rekey": "为虚拟机主机生成新密钥",
+      "reconnect": "重新连接虚拟机主机"
+    },
+    "webhook": {
+      "create": "创建 Webhook",
+      "rename": "重命名 Webhook",
+      "settings": "更新 Webhook 设置",
+      "copy-url": "复制 Webhook 链接",
+      "rotate": "轮换 Webhook URL",
+      "enable": "启用 Webhook",
+      "disable": "禁用 Webhook",
+      "delete": "删除 Webhook",
+      "listener": {
+        "add": "添加 Webhook 监听器",
+        "update": "更新 Webhook 监听器",
+        "remove": "移除 Webhook 监听器"
+      }
     }
   },
   "value": {
@@ -246,15 +377,27 @@
     "auth": "身份验证",
     "automation": "自动化",
     "backup": "备份",
+    "container_workspace": "容器",
+    "container_workspace_template": "工作区",
+    "container_workspace_registry": "镜像仓库",
     "device": "设备",
     "docker": "Docker",
     "group": "组",
     "network": "网络",
+    "remote_desktop": "远程桌面",
+    "saved_sign_in": "已保存的登录信息",
     "settings": "设置",
     "user": "用户",
+    "virtual_machine": "虚拟机",
+    "virtual_machine_host": "虚拟机主机",
+    "virtual_machine_network": "虚拟机网络",
+    "storage_pool": "存储",
+    "storage_volume": "存储卷",
+    "casting_session": "显示会话",
     "account_policy": "账户策略",
     "ai_provider": "AI 提供商",
     "android_rendering": "Android 渲染",
+    "android_container_security": "Android 容器安全",
     "api_access": "API 访问",
     "audit_log": "审计日志",
     "backup_file": "备份文件",

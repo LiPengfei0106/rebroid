@@ -15,6 +15,6 @@
 - [ ] Database: a new migration, never an edited one
 - [ ] API contracts regenerated
 - [ ] Host agent: it still works with [older agents](https://github.com/maeek/rebroid/blob/main/docs/compatibility.md#versions-and-upgrades), or `PROTOCOL_VERSION` changed
-- [ ] Console text added in English and Polish
+- [ ] Console text added in English, Polish and Simplified Chinese
 - [ ] ADB or scrcpy startup: [manual ReDroid verification](https://github.com/maeek/rebroid/blob/main/apps/display-sidecar/README.md#protected-scrcpy-lifecycle) done
 - [ ] Operator-visible change noted under Unreleased in CHANGELOG.md

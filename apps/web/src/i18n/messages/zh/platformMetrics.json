@@ -39,7 +39,6 @@
     "seriesValue": "{series} {value, number}",
     "seriesUnknown": "{series} 未知",
     "sampleDescription": "{time}：{values}",
-    "unknownValue": "未知",
     "total": "总计",
     "collecting": "正在采集样本…",
     "summary": "最近 {minutes, plural, other {# 分钟}}的峰值：{peak, number}。",

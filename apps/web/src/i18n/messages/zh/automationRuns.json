@@ -22,7 +22,19 @@
     "ocrEvents": "OCR 事件",
     "emptyTitle": "没有记录的步骤",
     "emptyDescription": "任何已记录的执行活动都会显示在「事件」下。",
-    "gridLabel": "工作流步骤"
+    "gridLabel": "工作流步骤",
+    "commandOutput": {
+      "open": "显示输出",
+      "openFor": "显示 {step} 的输出",
+      "title": "命令输出",
+      "exitCode": "退出代码：{code}",
+      "stdout": "标准输出",
+      "stderr": "错误输出",
+      "format": "文本",
+      "empty": "该命令没有输出任何内容。",
+      "truncated": "较早的输出已省略。",
+      "notText": "输出不是文本，因此不显示。"
+    }
   },
   "trace": {
     "tabsLabel": "运行详情",
@@ -37,6 +49,7 @@
     "failed": "工作流运行失败",
     "viewFailedStep": "查看失败的步骤",
     "failedStep": "失败的步骤 {number, number, ::group-off} · {label}",
+    "commandMayRun": "Rebroid 已停止等待。该命令可能仍在容器中运行。",
     "fields": {
       "runId": "运行 ID",
       "requestId": "请求 ID",
@@ -46,7 +59,10 @@
       "created": "创建时间",
       "started": "开始时间",
       "finished": "结束时间",
-      "duration": "耗时"
+      "duration": "耗时",
+      "targetMachineId": "虚拟机 ID",
+      "targetContainerId": "容器 ID",
+      "targetContainer": "容器"
     },
     "profileTemporary": "临时",
     "profileDefault": "默认",
@@ -54,25 +70,19 @@
     "trigger": "{trigger, select, manual {手动} schedule {计划} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
-    "workflows": "工作流",
-    "workflow": "工作流",
     "workflowRun": "工作流运行",
-    "section": "自动化",
     "runHistory": "运行历史",
-    "activeRuns": "活动中的工作流运行",
-    "allRuns": "所有运行",
-    "runDetails": "运行详情",
     "startedBy": "发起者：<source></source>",
     "recordedSource": "记录的来源 · {id}",
     "loadingFields": {
       "runId": "运行 ID",
-      "targetDevice": "目标设备",
       "profile": "配置",
       "trigger": "触发器",
       "created": "创建时间",
       "started": "开始时间",
       "finished": "结束时间",
-      "duration": "耗时"
+      "duration": "耗时",
+      "target": "机器"
     },
     "runUnavailable": "工作流运行不可用",
     "runUnavailableDescription": "在此工作流中找不到该运行。",
@@ -80,7 +90,7 @@
     "deliveriesFailed": "无法加载最近的 webhook 投递记录。",
     "deliveries": "最近的 webhook 投递记录（{count, number}）",
     "deliveryRunQueued": "运行已排队 · 打开运行",
-    "deliveryNoRun": "已收到请求，但未启动运行 · {status, select, queued {已排队} target_busy {目标设备繁忙} invalid_inputs {输入无效} workflow_changed {工作流已变更，已跳过} unavailable {不可用} other {{status}}}",
+    "deliveryNoRun": "已收到请求，但未启动运行 · {status}",
     "reviewInputs": "检查输入"
   },
   "history": {
@@ -103,7 +113,6 @@
     "externalAdb": "外部 ADB",
     "profile": "{name} / {mode, select, persistent {持久} temporary {临时} other {{mode}}}",
     "searchPlaceholder": "搜索运行、目标或错误",
-    "searchScope": "运行历史",
     "filters": {
       "status": "状态",
       "anyStatus": "任意状态",
@@ -116,8 +125,10 @@
     "emptyFilteredTitle": "没有匹配的运行",
     "emptyTitle": "还没有运行记录",
     "emptyFilteredDescription": "更改搜索或筛选条件以找到其他运行。",
-    "emptyDescription": "在设备上运行此工作流以记录其首次执行。",
+    "emptyDescription": "运行此工作流以记录其首次执行。",
     "sectionLabel": "工作流执行",
-    "sectionDescription": "选择一次运行以查看其步骤和记录的事件。"
+    "sectionDescription": "选择一次运行以查看其步骤和记录的事件。",
+    "virtualMachine": "虚拟机",
+    "container": "Docker 容器"
   }
 }

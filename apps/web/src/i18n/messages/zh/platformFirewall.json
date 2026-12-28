@@ -19,8 +19,7 @@
     "all": "所有目标",
     "internetOnly": "互联网，不含本地网络",
     "defaultsOnly": "仅 Rebroid 默认目标",
-    "internetPlus": "互联网，加上",
-    "moreRanges": "{count, plural, other {另有 # 个允许的地址段}}"
+    "internetPlus": "互联网，加上"
   },
   "grid": {
     "sectionTitle": "网络策略",
@@ -42,10 +41,13 @@
     "pending": "同步中…",
     "selected": "同步所选的 {count, number} 项",
     "all": "同步所有规则",
+    "one": "同步规则",
+    "edit": "编辑出站访问",
     "allSynced": "防火墙规则已同步",
     "allSyncedDescription": "防火墙已按已保存的策略刷新规则，并移除了过期的规则。",
     "partialTitle": "部分防火墙规则无法确认",
-    "partialDescription": "已同步 {synced, number} 条。{failed, number} 条仍处于选中状态，可供重试。",
+    "notEnforced": "防火墙无法执行已保存的策略。",
+    "unconfirmed": "防火墙尚未确认已保存的策略。",
     "selectedSynced": "所选防火墙规则已同步",
     "failed": "无法同步防火墙规则",
     "failedFallback": "检查防火墙服务后重试。"

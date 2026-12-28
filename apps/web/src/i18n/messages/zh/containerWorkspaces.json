@@ -1,0 +1,327 @@
+{
+  "state": {
+    "running": "运行中",
+    "stoppingSoon": "即将停止",
+    "starting": "正在启动",
+    "downloading": "正在下载镜像",
+    "stopping": "正在停止",
+    "removing": "正在删除",
+    "stopped": "已停止",
+    "failed": "失败",
+    "unknown": "未知"
+  },
+  "images": {
+    "firefox": "Mozilla 的网页浏览器",
+    "browser": "Chrome 背后的开源浏览器",
+    "chrome": "Google 的网页浏览器",
+    "brave": "可拦截广告和跟踪器的浏览器",
+    "librewolf": "隐私设置更严格的 Firefox",
+    "zen": "基于 Firefox、采用垂直标签页的浏览器",
+    "ungoogled-chromium": "不含 Google 服务的 Chromium",
+    "desktop": "搭配轻量 Xfce 桌面的 Debian Linux",
+    "ubuntu-kde": "搭配 KDE Plasma 桌面的 Ubuntu Linux",
+    "ubuntu-mate": "搭配经典 MATE 桌面的 Ubuntu Linux",
+    "fedora-xfce": "搭配轻量 Xfce 桌面的 Fedora Linux",
+    "arch-xfce": "搭配轻量 Xfce 桌面的 Arch Linux",
+    "alpine-xfce": "搭配轻量 Xfce 桌面的 Alpine Linux",
+    "libreoffice": "文档、电子表格和演示文稿",
+    "obsidian": "以 Markdown 文件保存的互联笔记",
+    "calibre": "电子书库与格式转换工具",
+    "zotero": "收集和引用研究资料",
+    "thunderbird": "电子邮件、日历和联系人",
+    "telegram": "Telegram 即时通讯",
+    "signal": "私密即时通讯，与你的手机关联",
+    "webcord": "Discord 客户端",
+    "gimp": "照片和图像编辑器",
+    "inkscape": "矢量图形编辑器",
+    "rawtherapee": "RAW 照片处理工具",
+    "blender": "3D 建模、动画和渲染",
+    "kdenlive": "视频编辑器",
+    "vlc": "视频和音乐播放器",
+    "vscode": "Microsoft 的代码编辑器",
+    "vscodium": "不含 Microsoft 品牌标识和遥测的 VS Code",
+    "github-desktop": "无需终端即可使用 Git 仓库",
+    "yaak": "用于测试 API 的客户端",
+    "kicad": "电路和电路板设计",
+    "filezilla": "通过 FTP 和 SFTP 传输文件",
+    "doublecommander": "双面板文件管理器",
+    "keepassxc": "使用加密文件的密码管理器",
+    "orcaslicer": "为 3D 打印准备模型"
+  },
+  "ephemeral": {
+    "label": "临时",
+    "description": "容器停止时会删除文件"
+  },
+  "actions": {
+    "open": "打开",
+    "start": "启动",
+    "startClean": "不使用已保存的文件启动",
+    "starting": "正在启动…",
+    "stop": "停止",
+    "stopping": "正在停止…",
+    "delete": "删除",
+    "startFailed": "无法启动 {name}",
+    "stopFailed": "无法停止 {name}"
+  },
+  "engineSilent": {
+    "title": "容器引擎没有响应",
+    "description": "容器状态可能已过时。"
+  },
+  "pull": {
+    "title": "正在下载镜像",
+    "description": "只有首次启动需要下载。下载完成后容器会立即启动。",
+    "phase": {
+      "contacting-registry": "正在连接镜像仓库…",
+      "transferring-layers": "正在下载并解压层…",
+      "registering": "正在本地注册镜像…"
+    },
+    "layers": "{done, number} / {total, number} 层"
+  },
+  "stop": {
+    "title": "停止 {name}？",
+    "description": "此容器停止时，其中的所有文件都会被删除，且无法恢复。",
+    "confirm": "停止并删除文件"
+  },
+  "reset": {
+    "action": "重置配置",
+    "title": "重置 {name} 的配置？",
+    "description": "其所有文件和设置都会被删除。容器会以空配置启动。此操作无法撤销。",
+    "confirm": "重置配置",
+    "pending": "正在重置…",
+    "done": "已重置 {name} 的配置"
+  },
+  "idleLimit": {
+    "action": "更改停止时间",
+    "title": "不使用时停止",
+    "description": "此容器在屏幕关闭后继续运行的时长。",
+    "label": "停止时间",
+    "options": {
+      "workspace": "默认",
+      "own": "自定义",
+      "never": "从不"
+    },
+    "inherited": "工作区会在 {minutes, plural, other {# 分钟}}后停止它。",
+    "inheritedNever": "工作区会让它一直运行，直到有人停止它。",
+    "never": "它会一直运行，直到有人停止它，并且始终计入你的上限。",
+    "minutes": "停止前等待",
+    "unit": "分钟",
+    "range": "请输入 {min, number} 到 {max, number} 分钟。",
+    "save": "保存",
+    "saving": "正在保存…"
+  },
+  "color": {
+    "action": "更改图标颜色",
+    "title": "图标颜色",
+    "description": "此容器在列表和浏览器标签页中的颜色。「自动」会根据其名称的首字母选择颜色。",
+    "save": "保存",
+    "saving": "正在保存…"
+  },
+  "create": {
+    "description": "在服务器上启动应用或完整的 Linux 桌面，并在浏览器中使用。",
+    "search": "搜索应用和桌面",
+    "noMatch": "没有与「{search}」匹配的应用或桌面。",
+    "ownImage": {
+      "title": "你自己的镜像",
+      "description": "任何使用 Selkies 串流屏幕的镜像"
+    },
+    "groups": {
+      "browsers": "浏览器",
+      "desktops": "桌面",
+      "office": "办公与笔记",
+      "communication": "邮件与聊天",
+      "media": "图像、视频与 3D",
+      "development": "开发",
+      "tools": "文件与工具",
+      "other": "其他"
+    },
+    "start": "启动",
+    "startNamed": "启动 {name}",
+    "starting": "正在启动…",
+    "startAnother": "再启动一个",
+    "startAnotherNamed": "再启动一个 {name}",
+    "more": "启动 {name} 的更多方式",
+    "startEphemeral": "启动且不保存文件",
+    "openNamed": "打开 {name}",
+    "ownOne": "你已有一个（{state}）",
+    "ownMany": "你已有 {count, plural, other {# 个容器}}",
+    "notOffered": "不对用户开放",
+    "home": {
+      "kept": "保留你的文件",
+      "temporary": "停止时删除文件"
+    },
+    "blocked": {
+      "firewall": "需要防火墙服务，但该服务不可用",
+      "unreadable": "无法读取其设置。请打开该工作区并重新保存。"
+    },
+    "empty": {
+      "title": "没有可用的应用或桌面",
+      "description": "管理员可以授予你访问权限。",
+      "administrator": "添加工作区，以选择用户可以启动的应用和桌面。",
+      "add": "添加工作区"
+    },
+    "firewallMissing": {
+      "title": "容器当前无法启动",
+      "titleSome": "部分容器当前无法启动",
+      "description": "它们只能在防火墙服务的保护下运行，但该服务不可用。"
+    },
+    "relayMissing": {
+      "title": "无法打开容器屏幕",
+      "description": "此服务器上未安装流中继。"
+    },
+    "loadFailed": {
+      "title": "无法加载应用和桌面",
+      "description": "编排器未返回列表。"
+    }
+  },
+  "files": {
+    "notRunning": {
+      "title": "容器未运行",
+      "description": "启动容器以打开其文件。"
+    },
+    "starting": {
+      "title": "容器正在启动",
+      "description": "容器就绪后会立即打开其文件。"
+    },
+    "noAccess": {
+      "title": "你无法打开这些文件",
+      "description": "你的账户可以查看此容器，但无法控制它。"
+    },
+    "off": {
+      "title": "文件功能已关闭",
+      "description": "此容器的工作区既不允许上传，也不允许下载。"
+    },
+    "noUploads": "你可以保存此容器中的文件，但无法向其发送文件。",
+    "noDownloads": "你可以向此容器发送文件，但无法查看其中的内容。文件会保存到它的 Downloads 文件夹，并替换同名文件。"
+  },
+  "page": {
+    "refresh": "刷新容器",
+    "screen": "{name} 的屏幕",
+    "backToMachines": "返回机器",
+    "loadFailed": {
+      "title": "无法加载容器",
+      "description": "编排器未返回其详情。"
+    },
+    "updateFailed": {
+      "title": "无法刷新页面",
+      "description": "页面显示的是容器的最后已知状态。"
+    },
+    "stoppingSoon": {
+      "title": "将于 {time} 停止",
+      "description": "没有人在使用此容器。打开其屏幕可让它继续运行。",
+      "descriptionWithFiles": "没有人在使用此容器。打开其屏幕可让它继续运行。容器停止时，其文件会被删除。"
+    },
+    "changeFailed": "上次操作未完成",
+    "stage": {
+      "stopped": {
+        "title": "已停止",
+        "filesKept": "你的文件已保存，再次启动时仍会保留。",
+        "filesDeleted": "此容器不保留文件。它会以空配置启动。"
+      },
+      "starting": {
+        "title": "正在启动…",
+        "description": "容器就绪后会立即打开屏幕。"
+      },
+      "stopping": {
+        "title": "正在停止…",
+        "filesKept": "你的文件会保留在配置中。",
+        "filesDeleted": "此容器停止后不保留文件。"
+      },
+      "removing": {
+        "title": "正在删除…",
+        "description": "正在移除容器及其网络。"
+      },
+      "unknown": {
+        "title": "容器引擎没有响应",
+        "description": "容器可能仍在运行。引擎响应后，此页面会更新。"
+      },
+      "stoppedByItself": {
+        "title": "容器意外停止",
+        "description": "应用已关闭，或容器被 Rebroid 之外的操作停止。"
+      },
+      "limitReached": "已达到上限",
+      "templateDeleted": {
+        "title": "此容器无法再次启动",
+        "description": "创建它所用的工作区已被删除。"
+      },
+      "withdrawn": {
+        "title": "此容器当前无法启动",
+        "description": "创建它所用的工作区不再对你开放。"
+      },
+      "templateUnreadable": {
+        "title": "此容器当前无法启动",
+        "description": "无法读取其工作区的设置。管理员重新保存该工作区即可解决此问题。"
+      },
+      "firewallNeeded": {
+        "title": "需要防火墙",
+        "description": "此容器只能在防火墙服务的保护下运行，但该服务不可用。"
+      },
+      "noAccess": {
+        "title": "你无法打开此屏幕",
+        "description": "你的账户可以查看此容器，但无法打开其屏幕。"
+      }
+    },
+    "details": {
+      "title": "详情",
+      "template": "工作区",
+      "templateDeleted": "已删除",
+      "image": "镜像",
+      "imageDate": "镜像日期",
+      "imageUpdate": "镜像更新",
+      "imageUpdateValue": "有可用更新。容器会从下次启动起使用它。",
+      "digest": "镜像摘要",
+      "memory": "内存上限",
+      "cpus": "CPU 上限",
+      "cpusValue": "{cpus, plural, other {# 个 CPU}}",
+      "idleStop": "未使用时停止",
+      "idleStopAfter": "{minutes, plural, other {# 分钟}}后",
+      "idleStopNever": "从不",
+      "idleStopChange": "更改此容器的停止时间",
+      "change": "更改",
+      "owner": "所有者",
+      "ownerNone": "无账户",
+      "created": "创建时间",
+      "home": "配置",
+      "homeKept": "持久。容器停止或其镜像更新时，文件、设置和浏览器数据会保留。其他位置的更改会丢失。Rebroid 备份不包含配置。",
+      "homeClean": "本次运行启动时未使用已保存的文件。你现在保存的内容会在容器停止时删除，已保存的文件会在下次启动时恢复。",
+      "homeDeleted": "临时。容器停止时会删除文件和设置。"
+    },
+    "views": {
+      "overview": "概览",
+      "files": "文件"
+    },
+    "layout": {
+      "sections": "容器分区",
+      "screen": "屏幕",
+      "openScreen": "打开屏幕",
+      "backTo": "返回{view}",
+      "container": "容器"
+    }
+  },
+  "delete": {
+    "title": "删除 {name}？",
+    "description": "容器会被停止并删除。",
+    "descriptionWithFiles": "容器及其文件会被停止并删除。",
+    "home": "同时删除配置",
+    "homeKept": "关闭时，保存你文件的卷会留在服务器上。",
+    "homeDeleted": "这些文件无法恢复。Rebroid 备份不包含配置。",
+    "confirm": "删除",
+    "pending": "正在删除…",
+    "started": "正在删除 {name}"
+  },
+  "bulk": {
+    "stopLoses": "{count, plural, other {# 个不保留文件的容器中的文件会被删除，且无法恢复。}}",
+    "stopKeeps": "容器会保留已保存的文件。",
+    "delete": "容器会被停止并删除。保存文件的卷会留在服务器上。",
+    "deleteLoses": "{count, plural, other {容器会被停止并删除。其中 # 个不保留文件，因此其中的内容会丢失。保存文件的卷会留在服务器上。}}",
+    "done": {
+      "start": "正在启动容器",
+      "stop": "正在停止容器",
+      "delete": "正在删除容器"
+    },
+    "failed": {
+      "start": "部分容器无法启动",
+      "stop": "部分容器无法停止",
+      "delete": "部分容器无法删除"
+    }
+  }
+}

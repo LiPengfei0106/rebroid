@@ -1,0 +1,98 @@
+{
+  "label": "{name} 的屏幕",
+  "frame": "{name}，实时屏幕",
+  "toolbar": {
+    "viewOnly": "仅查看",
+    "clipboard": "剪贴板",
+    "keyboard": "键盘",
+    "sound": "声音",
+    "volume": "音量",
+    "picture": "画面和声音",
+    "mute": "静音",
+    "unmute": "打开声音"
+  },
+  "clipboard": {
+    "copies": "从容器复制",
+    "copiesOn": "如果浏览器允许，你在容器中复制的文本也会复制到此设备。",
+    "copiesOff": "你在容器中复制的文本只会显示在下方。",
+    "sends": "发送此设备的剪贴板",
+    "sendsOn": "如果浏览器允许，当你返回屏幕时，此设备剪贴板中的文本会发送到容器。",
+    "sendsOff": "仅当你在屏幕上粘贴文本或在下方发送时，文本才会发送。",
+    "sendLabel": "要发送到容器的文本",
+    "send": "发送到容器",
+    "rejected": "未发送：文本大于 380 KiB。",
+    "receivedLabel": "上次在容器中复制的文本",
+    "receivedNone": "尚未复制任何内容。"
+  },
+  "picture": {
+    "quality": "质量",
+    "qualities": {
+      "low-latency": "低延迟",
+      "sharp": "清晰",
+      "balanced": "均衡",
+      "save-data": "节省流量"
+    },
+    "description": {
+      "low-latency": "最高每秒 {framerate} 帧，{bitrate} Mbit/s，适用于游戏和绘图。",
+      "sharp": "最高每秒 {framerate} 帧，{bitrate} Mbit/s，适用于小号文字和图片。",
+      "balanced": "最高每秒 {framerate} 帧，{bitrate} Mbit/s。",
+      "save-data": "最高每秒 {framerate} 帧，{bitrate} Mbit/s，适用于慢速或按流量计费的连接。"
+    },
+    "fps": "帧",
+    "latency": "延迟",
+    "bandwidth": "接收速率",
+    "connection": "连接",
+    "fpsUnit": "/s",
+    "latencyUnit": "ms",
+    "bandwidthUnit": "Mbit/s",
+    "playSound": "播放声音"
+  },
+  "size": {
+    "label": "屏幕尺寸",
+    "auto": "适应页面",
+    "autoDescription": "容器使用此页面上的可用空间。",
+    "fixedDescription": "容器保持此尺寸，页面会完整显示它。",
+    "pixels": "{width} × {height}"
+  },
+  "state": {
+    "connecting": "正在连接容器",
+    "reconnecting": "正在重新连接容器",
+    "waiting": "正在等待画面",
+    "disconnected": "屏幕已断开连接。",
+    "failed": "无法打开屏幕。"
+  },
+  "refusal": {
+    "session-limit": "打开的容器屏幕过多。请关闭一个，然后重试。",
+    "no-access": "你的账户无法打开此容器的屏幕。",
+    "relay-unavailable": "此服务器上未安装流中继。",
+    "needs-https": "容器屏幕仅可通过 HTTPS 使用。请通过 https:// 地址打开 Rebroid。",
+    "feature-off": "容器功能已关闭。",
+    "not-running": "容器未在运行。"
+  },
+  "unreachable": "无法加载屏幕。",
+  "ended": {
+    "machine_stopped": "容器已停止。",
+    "idle": "屏幕因未使用而关闭。",
+    "expired": "屏幕因达到时间上限而关闭。",
+    "closed": "屏幕已关闭。",
+    "revoked": "你不再有权访问此屏幕。",
+    "denied": "Rebroid 拒绝打开此屏幕。",
+    "unverified": "Rebroid 无法检查你对此屏幕的访问权限。",
+    "upstream_failed": "Rebroid 无法连接到容器的屏幕。",
+    "slow_client": "屏幕已关闭，因为浏览器处理速度跟不上。",
+    "limit": "打开的容器屏幕过多。请关闭一个，然后重试。",
+    "client_failed": "无法加载屏幕播放器。",
+    "lost": "连接已丢失。"
+  },
+  "pinned": {
+    "title": "屏幕正在小播放器中显示",
+    "action": "在此处显示"
+  },
+  "actions": {
+    "retry": "重试",
+    "reconnect": "重新连接",
+    "reconnectNow": "立即重新连接",
+    "showScreen": "显示屏幕",
+    "cancel": "取消"
+  }
+}

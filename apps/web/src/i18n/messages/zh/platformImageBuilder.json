@@ -1,8 +1,5 @@
 {
   "page": {
-    "breadcrumb": "镜像构建器",
-    "gappsTitle": "构建 Google Play 镜像",
-    "customTitle": "构建自定义镜像",
     "gappsDescription": "向官方 ReDroid 镜像添加 Google Play 服务。",
     "customDescription": "配置镜像配方、提供其文件，并用 Dockerfile 构建。",
     "gappsUnavailableDescription": "构建带有 Google 应用的运行时镜像。",

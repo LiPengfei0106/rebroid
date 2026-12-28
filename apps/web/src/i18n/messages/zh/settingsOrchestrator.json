@@ -1,23 +1,20 @@
 {
-  "section": "管理",
   "saving": "保存中…",
-  "save": "保存",
   "runtime": {
-    "title": "Android 默认值",
-    "description": "适用于所有未覆盖这些设置的 Android 应用。观看端和列表设置在<link>观看端默认值</link>中。",
+    "description": "适用于所有未覆盖这些设置的 Android 应用。观看端和列表设置在<link>观看端</link>中。",
     "formLabel": "运行时默认值",
     "image": {
       "title": "运行时镜像",
       "description": "新建和重启的应用使用的 ReDroid 镜像。",
       "defaultImage": "默认镜像",
-      "defaultImageDescription": "应用没有覆盖镜像时使用。选择本地镜像或输入镜像引用。",
+      "defaultImageDescription": "未设置自定义镜像的设备使用的默认镜像。选择本地镜像或输入镜像引用。",
       "registry": "镜像仓库",
       "registryDescription": "可选。为不含仓库主机的镜像名称添加前缀，例如 <code>registry.local:5000</code>。",
       "registryPlaceholder": "无（Docker Hub）"
     },
     "rendering": {
       "title": "渲染",
-      "description": "ReDroid 如何绘制 Android 应用。运行中的应用在重启前保持原模式。",
+      "description": "选择 ReDroid 如何渲染图形。更改在设备重启后生效。",
       "mode": "渲染模式",
       "modeDescription": "软件模式在任何环境中都可用。主机 GPU 更快，但需要<link>主机设置</link>。",
       "software": "软件",
@@ -31,17 +28,44 @@
       "applyHint": "停止并启动应用以应用已保存的模式。持久化配置会被保留。",
       "renderDeviceError": "请输入 DRM 渲染设备，例如 /dev/dri/renderD128。"
     },
+    "containerSecurity": {
+      "title": "容器安全",
+      "description": "选择 Android 容器的隔离方式。更改在设备重启后生效。",
+      "profile": "容器安全配置",
+      "profiles": {
+        "privileged": {
+          "label": "特权",
+          "description": "使用 --privileged 启动 Android：拥有所有 capability 和所有主机设备，且没有 AppArmor、SELinux 或 seccomp 限制。"
+        },
+        "restricted": {
+          "label": "受限",
+          "description": "不使用 --privileged 启动 Android，提供 ReDroid 所需的 capability、主机的 /sys 及其下的挂载，并可访问 Android 创建的所有字符设备和主机的 loop 设备。"
+        },
+        "hardened": {
+          "label": "强化",
+          "description": "在「受限」的基础上，除 loop 设备外只允许 binder 的字符设备，提供主机的 /sys 但不含其下的挂载，并使用 seccomp 过滤器阻止通过句柄打开文件。尚未在所有 ReDroid 镜像上验证；编排器必须与容器引擎运行在同一主机上。"
+        }
+      },
+      "cgroupns": {
+        "label": "Cgroup 命名空间",
+        "private": "私有",
+        "host": "主机",
+        "privateDescription": "每个 Android 容器都有自己的 cgroup 命名空间。CPU 和内存限制需要此设置。",
+        "hostDescription": "Android 容器共享主机的 cgroup 命名空间。"
+      },
+      "applyHint": "停止并启动设备以应用更改。持久化配置会被保留。设备当前的安全状态请查看<link>安全审计</link>。"
+    },
     "lifecycle": {
       "title": "生命周期",
-      "description": "空闲应用何时停止，以及停止时移除哪些内容。",
+      "description": "配置空闲设备的自动停止和清理。",
       "keepRunning": "保持设备运行",
-      "keepRunningDescription": "空闲应用会保持运行，直到有人将其停止。应用可以覆盖此设置。",
+      "keepRunningDescription": "空闲设备会保持运行，直到手动停止。你可以为每台设备覆盖此设置。",
       "stopAfter": "空闲应用在此时间后停止",
       "stopAfterKeepRunning": "关闭「保持设备运行」后才能设置超时时间。",
       "stopAfterDescription": "应用可以覆盖此设置。",
       "minutes": "分钟",
       "cleanupOnStop": "应用停止时释放 Docker 资源",
-      "cleanupOnStopDescription": "手动停止或空闲超时后，移除应用的容器、网络和临时卷。持久化配置会被保留。"
+      "cleanupOnStopDescription": "设备停止时，移除其容器、网络和临时卷。持久化配置会被保留。"
     },
     "uploads": {
       "title": "上传",
@@ -63,7 +87,7 @@
       "removeDataDescription": "持久化存储和已存储的 APK 会被永久删除。关闭则保留它们。",
       "restoreTitle": "还原运行时默认值",
       "restoreDescription": "放弃未保存的编辑，并立即还原本页的以及可选服务连接的值。上方的应用数据设置会被保留。",
-      "restore": "还原默认值…"
+      "restore": "还原默认值"
     },
     "saveFailed": "无法保存设置",
     "restored": "运行时默认值已还原",
@@ -72,10 +96,17 @@
     "refreshFailedDescription": "你的草稿已保留。运行时服务有响应后，设置和维护功能将可用。",
     "renderingConfirm": {
       "title": "保存 Android 渲染更改？",
-      "description": "停止并启动受影响的 Redroid 应用以应用新设置。替换容器可能会清除临时数据。持久化配置会被保留。",
+      "description": "停止并启动受影响的设备以应用此设置。临时容器数据可能会丢失，但持久化配置会被保留。",
       "detailsLabel": "ADB 恢复步骤",
-      "details": "如果应用启动后无法连接 ADB，请在 管理 → 投屏 中使用「重启显示服务」，然后重试该应用。重启显示服务会中断进行中的显示会话。",
+      "details": "如果应用启动后无法连接 ADB，请在 管理 → Android → 显示 中使用「重启显示服务」，然后重试该应用。重启显示服务会中断进行中的显示会话。",
       "confirm": "保存渲染更改"
+    },
+    "securityConfirm": {
+      "title": "保存容器安全更改？",
+      "description": "停止并启动受影响的设备以应用此设置。临时容器数据可能会丢失，但持久化配置会被保留。",
+      "detailsLabel": "如果 Android 无法启动",
+      "details": "如果应用使用新的安全配置后无法完成启动，请选择之前的安全配置并保存，然后停止并重新启动该应用。其运行时日志会显示 Android 停止的原因。",
+      "confirm": "保存安全更改"
     },
     "restoreConfirm": {
       "title": "还原运行时默认值？",
@@ -107,8 +138,8 @@
       "created": "AI 提供商已创建"
     },
     "bulk": {
-      "enabled": "已启用提供商",
-      "disabled": "已禁用提供商",
+      "enabled": "{count, plural, other {已启用提供商}}",
+      "disabled": "{count, plural, other {已禁用提供商}}",
       "updateFailed": "无法更新所有提供商",
       "deletedOne": "AI 提供商已删除",
       "deletedMany": "AI 提供商已删除",
@@ -128,7 +159,6 @@
     },
     "providers": {
       "title": "提供商",
-      "description": "管理每个提供商的连接、已注册模型和默认值。",
       "search": "搜索 AI 提供商",
       "gridLabel": "AI 提供商",
       "emptyTitle": "未配置提供商",
@@ -149,6 +179,8 @@
       "disableSelectedCount": "禁用所选（{count, number}）",
       "deleteSelectedCount": "删除所选（{count, number}）",
       "edit": "编辑",
+      "enable": "启用",
+      "disable": "禁用",
       "delete": "删除"
     },
     "status": {
@@ -171,7 +203,7 @@
       "title": "连接",
       "description": "连接到托管 API 或本地模型服务器。",
       "enabled": "可用于自动化",
-      "enabledDescription": "启用的模型在其用途匹配时会出现在自动化中。",
+      "enabledDescription": "启用的模型可供工作流用于其指定的用途。",
       "provider": "提供商",
       "kinds": {
         "openai": "OpenAI",
@@ -237,13 +269,12 @@
     },
     "defaults": {
       "title": "按用途划分的默认值",
-      "description": "当自动化未选择特定模型时，在此提供商内使用。保存以应用更改。",
+      "description": "工作流未从此提供商指定模型时使用的默认模型。保存以应用更改。",
       "loading": "加载模型中…",
       "none": "未分配已启用的模型"
     },
     "models": {
       "title": "模型",
-      "description": "选择一个模型以编辑其名称或用途。",
       "add": "添加模型",
       "saveFirst": "添加模型或检查健康状况前，请先保存或放弃更改。",
       "checkingDownloads": "正在检查模型下载…",
@@ -268,6 +299,8 @@
       "disableSelectedCount": "禁用所选（{count, number}）",
       "removeSelectedCount": "移除所选（{count, number}）",
       "edit": "编辑模型",
+      "enableAction": "启用",
+      "disableAction": "禁用",
       "retryDownload": "重试下载",
       "download": "下载或更新模型",
       "remove": "从提供商移除"

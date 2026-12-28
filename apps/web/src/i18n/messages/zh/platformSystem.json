@@ -17,6 +17,22 @@
     "containersUnavailableTitle": "容器资源不可用",
     "containersUnavailableDescription": "无法从编排器加载 Docker 存储和容器数量。"
   },
+  "engineUnavailable": {
+    "title": {
+      "container_engine_unavailable": "容器引擎不可用",
+      "feature_unsupported": "没有容器引擎"
+    },
+    "reason": {
+      "container_engine_unavailable": "Rebroid 未收到 Docker 或 Podman 的响应。",
+      "feature_unsupported": "此部署没有容器引擎。"
+    },
+    "missing": {
+      "capacity": "容器数量、CPU 和内存未知。",
+      "health": "Docker 存储和设备容器的统计信息未知。",
+      "logs": "服务日志由引擎保存，因此没有可显示的日志。",
+      "olderLogs": "正在显示之前读取的条目。"
+    }
+  },
   "vitals": {
     "percent": "{value, number}%",
     "processor": "{cpu}，{count, plural, other {# 核}}",

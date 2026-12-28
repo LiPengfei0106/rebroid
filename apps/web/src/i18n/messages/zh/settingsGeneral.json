@@ -1,10 +1,8 @@
 {
   "language": {
-    "description": "菜单、标签、日期和数字均使用此语言。已保存到你的账户。",
-    "saveFailed": "无法保存语言设置"
+    "description": "菜单、标签、日期和数字均使用此语言。已保存到你的账户。"
   },
   "page": {
-    "title": "通用",
     "description": "个性化你的外观、观看端布局和头像。"
   },
   "appearance": {

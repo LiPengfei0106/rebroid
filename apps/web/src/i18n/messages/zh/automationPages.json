@@ -1,45 +1,33 @@
 {
-  "sections": {
-    "automations": "自动化",
-    "workflows": "工作流"
-  },
   "routes": {
-    "workflows": "工作流",
-    "newWorkflow": "新建工作流",
-    "workflow": "工作流",
-    "schedules": "计划",
-    "webhooks": "Webhook",
-    "webhook": "Webhook"
+    "webhooks": "Webhook"
   },
   "activeRuns": {
     "title": "活动中的工作流运行",
     "description": "工作流中已排队和正在运行的执行。",
     "columns": {
       "workflow": "工作流运行",
-      "target": "目标设备",
+      "target": "机器",
       "status": "状态",
       "queuedAt": "排队时间"
     },
     "viewRun": "查看运行",
     "runId": "运行 {id}",
-    "openDevice": "打开设备",
     "search": "搜索活动中的运行",
     "searchDetail": "{target} · {status, select, queued {已排队} running {运行中} other {{status}}}",
     "gridLabel": "活动中的工作流运行",
     "emptyTitle": "没有活动中的工作流运行",
-    "emptyDescription": "已排队和正在运行的工作流会显示在这里。"
+    "emptyDescription": "已排队和正在运行的工作流会显示在这里。",
+    "openMachine": "打开机器"
   },
   "allRuns": {
-    "title": "所有运行",
     "description": "查看工作流执行记录。",
     "emptyTitle": "还没有运行",
-    "emptyDescription": "工作流运行开始后会显示在这里。打开运行以查看其步骤和结果。",
+    "emptyDescription": "运行工作流后，可在此查看其进度和结果。",
     "viewWorkflows": "查看工作流",
     "newWorkflow": "新建工作流"
   },
   "traces": {
-    "runDetails": "运行详情",
-    "runHistory": "运行历史",
     "description": "查看工作流执行历史。"
   },
   "webhooks": {
@@ -50,7 +38,7 @@
     },
     "deliveryStatus": {
       "queued": "已排队运行",
-      "target_busy": "目标忙碌",
+      "target_busy": "机器忙碌",
       "invalid_inputs": "输入不合法",
       "workflow_changed": "因工作流已变更而跳过",
       "unavailable": "不可用"
@@ -102,7 +90,7 @@
       "rename": "重命名 Webhook",
       "rotate": "轮换 URL",
       "rotateTitle": "轮换 URL？",
-      "rotateDescription": "仍在使用「{name}」旧 URL 的发送方需要改用新的 URL。",
+      "rotateDescription": "请更新所有使用「{name}」旧 URL 的发送方。",
       "enable": "启用 Webhook",
       "enableTitle": "启用 Webhook？",
       "enableDescription": "「{name}」将重新接受投递。",
@@ -116,13 +104,10 @@
     },
     "create": {
       "action": "创建 Webhook",
-      "newAction": "创建新 Webhook",
       "title": "创建 Webhook",
       "description": "为事件来源起一个名字。创建后可以添加工作流作为监听器。",
-      "descriptionInline": "为端点命名，以便获得发送方使用的 URL。",
       "name": "名称",
-      "creating": "创建中…",
-      "continue": "继续设置"
+      "creating": "创建中…"
     },
     "rename": {
       "title": "重命名 Webhook",
@@ -143,12 +128,10 @@
     "removeListener": {
       "action": "移除监听器",
       "title": "移除监听器？",
-      "description": "后续投递将不再为「{name}」启动此监听器。"
+      "description": "今后发往「{name}」的请求将不再触发此监听器。"
     },
     "settings": {
       "title": "Webhook 详情",
-      "saving": "保存中…",
-      "save": "保存更改",
       "appliesTo": "这些设置适用于 {workflows}。"
     },
     "fields": {
@@ -171,42 +154,43 @@
       "listenerRemoved": "监听器已移除",
       "workflowsDisabled": "工作流已禁用",
       "runPermission": "需要运行工作流权限才能查看",
-      "unavailable": "工作流或目标不可用",
+      "unavailable": "工作流不可用",
       "devicePermission": "需要设备权限才能查看"
     },
     "listeners": {
       "workflow": "工作流",
-      "target": "目标设备",
+      "target": "机器",
       "mappings": "输入映射",
       "noMappings": "无",
       "actions": "操作",
       "gridLabel": "Webhook 监听器",
       "emptyTitle": "还没有监听器",
-      "emptyDescription": "监听器将此端点连接到工作流和目标设备。"
+      "emptyDescription": "监听器将此端点连接到工作流和机器。"
     },
     "deliveries": {
       "received": "接收时间",
       "id": "投递 ID",
-      "outcomes": "监听器结果",
+      "workflow": "工作流",
+      "target": "机器",
+      "outcomes": "结果",
+      "actions": "操作",
       "openRun": "打开运行",
       "noListeners": "没有活动的监听器",
       "gridLabel": "Webhook 投递",
       "emptyTitle": "还没有投递",
-      "emptyDescription": "传入的事件及其监听器结果会显示在这里。"
+      "emptyDescription": "还没有传入的 Webhook 请求。"
     },
     "listener": {
       "add": "添加监听器",
       "addDescription": "选择此端点接收到事件时要运行的内容。",
-      "editTitle": "编辑监听器绑定",
-      "editDescription": "查看 {workflow} 在 {device} 上的输入。保存绑定以供后续投递使用。",
-      "editBindings": "编辑绑定",
+      "editTitle": "编辑监听器",
+      "editDescription": "{workflow} 在后续投递中使用的机器和输入。",
       "reviewInputs": "查看输入",
       "reviewBindings": "查看绑定",
       "workflow": "工作流",
       "chooseWorkflow": "选择工作流",
-      "summary": "当 {endpoint} 收到请求时，在 {device} 上运行 {workflow}。",
       "saving": "保存中…",
-      "save": "保存绑定",
+      "save": "保存监听器",
       "pointerIssue": "请修正「{key}」的请求体指针。",
       "requiredIssue": "请为必填输入「{key}」选择来源。"
     },
@@ -234,8 +218,6 @@
       "removing": "移除中…"
     },
     "target": {
-      "device": "目标设备",
-      "choose": "选择设备",
       "externalHint": "除非你允许工作流连接此设备，否则投递到达时该设备需要一个已验证的连接。",
       "start": "如有需要则启动应用",
       "profile": "选择配置"
@@ -244,6 +226,7 @@
   "stepTrial": {
     "title": "试运行步骤",
     "description": "立即在此设备上运行一个步骤。不会保存，也不会出现在运行历史中。",
+    "machineDescription": "立即在此虚拟机上运行一个步骤。不会保存，也不会出现在运行历史中。",
     "columns": {
       "step": "步骤",
       "status": "状态",
@@ -257,11 +240,14 @@
     "loadFailed": "无法加载步骤",
     "retry": "重试",
     "connectTitle": "连接设备以试运行步骤",
-    "connectDescription": "步骤通过已验证的连接运行。打开设备观看器以连接它。",
+    "connectDescription": "步骤通过已验证的连接运行。打开设备观看端以连接它。",
     "startTitle": "启动设备以试运行步骤",
     "startDescription": "步骤会在设备当前状态下运行，不会启动设备或更改其配置。",
     "run": "运行步骤",
     "running": "运行中…",
+    "stop": "停止",
+    "stopping": "正在停止…",
+    "stopFailed": "无法停止步骤",
     "pick": "在屏幕上选取",
     "picking": "请点击实时屏幕…",
     "tried": "试运行过的步骤",

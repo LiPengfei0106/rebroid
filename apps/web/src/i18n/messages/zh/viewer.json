@@ -62,16 +62,16 @@
       "startDefaults": "使用默认值启动",
       "startProfile": "使用配置启动",
       "restart": "重启",
-      "recreateMenu": "重建运行时…",
+      "recreateMenu": "重建运行时",
       "startApp": "启动应用",
       "stopApp": "停止应用",
       "restartApp": "重启应用",
       "stopTitle": "停止 {name}？",
       "restartTitle": "重启 {name}？",
-      "restartDescription": "Android 使用当前配置重启期间，观看者会短暂断开连接。",
+      "restartDescription": "Android 使用当前配置重启期间，实时显示会短暂断开连接。",
       "recreateTitle": "重建 {name} 的运行时？",
       "recreateTitleFallback": "重建此应用的运行时？",
-      "recreateDescription": "Rebroid 会替换容器和网络，然后使用当前配置启动 Android。仅存储在旧容器中的数据将丢失。已保存的设置和持久配置会被保留。",
+      "recreateDescription": "重建容器和网络，然后使用当前配置启动 Android。容器中的临时数据将丢失。设置和持久配置会被保留。",
       "recreateRuntime": "重建运行时",
       "startFailed": "无法启动应用",
       "stopFailed": "无法停止应用",
@@ -85,17 +85,17 @@
     "loadFailed": "无法加载应用",
     "loadFailedDescription": "Rebroid 无法检查该应用的状态。",
     "adminView": "管理员视图中无法使用显示",
-    "adminViewDescription": "只有应用所有者才能打开此实时显示。",
+    "adminViewDescription": "只有设备所有者才能打开其实时显示。",
     "stopped": "应用已停止",
-    "stoppedDescription": "应用运行后即可使用实时显示。",
+    "stoppedDescription": "启动设备以查看其屏幕。",
     "notRunning": "应用未在运行",
     "notRunningDescription": "打开该应用以检查其当前状态。",
     "accessUnavailable": "观看者访问不可用",
     "accessUnavailableDescription": "Rebroid 无法为此账户会话授权实时显示。",
-    "shortcutUnavailable": "快捷方式结果不可用",
-    "shortcutUnavailableDescription": "应用或其配置已更改。请再次运行快捷方式以打开其结果。",
+    "shortcutUnavailable": "快捷键结果不可用",
+    "shortcutUnavailableDescription": "应用或其配置已更改。请再次运行快捷键以打开其结果。",
     "notReady": "应用尚未准备好观看",
-    "notReadyDescription": "打开显示时，应用的运行时发生了变化。",
+    "notReadyDescription": "打开显示时，设备的运行时发生了变化。",
     "connectionPending": "应用正在运行，但实时显示连接仍在准备中。",
     "openFailed": "无法打开实时显示",
     "openFailedDescription": "Rebroid 无法启动显示会话。",
@@ -117,12 +117,12 @@
     "tryAgain": "重试",
     "retryPending": "正在重试…",
     "openApp": "打开应用",
-    "backToDevices": "返回设备"
+    "backToDevices": "返回机器"
   },
   "embed": {
     "tryAgain": "重试",
     "openApp": "打开应用",
-    "backToDevices": "返回设备",
+    "backToDevices": "返回机器",
     "androidDisplay": "Android 显示",
     "unavailable": "观看者不可用",
     "opening": "正在打开显示会话…",
@@ -175,12 +175,15 @@
       "audioDisabled": "音频已禁用",
       "reconnecting": "正在重新连接…",
       "recovering": "串流正在恢复",
-      "issue": "串流问题"
+      "issue": "串流问题",
+      "websocketFallback": "WebSocket",
+      "websocketFallbackDescription": "WebRTC 不可用于此显示。串流使用 WebSocket。",
+      "sharedStream": "共享串流",
+      "sharedStreamDescription": "此串流由另一位观看者启动，使用其比特率和声音设置。"
     },
     "overlay": {
       "interrupted": "与设备屏幕的连接已中断。",
       "willResume": "连接恢复后，实时显示将继续。",
-      "h264Incompatible": "设备与浏览器无法就 H.264 配置档达成一致。请在串流设置中选择 WebSocket 以查看屏幕。",
       "reconnecting": "正在重新连接…",
       "paused": "实时显示已暂停"
     }
@@ -249,7 +252,7 @@
       "unlimited": "无限制",
       "megabytes": "{size} MB",
       "cores": "{count, plural, other {# 核}}",
-      "seconds": "{count, plural, other {# 秒}}"
+      "minutes": "{count, plural, other {# 分钟}}"
     },
     "startup": {
       "title": "启动耗时",
@@ -356,11 +359,11 @@
       },
       "removing": {
         "title": "正在移除应用",
-        "description": "移除应用期间，显示将关闭。"
+        "description": "正在移除设备。其显示已不可用。"
       },
       "stopped": {
         "title": "应用已停止",
-        "description": "应用运行后即可使用实时显示。"
+        "description": "启动设备以查看其屏幕。"
       }
     }
   },
@@ -387,15 +390,6 @@
     "unavailableDescription": "此工具对你的账户不可用，或已被平台禁用。"
   },
   "files": {
-    "folder": "文件夹",
-    "items": "{count, plural, other {# 个项目}}",
-    "nameErrors": {
-      "empty": "请输入名称。",
-      "reserved": "请选择其他名称。",
-      "separator": "名称不能包含路径分隔符。",
-      "control": "名称不能包含控制字符。",
-      "tooLong": "名称不能超过 {max, number} 个字符。"
-    },
     "locations": {
       "downloads": "下载",
       "internal": "内部存储",
@@ -405,120 +399,9 @@
       "dcim": "DCIM",
       "documents": "文档"
     },
-    "locationsLabel": "文件位置",
-    "moreFolders": "更多文件夹",
-    "currentFolder": "当前文件夹",
-    "newFolder": "新建文件夹",
-    "uploadFiles": "上传文件",
-    "saving": "正在保存…",
-    "create": {
-      "title": "创建文件夹",
-      "description": "在当前运行时目录中创建文件夹。",
-      "label": "文件夹名称"
-    },
-    "rename": {
-      "title": "重命名项目",
-      "description": "重命名此项目，而不将其移动到其他目录。",
-      "label": "新名称",
-      "submit": "重命名"
-    },
-    "delete": {
-      "folderTitle": "删除文件夹？",
-      "fileTitle": "删除文件？",
-      "folderDescription": "永久删除“{path}”及其中的所有内容。",
-      "fileDescription": "永久删除“{path}”。",
-      "confirm": "永久删除",
-      "pending": "正在删除…",
-      "bulkTitle": "{count, plural, other {删除 # 个项目？}}",
-      "bulkDescription": "{count, plural, other {永久删除 # 个项目。}}",
-      "bulkWithFolders": "{count, plural, other {永久删除 # 个项目。}} 文件夹会连同其中所有内容一起删除。",
-      "showItems": "显示项目"
-    },
-    "inspector": {
-      "title": "文件详情",
-      "description": "所选文件的预览和操作。",
-      "fileDetails": "文件详情",
-      "previewAlt": "{name} 的预览",
-      "path": "路径",
-      "type": "类型",
-      "file": "文件",
-      "size": "大小",
-      "modified": "修改时间",
-      "unknown": "未知"
-    },
-    "preparingDownload": "正在准备下载…",
-    "download": "下载",
-    "deleteAction": "删除",
-    "columns": {
-      "name": "名称",
-      "size": "大小",
-      "modified": "修改时间"
-    },
-    "searchPlaceholder": "搜索此文件夹",
-    "deleteSelected": "删除所选",
-    "deleteSelectedCount": "删除所选（{count, number}）",
-    "sortLabel": "按 {field} 排序，{direction, select, asc {升序} other {降序}}",
-    "sort": "排序",
-    "refreshing": "正在刷新…",
-    "entriesLabel": "文件夹条目",
-    "openFolder": "打开文件夹",
-    "openNamed": "打开 {name}",
-    "downloadNamed": "下载 {name}",
-    "loadFailed": "无法加载此文件夹",
-    "tryAgain": "重试",
-    "empty": {
-      "title": "此文件夹为空",
-      "description": "在此上传或拖放文件，或选择其他位置。"
-    },
     "unavailable": {
       "title": "运行时文件不可用",
       "description": "启动应用以浏览其运行时数据卷。"
-    },
-    "status": {
-      "preparingMany": "正在准备 {count, number} 个下载。",
-      "preparingOne": "正在准备 {name} 的下载。",
-      "entries": "{path} 中有 {count, plural, other {# 个条目}}。",
-      "entriesRefreshing": "{path} 中有 {count, plural, other {# 个条目}}，正在刷新。",
-      "loading": "正在加载 {path}。"
-    },
-    "destination": "目标位置：{path}",
-    "uploads": {
-      "title": "上传队列",
-      "active": "{count, plural, other {# 个上传进行中}}",
-      "cancel": "取消 {name}",
-      "retry": "重试",
-      "skip": "跳过",
-      "replace": "替换",
-      "dismiss": "关闭 {name}",
-      "progressLabel": "{name} 的上传进度",
-      "status": {
-        "processing": "正在处理…",
-        "progress": "{value, number, percent}",
-        "conflict": "文件已存在",
-        "failed": "失败",
-        "completed": "完成",
-        "canceled": "已取消",
-        "queued": "排队中"
-      },
-      "errors": {
-        "failed": "文件上传失败。",
-        "invalidResponse": "上传服务返回了无效的响应。",
-        "timedOut": "文件上传超时。",
-        "tooLarge": "文件上传超出 {limit, number} MB 的限制。"
-      }
-    },
-    "toasts": {
-      "created": "已创建文件夹",
-      "createdDescription": "{name} 在 {path} 中可用。",
-      "createFailed": "无法创建文件夹",
-      "renamed": "已重命名项目",
-      "renamedDescription": "{from} 现已重命名为 {to}。",
-      "renameFailed": "无法重命名项目",
-      "deleted": "{count, plural, other {已删除 # 个项目}}",
-      "deletedDescription": "{name} 已被永久删除。",
-      "deleteFailed": "无法删除项目",
-      "bulkDeleteFailed": "部分项目无法删除",
-      "downloadFailed": "无法下载文件"
     }
   },
   "streaming": {
@@ -531,14 +414,24 @@
       "no-data": "无近期采样"
     },
     "sampleAt": "时间 {time}",
+    "connection": {
+      "fallbackTitle": "正在通过 WebSocket 串流",
+      "fallback": {
+        "connection": "WebRTC 未收到视频。观看端稍后会再次尝试。",
+        "codec": "此浏览器无法通过 WebRTC 播放此设备的视频格式。"
+      },
+      "sharedTitle": "已加入正在进行的串流",
+      "sharedWithSound": "此串流由另一位观看者启动，使用其设置：{bitrate} Mbps，有声音。",
+      "sharedWithoutSound": "此串流由另一位观看者启动，使用其设置：{bitrate} Mbps，无声音。"
+    },
     "health": {
       "title": "串流健康状况",
       "stalledTitle": "视频停滞",
-      "stalledDescription": "设备正在生成帧，但帧没有到达屏幕。观看端会自动重新同步或重新连接。",
-      "idle": "屏幕没有变化。编码器仅在画面变化时发送帧，因此帧率和比特率保持为零。",
-      "idleConfirmed": "屏幕没有变化。编码器仅在画面变化时发送帧，因此帧率和比特率保持为零。最后一帧已确认显示在屏幕上。",
-      "dropping": "过去一秒内有丢帧。偶发丢帧是正常的；持续丢帧说明网络或解码器负载过高。",
-      "noData": "观看端已有几秒未报告。页面可能处于后台，或者串流可能已关闭。",
+      "stalledDescription": "视频帧没有到达你的屏幕。观看端会尝试自动恢复。",
+      "idle": "屏幕没有变化，因此不需要新的帧。此时 FPS 和比特率为零是正常的。",
+      "idleConfirmed": "屏幕没有变化。最后一帧已确认显示在屏幕上，因此 FPS 和比特率为零是正常的。",
+      "dropping": "少量丢帧是正常的。频繁丢帧可能表示连接较慢或解码器过载。",
+      "noData": "没有近期的串流数据。标签页可能处于后台，或者串流可能已结束。",
       "waiting": "正在收集此显示的第一个采样…",
       "live": "新的帧正在到达屏幕。"
     },
@@ -632,7 +525,7 @@
     "players": {
       "webcodecs": {
         "label": "原生低延迟",
-        "description": "WebRTC 原生视频，使用优化的 Chromium WebCodecs，并回退到 Firefox MediaSource。"
+        "description": "WebRTC 原生视频。通过 WebSocket 时：使用 WebCodecs，在不支持它的浏览器中使用 MediaSource。"
       },
       "unavailable": {
         "notReady": "浏览器 API 尚不可用。",
@@ -658,7 +551,7 @@
       "fpsValue": "{value, number} fps",
       "nativeResolution": "原生分辨率",
       "longEdge": "长边 {value, number}px",
-      "encoderNote": "编码器目标 {value} Mbps 是质量上限目标。线路比特率反映当前编码流量，在静态屏幕上自然会更低。交互式串流始终请求 60 fps 的原生分辨率。",
+      "encoderNote": "{value} Mbps 的目标值控制视频质量。屏幕静止时，实际比特率会下降。交互式串流请求 60 fps 的原生分辨率。",
       "bitrate": "比特率",
       "bitrateDescription": "串流比特率，单位 Mbps。",
       "bitrateRange": "比特率范围"
@@ -724,10 +617,10 @@
       "canceling": "正在取消",
       "runNextTask": "运行下一个任务",
       "notReady": "发送需要就绪的设备和已启用的 AI 模型。",
-      "needsModel": "在 AI 提供方中启用设备控制模型后才能发送任务。",
+      "needsModel": "在 AI 提供商中启用设备控制模型后才能发送任务。",
       "deviceNotReady": "设备必须就绪才能发送任务。",
       "loadingModels": "正在加载可用模型…",
-      "screenMetadata": "屏幕图像和识别出的文本可能会发送给所选的 AI 提供方。",
+      "screenMetadata": "屏幕图像和识别出的文本可能会发送给所选的 AI 提供商。",
       "runTimeLimit": "运行时长限制"
     },
     "indicator": {
@@ -820,106 +713,6 @@
       "blocker": "阻碍",
       "replan": "重新规划",
       "replanIf": "重新规划条件"
-    }
-  },
-  "workflows": {
-    "deletedWorkflow": "已删除的工作流",
-    "launch": "运行工作流",
-    "details": {
-      "label": "运行详情",
-      "notFound": "未找到工作流运行",
-      "loadFailed": "无法加载工作流运行",
-      "notFoundDescription": "此运行对此应用不可用。",
-      "retry": "重试",
-      "runAgain": "再次运行",
-      "fixInEditor": "在编辑器中修复",
-      "openInEditor": "在编辑器中打开",
-      "stopping": "正在停止…",
-      "stopRun": "停止运行",
-      "refreshFailed": "无法刷新工作流运行",
-      "stopFailed": "无法停止工作流运行",
-      "summary": "摘要",
-      "events": "事件"
-    },
-    "fields": {
-      "runId": "运行 ID",
-      "created": "创建时间",
-      "started": "开始时间",
-      "finished": "结束时间",
-      "duration": "耗时",
-      "trigger": "触发器",
-      "profile": "配置"
-    },
-    "history": {
-      "title": "运行历史",
-      "columns": {
-        "workflow": "工作流",
-        "status": "状态",
-        "time": "时间",
-        "trigger": "触发器",
-        "duration": "耗时"
-      },
-      "run": "运行 {id}",
-      "searchPlaceholder": "搜索工作流或运行 ID",
-      "searchScope": "设备运行历史",
-      "searchDetail": "运行 {id} · {status}",
-      "refreshFailed": "无法刷新工作流运行",
-      "loadFailed": "无法加载工作流运行",
-      "emptyTitle": "尚无工作流运行",
-      "emptyDescription": "在此应用上运行工作流即可在此处看到它。",
-      "itemLabel": "运行"
-    },
-    "trigger": {
-      "webhook": "Webhook",
-      "api": "API",
-      "manual": "手动",
-      "schedule": "计划"
-    },
-    "outcome": {
-      "steps": "{count, plural, other {# 个步骤}}",
-      "allPassed": "全部 {steps} 个步骤已在 {duration} 内通过",
-      "finishedIn": "在 {duration} 内完成",
-      "failedBeforeFirst": "在第一步之前失败",
-      "failedAtStep": "在第 {step, number, ::group-off} 步失败",
-      "passedStoppedAfter": "{passed} 个通过 · 在 {duration} 后停止",
-      "stoppedAfterStep": "在第 {count, number} 步之后停止",
-      "stoppedBeforeFirst": "在第一步之前停止",
-      "passed": "{passed} 个通过",
-      "doneSoFar": "目前已完成 {steps}",
-      "starting": "正在启动",
-      "slowerThanUsual": "比平时慢（{usual}）",
-      "fasterThanUsual": "比平时快（{usual}）",
-      "aboutAsFast": "与平时大致一样快",
-      "firstFailureAfter": "第一次失败发生在 {passes, plural, other {# 次通过}}后",
-      "passedOfTotal": "已通过 {passed, number} / {total, number}",
-      "median": " · 中位数 {duration}"
-    },
-    "summary": {
-      "profile": {
-        "temporary": "临时配置",
-        "named": "{name} 配置",
-        "default": "默认"
-      },
-      "stepFailed": "{step} 失败",
-      "couldNotStart": "工作流无法启动",
-      "requestId": "请求 ID",
-      "copyRequestId": "复制请求 ID",
-      "steps": "步骤",
-      "skipped": "已跳过",
-      "lastRuns": "最近 {count, number} 次运行",
-      "recentAria": "最近 {count, number} 次运行，最早的在前",
-      "recentRunAria": "{date} 的 {status} 运行",
-      "run": "运行",
-      "copyRunId": "复制运行 ID",
-      "openTrace": "打开完整追踪",
-      "fullTrace": "完整追踪",
-      "status": {
-        "passed": "已通过",
-        "failed": "失败",
-        "stopped": "已停止",
-        "running": "运行中",
-        "queued": "排队中"
-      }
     }
   }
 }

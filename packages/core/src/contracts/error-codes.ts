@@ -3,7 +3,7 @@
  *
  * The web console maps each code to its own copy, so adding a code here is an
  * API change: regenerate the contracts and add an entry in the web catalog with
- * its English and Polish text.
+ * its text in every language.
  */
 
 /** Codes derived from the HTTP status when a throw site supplies none. */

@@ -81,6 +81,7 @@
     "goBack": "跳回更早的步骤，最多执行设定的次数。也可以从某个步骤拖拽到更早的步骤。"
   },
   "library": {
+    "virtualDevicesOnly": "仅限虚拟设备。",
     "addItem": "添加 {step}",
     "dragHint": "将其拖到画布上，或单击以添加到所选步骤之后。",
     "search": "搜索步骤",
@@ -114,7 +115,7 @@
     },
     "removePath": "移除此路径",
     "title": "结果",
-    "description": "路径会在画布上与当前步骤并排运行其步骤，随后工作流继续。在路径拥有步骤之前，使用默认行为。",
+    "description": "每个结果都可以在工作流继续之前运行自己的步骤。如果路径为空，则使用默认行为。",
     "timeLimit": "时间限制",
     "timeLimitHint": "留空表示除步骤自身的等待外不设限制。",
     "timeLimitRange": "请输入 {min, number} 到 {max, number} 秒。",
@@ -213,7 +214,30 @@
     "noSettings": "无设置",
     "brokenReference": "引用失效",
     "goBackTo": "跳回 <mono>{target}</mono>",
-    "max": "最大"
+    "max": "最大",
+    "settings": {
+      "timeoutMs": "超时",
+      "durationMs": "时长",
+      "intervalMs": "间隔",
+      "maxResults": "最大结果数",
+      "maxActions": "最大操作数",
+      "maxDetections": "最大检测数",
+      "query": "查询",
+      "state": "状态",
+      "match": "匹配方式",
+      "text": "文本",
+      "key": "按键",
+      "path": "路径",
+      "threshold": "阈值",
+      "includeSystem": "包含系统应用",
+      "requireSuccess": "要求成功",
+      "button": "鼠标按键",
+      "clicks": "点击次数",
+      "direction": "方向",
+      "notches": "滚轮格数",
+      "keys": "按键",
+      "times": "按下次数"
+    }
   },
   "editor": {
     "brokenReferences": "{count, plural, other {# 个步骤存在失效的引用}}",
@@ -247,7 +271,7 @@
     "condition": "条件",
     "valueToMatch": "要匹配的值",
     "cases": "分支",
-    "casesDescription": "运行第一个完全匹配的分支。否则，当「否则」分支有步骤时，工作流会使用它。",
+    "casesDescription": "运行第一个匹配的分支。如果都不匹配，则在「否则」分支有步骤时运行该分支。",
     "addCase": "添加分支",
     "caseValue": "分支 {position, number, ::group-off} 值",
     "duplicateCase": "更早的分支已经匹配此值。",
@@ -261,12 +285,12 @@
     "maxIterationsWhile": "每次迭代前检查条件。重复体可能一次都不运行。",
     "maxIterationsCount": "此上限限制重复的次数。",
     "chooseTarget": "选择要跳回的位置",
-    "chooseTargetDescription": "引用只能跳转到其列表中的更早步骤，或包含它的块。",
+    "chooseTargetDescription": "选择同一列表中更早的步骤，或包含此步骤的块。",
     "target": "跳回到",
     "targetPlaceholder": "选择步骤",
     "targetOption": "{step}（{id}）",
     "maxJumps": "最大跳转次数",
-    "maxJumpsDescription": "在整个运行中累计计算。用完后，工作流继续执行下一步。",
+    "maxJumpsDescription": "每次运行的最大跳转次数。达到上限后，工作流继续执行下一步。",
     "wholeNumber": "请输入 {min, number} 到 {max, number} 之间的整数。"
   },
   "lastRun": {

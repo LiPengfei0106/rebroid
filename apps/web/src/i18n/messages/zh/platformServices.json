@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "管理",
-    "title": "系统健康",
     "description": "主机资源、容器容量以及 Rebroid 依赖的服务。"
   },
   "section": {
@@ -25,7 +23,7 @@
     },
     "firewall": {
       "title": "防火墙代理",
-      "description": "网络访问策略的执行。",
+      "description": "网络访问策略的执行。仅涵盖虚拟设备，不涵盖虚拟机。",
       "summary": "网络策略对账"
     }
   },
@@ -43,7 +41,6 @@
   },
   "docker": {
     "title": "Docker",
-    "breadcrumb": "概览",
     "description": "容器引擎、运行时与操作诊断。",
     "endpoint": "由部署管理",
     "summary": "基础设施诊断与操作限制"
@@ -53,6 +50,22 @@
     "description": "实时串流与观看会话。",
     "endpoint": "内部管理",
     "summary": "观看会话管理"
+  },
+  "streamRelay": {
+    "title": "流中继",
+    "description": "将容器屏幕、远程桌面和虚拟机的 RDP 画面传送到浏览器。",
+    "endpoint": "由部署管理",
+    "summary": "传送到浏览器的流"
+  },
+  "disk": {
+    "low": {
+      "title": "服务器磁盘空间偏低",
+      "description": "可用 {free}。最低要求为 {minimum}。"
+    },
+    "short": {
+      "title": "服务器磁盘空间低于最低要求",
+      "description": "可用 {free}。最低要求为 {minimum}。新的设备、容器、镜像、APK 上传和备份会被拒绝。正在运行的机器不会停止。"
+    }
   },
   "unavailable": {
     "title": "服务不可用",
@@ -76,8 +89,16 @@
     "connectionPrefix": "连接 · ",
     "timeout": "{timeout} ms 超时",
     "searchPlaceholder": "搜索服务",
-    "emptyTitle": "暂无可用的服务",
-    "emptyDescription": "服务可用时将显示在此处。"
+    "emptyTitle": "暂无可用的服务"
+  },
+  "libvirt": {
+    "listTitle": "虚拟机主机",
+    "listDescription": "运行虚拟机的主机。",
+    "local": "本地主机",
+    "remote": "远程主机",
+    "consoleOpen": "控制台：SSH 会话已打开",
+    "consoleIdle": "控制台：SSH 会话空闲",
+    "consoleRefused": "控制台：上一个通道被拒绝"
   },
   "containerLinks": {
     "loading": "正在查找 Docker 日志链接…",

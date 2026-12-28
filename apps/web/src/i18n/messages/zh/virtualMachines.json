@@ -1,0 +1,3104 @@
+{
+  "hostState": {
+    "disabled": "已禁用",
+    "not-enrolled": "等待代理",
+    "connecting": "正在连接",
+    "connected": "已连接",
+    "unreachable": "无法访问",
+    "unsupported": "不支持",
+    "host-key-changed": "主机密钥已更改"
+  },
+  "hostReason": {
+    "socket-missing": "未找到 libvirt 套接字。",
+    "permission-denied": "没有使用 libvirt 套接字的权限。",
+    "connection-refused": "主机拒绝了连接。",
+    "connect-timeout": "连接主机超时。",
+    "connection-lost": "与主机的连接已断开。",
+    "authentication-failed": "主机不接受这些凭据。",
+    "version-unsupported": "主机版本过旧，Rebroid 不支持。",
+    "protocol-error": "主机返回了意外的响应。",
+    "host-key-changed": "主机的密钥已更改。",
+    "key_unavailable": "无法打开主机的私钥。",
+    "agent-disconnected": "主机上的代理未连接。",
+    "agent-incompatible": "代理的版本与此版本的 Rebroid 不兼容。",
+    "agent-link-unavailable": "Rebroid 无法接受代理连接。",
+    "unknown": "无法连接到主机。"
+  },
+  "action": {
+    "failure": {
+      "start": "无法启动机器",
+      "resume": "无法恢复机器",
+      "shutdown": "无法将机器关机",
+      "force-off": "无法将机器强制关机",
+      "pause": "无法暂停机器",
+      "reboot": "无法重启机器",
+      "reset": "无法重置机器",
+      "autostart": "无法更改自动启动",
+      "details": "无法保存机器详情",
+      "consoleSetup": "无法设置控制台",
+      "keyboardLayout": "无法更改键盘布局"
+    },
+    "bulkDone": {
+      "start": "{count, plural, other {已启动 # 台机器}}",
+      "shutdown": "{count, plural, other {已请求 # 台机器关机}}"
+    },
+    "bulkFailed": {
+      "start": "{count, plural, other {有机器无法启动}}",
+      "shutdown": "{count, plural, other {有机器无法关机}}"
+    }
+  },
+  "confirm": {
+    "shutdown": {
+      "title": "将 {name} 关机？",
+      "description": "将请求虚拟机正常关机。这可能需要一点时间。如果应用程序未能正常关闭，未保存的工作可能会丢失。",
+      "confirm": "关机"
+    },
+    "force-off": {
+      "title": "将 {name} 强制关机？",
+      "description": "立即断电，如同拔掉电脑的电源。未保存的工作将会丢失。",
+      "confirm": "强制关机"
+    },
+    "reset": {
+      "title": "重置 {name}？",
+      "description": "不关闭操作系统，立即重新启动。未保存的工作将会丢失。",
+      "confirm": "重置"
+    }
+  },
+  "hostNotice": {
+    "unknown": {
+      "not-enrolled": "主机 {name} 正在等待其代理。尚不清楚它有哪些机器。",
+      "connecting": "主机 {name} 正在连接。尚不清楚它有哪些机器。",
+      "unreachable": "主机 {name} 无法访问。尚不清楚它有哪些机器。",
+      "unsupported": "主机 {name} 不受支持。尚不清楚它有哪些机器。",
+      "host-key-changed": "主机 {name} 的密钥已更改。尚不清楚它有哪些机器。",
+      "disabled": "主机 {name} 已禁用。"
+    },
+    "stale": {
+      "not-enrolled": "主机 {name} 正在等待其代理。显示的是 {time} 的状态。",
+      "connecting": "主机 {name} 正在重新连接。显示的是 {time} 的状态。",
+      "unreachable": "主机 {name} 无法访问。显示的是 {time} 的状态。",
+      "unsupported": "主机 {name} 不受支持。显示的是 {time} 的状态。",
+      "host-key-changed": "主机 {name} 的密钥已更改。显示的是 {time} 的状态。",
+      "disabled": "主机 {name} 已禁用。显示的是 {time} 的状态。"
+    }
+  },
+  "icon": {
+    "linux": "Linux",
+    "ubuntu": "Ubuntu",
+    "debian": "Debian",
+    "fedora": "Fedora",
+    "redhat": "Red Hat",
+    "arch": "Arch Linux",
+    "opensuse": "openSUSE",
+    "windows": "Windows",
+    "freebsd": "FreeBSD",
+    "android": "Android",
+    "server": "服务器",
+    "desktop": "桌面",
+    "terminal": "终端",
+    "picker": "图标"
+  },
+  "admin": {
+    "machines": {
+      "page": {
+        "description": "所有主机上的全部 libvirt 机器，无论是否有所有者。",
+        "loadFailureTitle": "无法加载机器",
+        "loadFailureDescription": "编排器没有响应。请重试。"
+      },
+      "grid": {
+        "label": "Libvirt 机器",
+        "searchPlaceholder": "按名称、所有者或标签搜索",
+        "rowOpen": "打开 {name}",
+        "emptyTitle": "没有机器",
+        "emptyDescription": "没有主机报告 libvirt 机器。",
+        "columns": {
+          "name": "Libvirt 名称",
+          "displayName": "显示名称",
+          "host": "主机",
+          "state": "状态",
+          "owner": "所有者",
+          "vcpus": "vCPU",
+          "memory": "内存",
+          "autostart": "自动启动",
+          "persistent": "持久",
+          "warning": "警告",
+          "tags": "标签",
+          "cpuUse": "CPU 占用",
+          "memoryUse": "内存占用"
+        },
+        "bulkName": "所选机器（{count, number}）",
+        "startSelected": "启动（{count, number}）",
+        "shutdownSelected": "关机（{count, number}）",
+        "yes": "是",
+        "no": "否",
+        "filterTitle": "筛选机器",
+        "filters": {
+          "host": "主机",
+          "state": "状态",
+          "owner": "所有者",
+          "tag": "标签",
+          "anyHost": "任意主机",
+          "anyState": "任意状态",
+          "anyOwner": "任意所有者",
+          "anyTag": "任意标签",
+          "unowned": "无所有者"
+        },
+        "warningLabel": "无法完整读取此机器的定义。",
+        "warningMessage": "定义未完整读取：{message}"
+      }
+    },
+    "menu": {
+      "hostUnavailable": "主机未连接，在它响应之前无法执行操作。",
+      "stateUnknown": "此机器的状态未知，因此无法执行操作。",
+      "adopt": "接管",
+      "changeOwner": "更改所有者",
+      "release": "释放",
+      "openMachine": "打开机器页面",
+      "openConsole": "打开控制台",
+      "quickLabel": "{action} {name}"
+    },
+    "owner": {
+      "unknownAccount": "未知账户"
+    },
+    "adopt": {
+      "adoptTitle": "接管 {name}",
+      "adoptDescription": "该机器会以下面的名称、图标和颜色出现在所有者的「机器」中。",
+      "transferTitle": "更改 {name} 的所有者",
+      "transferDescription": "该机器会移至新所有者的「机器」中。",
+      "owner": "所有者",
+      "ownerPlaceholder": "选择账户",
+      "ownerDescription": "可以查看虚拟机的账户，以及管理员。",
+      "ownerEmpty": "没有账户可以拥有虚拟机。",
+      "displayName": "显示名称",
+      "displayNameDescription": "代替 libvirt 名称显示。最多 64 个字符。",
+      "icon": "图标",
+      "submitAdopt": "接管",
+      "pendingAdopt": "正在接管",
+      "submitTransfer": "更改所有者",
+      "pendingTransfer": "正在更改所有者"
+    },
+    "release": {
+      "title": "释放 {name}？",
+      "description": "该虚拟机将不再出现在 {owner} 的机器列表中。它的名称、图标、颜色、标签和备注会保留。",
+      "confirm": "释放",
+      "pending": "正在释放"
+    },
+    "toast": {
+      "adopted": "已接管 {name}",
+      "adoptedDescription": "它现在会出现在 {owner} 的「机器」中。",
+      "adoptedPartial": "已接管 {name}，但未保存名称和图标",
+      "adoptedPartialDescription": "它归 {owner} 所有，并使用其 libvirt 名称。保存名称和图标失败：{reason}",
+      "ownerChanged": "已更改 {name} 的所有者",
+      "ownerChangedDescription": "它现在会出现在 {owner} 的「机器」中。",
+      "released": "已释放 {name}",
+      "releasedDescription": "它不再出现在任何「机器」列表中。"
+    },
+    "failure": {
+      "adopt": "无法接管机器",
+      "assign": "无法更改所有者",
+      "release": "无法释放机器",
+      "accounts": "无法读取账户"
+    },
+    "machine": {
+      "sections": {
+        "hardware": "硬件",
+        "console": "控制台就绪情况",
+        "xml": "XML"
+      },
+      "identity": {
+        "uuid": "UUID",
+        "name": "Libvirt 名称",
+        "displayName": "显示名称",
+        "host": "主机",
+        "state": "状态",
+        "persistent": "持久",
+        "autostart": "自动启动",
+        "owner": "所有者",
+        "firmware": "固件",
+        "vcpus": "vCPU",
+        "memory": "内存",
+        "tags": "标签",
+        "note": "备注",
+        "yes": "是",
+        "no": "否",
+        "none": "无"
+      },
+      "firmware": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefiSecure": "UEFI（安全启动）",
+        "unknown": "未设置"
+      },
+      "hardware": {
+        "hidden": "查看硬件详情需要具有查看后端详情的权限。",
+        "device": {
+          "disk": "磁盘",
+          "cdrom": "CD-ROM",
+          "floppy": "软盘",
+          "lun": "LUN"
+        },
+        "attachmentKind": {
+          "network": "网络",
+          "bridge": "网桥",
+          "direct": "直连",
+          "other": "其他"
+        },
+        "listenKind": {
+          "address": "地址",
+          "socket": "套接字",
+          "network": "网络",
+          "none": "未监听",
+          "other": "其他"
+        }
+      },
+      "console": {
+        "vnc": "VNC",
+        "pointer": "指针",
+        "clipboard": "剪贴板",
+        "keyboardLayout": "键盘布局",
+        "automation": "工作流",
+        "viewerInput": "观看端输入",
+        "vncState": {
+          "ready": "就绪",
+          "restart-required": "关机并重新启动后生效",
+          "setup-required": "需要设置",
+          "unreachable": "无法访问"
+        },
+        "vncReason": {
+          "no-vnc": "该机器没有 VNC 图形设备。",
+          "tcp-listen": "VNC 监听的是 TCP，而不是套接字。",
+          "not-shared": "VNC 显示未设置为可由多个观看端共享。",
+          "outside-mounts": "VNC 套接字位于 Rebroid 可访问的路径之外。"
+        },
+        "pointerState": {
+          "tablet": "绝对（数位板）",
+          "relative-only": "仅相对"
+        },
+        "clipboardState": {
+          "agent-connected": "客户机代理已连接",
+          "agent-disconnected": "客户机代理未连接",
+          "unavailable": "不可用"
+        },
+        "clipboardReason": {
+          "no-channel": "该机器没有剪贴板通道。",
+          "spice-agent-channel": "该通道属于 SPICE 代理。",
+          "host-too-old": "主机版本过旧。",
+          "copypaste-off": "该通道中的剪贴板已关闭。"
+        },
+        "automationState": {
+          "idle": "未使用控制台",
+          "active": "有工作流正在使用控制台"
+        },
+        "viewerInputState": {
+          "allow": "已允许",
+          "block": "已暂停"
+        },
+        "openConsole": "打开控制台"
+      },
+      "xml": {
+        "title": "域 XML",
+        "format": "XML",
+        "unavailableTitle": "无法加载 XML",
+        "unavailableDescription": "重新加载页面以再次读取。",
+        "needsPermission": "查看 XML 需要具有查看后端详情的权限。"
+      },
+      "platform": {
+        "hypervisor": "虚拟机监控程序",
+        "arch": "架构",
+        "machineType": "机器类型",
+        "cpuMode": "CPU 模式",
+        "firmware": "固件",
+        "firmwareKind": {
+          "uefi": "UEFI",
+          "bios": "BIOS"
+        },
+        "clock": "时钟",
+        "emulator": "模拟器",
+        "loader": "加载器",
+        "nvram": "NVRAM",
+        "features": "功能",
+        "partition": "资源分区",
+        "memory": "最大内存",
+        "domainId": "域 ID",
+        "guestOs": "客户机操作系统"
+      },
+      "hardwarePage": {
+        "filter": "筛选设备",
+        "processor": "处理器和内存",
+        "categories": {
+          "storage": "存储",
+          "network": "网络",
+          "display": "显示",
+          "input": "输入和音频",
+          "host": "主机设备",
+          "serial": "串口和通道",
+          "controllers": "控制器",
+          "system": "系统"
+        }
+      }
+    },
+    "inventory": {
+      "readFailed": "无法读取主机 {name}。未显示它的列表。",
+      "capacity": {
+        "percent": "已分配 {percent}%",
+        "summary": "{percent}% · {allocated} / {capacity} · 剩余 {free}",
+        "title": "容量",
+        "unknown": "容量未知。",
+        "allocated": "已分配",
+        "free": "剩余",
+        "meterLabel": "存储的已分配比例",
+        "ofTotal": "已分配 {allocated} / {capacity}",
+        "volumes": "卷",
+        "other": "其他数据"
+      }
+    },
+    "networks": {
+      "page": {
+        "description": "所有主机上的 libvirt 网络。",
+        "loadFailureTitle": "无法加载网络",
+        "loadFailureDescription": "编排器没有响应。请重试。",
+        "add": "添加网络"
+      },
+      "grid": {
+        "label": "Libvirt 网络",
+        "searchPlaceholder": "按名称、主机或地址搜索",
+        "emptyTitle": "没有网络",
+        "emptyDescription": "没有主机报告 libvirt 网络。",
+        "filterTitle": "筛选网络",
+        "filters": {
+          "host": "主机",
+          "anyHost": "任意主机"
+        },
+        "columns": {
+          "name": "名称",
+          "host": "主机",
+          "forward": "转发模式",
+          "bridge": "网桥",
+          "ranges": "IP 范围",
+          "dhcp": "DHCP 范围",
+          "state": "状态",
+          "autostart": "自动启动"
+        },
+        "forward": {
+          "isolated": "隔离",
+          "nat": "NAT",
+          "route": "路由",
+          "open": "开放",
+          "bridge": "网桥",
+          "private": "私有",
+          "vepa": "VEPA",
+          "passthrough": "直通",
+          "hostdev": "主机设备",
+          "other": "其他"
+        },
+        "state": {
+          "active": "运行中",
+          "inactive": "已停止"
+        },
+        "yes": "是",
+        "no": "否",
+        "rowOpen": "打开 {name}",
+        "startSelected": "启动所选",
+        "stopSelected": "停止所选",
+        "startSelectedCount": "启动 {count, plural, other {# 个网络}}",
+        "stopSelectedCount": "停止 {count, plural, other {# 个网络}}",
+        "startNetwork": "启动 {name}",
+        "stopNetwork": "停止 {name}",
+        "start": "启动",
+        "stop": "停止",
+        "edit": "编辑配置",
+        "autostartOn": "开启自动启动",
+        "autostartOff": "关闭自动启动",
+        "deleteSelected": "删除所选",
+        "deleteSelectedCount": "删除 {count, plural, other {# 个已停止的网络}}",
+        "delete": "删除"
+      },
+      "action": {
+        "failure": {
+          "start": "无法启动网络",
+          "stop": "无法停止网络",
+          "autostart": "无法更改自动启动",
+          "remove": "无法删除网络",
+          "restart": "无法重启网络"
+        },
+        "done": {
+          "start": "已启动 {name}",
+          "stop": "已停止 {name}",
+          "autostartOn": "已为 {name} 开启自动启动",
+          "autostartOff": "已为 {name} 关闭自动启动",
+          "remove": "已删除 {name}",
+          "restart": "已重启 {name}"
+        },
+        "bulkDone": {
+          "start": "已启动网络",
+          "stop": "已停止网络",
+          "remove": "已删除网络",
+          "restart": "已重启网络"
+        },
+        "bulkFailed": {
+          "start": "部分网络无法启动",
+          "stop": "部分网络无法停止",
+          "remove": "部分网络无法删除",
+          "restart": "部分网络无法重启"
+        }
+      },
+      "stop": {
+        "title": "停止 {name}？",
+        "bulkTitle": "停止 {count, plural, other {# 个网络}}？",
+        "description": "网络停止后，接入该网络的机器会断开连接，直到网络再次启动。",
+        "confirm": "停止网络",
+        "bulkConfirm": "停止 {count, plural, other {# 个网络}}",
+        "stopping": "正在停止"
+      },
+      "detail": {
+        "section": "网络",
+        "description": "{host} 上的 libvirt 网络。",
+        "overview": "网络",
+        "name": "名称",
+        "uuid": "UUID",
+        "autostartBadge": "自动启动",
+        "warningTitle": "无法读取部分详情",
+        "addressing": "地址",
+        "address": "地址",
+        "addressNumbered": "地址 {number}",
+        "ipRanges": "IP 范围",
+        "family": {
+          "ipv4": "IPv4",
+          "ipv6": "IPv6"
+        },
+        "dhcp": "DHCP 范围",
+        "noDhcp": "无 DHCP",
+        "attached": "已接入的机器",
+        "attachedCount": "此网络上有 {count, plural, other {# 台机器}}",
+        "attachedUnavailable": "无法读取已接入的机器。",
+        "attachedNone": "没有机器在此网络上有接口。",
+        "xml": {
+          "title": "网络 XML",
+          "format": "XML",
+          "unavailableTitle": "无法加载 XML",
+          "unavailableDescription": "重新加载页面以再次读取。"
+        },
+        "loadFailureTitle": "无法加载网络",
+        "loadFailureDescription": "编排器没有响应。请重试。",
+        "onHost": "主机 {host}",
+        "mac": "网桥 MAC",
+        "natPorts": "NAT 端口范围",
+        "dns": "DNS",
+        "machine": "机器",
+        "vcpus": "vCPU",
+        "memory": "内存",
+        "sections": "网络分区",
+        "views": {
+          "overview": "概览",
+          "configuration": "配置",
+          "leases": "租约",
+          "machines": "机器",
+          "xml": "XML"
+        },
+        "switch": {
+          "on": "开启",
+          "off": "关闭"
+        },
+        "editConfiguration": "编辑",
+        "addresses": "地址",
+        "noLease": "没有租约"
+      },
+      "add": {
+        "title": "添加网络",
+        "description": "在主机上定义一个 NAT 或隔离网络。网络可以现在启动，也可以稍后启动。",
+        "noHost": "没有已连接的主机，因此无法添加网络。",
+        "host": "主机",
+        "name": "名称",
+        "forward": "转发模式",
+        "forwardOptions": {
+          "nat": "NAT",
+          "isolated": "隔离"
+        },
+        "forwardDescription": {
+          "nat": "机器通过主机访问外部网络。",
+          "isolated": "网络上的机器只能相互访问以及访问主机。"
+        },
+        "bridge": "网桥名称",
+        "bridgeDescription": "可选。留空则由 libvirt 选择。",
+        "address": "网络地址",
+        "addressDescription": "该网络在主机上的地址，例如 192.168.50.1。",
+        "prefix": "前缀",
+        "dhcp": "DHCP 范围",
+        "dhcpDescription": "可选。两项都留空则不运行 DHCP。",
+        "dhcpStart": "起始 DHCP 地址",
+        "dhcpEnd": "结束 DHCP 地址",
+        "autostart": "自动启动",
+        "autostartDescription": "在主机启动时启动该网络。",
+        "startNow": "立即启动",
+        "startNowDescription": "定义网络后将其启动。",
+        "submit": "添加网络",
+        "pending": "正在添加",
+        "created": "已添加 {name}",
+        "incomplete": "网络已添加，但无法启动或设置为自动启动。请打开它重试。",
+        "problems": {
+          "name": {
+            "required": "请输入名称。",
+            "invalid": "请使用字母、数字、点、连字符和下划线，并以字母或数字开头。",
+            "taken": "主机上已有同名网络。"
+          },
+          "bridge": {
+            "invalid": "请使用最多 15 个字母、数字、点、连字符或下划线，并以字母开头。"
+          },
+          "address": {
+            "required": "请输入地址。",
+            "invalid": "请输入 IPv4 地址。",
+            "outside": "请使用主机地址，而不是子网的网络地址或广播地址。"
+          },
+          "prefix": {
+            "invalid": "请输入 8 到 30 之间的前缀。"
+          },
+          "dhcp": {
+            "invalid": "请输入两个地址，且起始地址须在结束地址之前。",
+            "outside": "范围必须位于子网内，且不包含网络地址。"
+          }
+        }
+      },
+      "delete": {
+        "section": "删除网络",
+        "sectionDescription": "从主机移除 {name} 的定义。使用它的机器会断开连接。",
+        "stopFirst": "删除网络前请先将其停止。",
+        "action": "删除网络",
+        "title": "删除 {name}？",
+        "bulkTitle": "删除 {count, plural, other {# 个网络}}？",
+        "description": "仅移除网络定义。接入该网络的机器会保留其接口，但会断开连接。",
+        "confirm": "删除网络",
+        "bulkConfirm": "删除 {count, plural, other {# 个网络}}",
+        "deleting": "正在删除",
+        "attachedTitle": "{count, plural, other {已接入 # 台机器}}",
+        "attachedDescription": "{names}{more, plural, =0 {} other { 以及另外 # 台}}",
+        "attachedUnknown": "无法检查接入该网络的机器。"
+      },
+      "config": {
+        "unavailable": "无法读取该网络的配置",
+        "unavailableHint": "请刷新页面重试。概览仍会显示主机报告的内容。",
+        "removeValue": "移除 {value}",
+        "sections": {
+          "connection": "连接",
+          "connectionHint": "此网络上的机器如何访问主机和外部网络。",
+          "bridge": "虚拟网桥",
+          "hostBridge": "主机网桥"
+        },
+        "kinds": {
+          "nat": {
+            "title": "NAT",
+            "description": "机器共用主机的地址访问外部。这是常用的选择。"
+          },
+          "route": {
+            "title": "路由",
+            "description": "机器拥有自己的子网，外部可以路由到该子网。需要在你的路由器上添加路由。"
+          },
+          "open": {
+            "title": "开放",
+            "description": "进行路由，但没有来自 libvirt 的任何防火墙规则。由你自己管理防火墙。"
+          },
+          "isolated": {
+            "title": "隔离",
+            "description": "机器可以相互访问以及访问主机，但无法访问外部。"
+          },
+          "bridge": {
+            "title": "主机网桥",
+            "description": "机器加入主机上的现有网桥，如同直接接入局域网。"
+          },
+          "direct": {
+            "title": "直连（macvtap）",
+            "description": "机器直接接入主机接口，不经过网桥。"
+          }
+        },
+        "directModeLabels": {
+          "bridge": "网桥",
+          "private": "私有",
+          "vepa": "VEPA",
+          "passthrough": "直通"
+        },
+        "directModes": {
+          "bridge": "同一接口上的机器直接相互通信。",
+          "private": "机器之间无法通信，只能与外部通信。",
+          "vepa": "机器之间的流量经过外部交换机，该交换机必须支持此模式。",
+          "passthrough": "每台机器独占一个完整的主机接口。"
+        },
+        "fields": {
+          "device": "出站接口",
+          "deviceHint": "将外部流量限制到一个主机接口。留空则使用任意接口。",
+          "anyInterface": "任意接口",
+          "natPorts": "NAT 源端口",
+          "natPortsHint": "出站连接使用的端口范围。留空则使用 libvirt 的默认值。",
+          "natPortsStart": "起始端口",
+          "natPortsEnd": "结束端口",
+          "directMode": "模式",
+          "interfaces": "主机接口",
+          "interfacesHint": "机器接入的接口。输入名称后按 Enter。",
+          "hostBridge": "网桥",
+          "hostBridgeHint": "主机上的现有网桥，例如 br0。",
+          "bridgeName": "网桥名称",
+          "bridgeNameHint": "libvirt 为此网络创建的网桥。留空则自动选择。",
+          "stp": "生成树",
+          "stpHint": "在该网桥与其他网桥相连时防止环路。",
+          "delay": "转发延迟",
+          "delayHint": "新端口在转发流量之前等待的时间。",
+          "mtu": "MTU",
+          "mtuHint": "网络上最大的数据包。留空则使用默认值，通常为 1500。",
+          "bytes": "字节",
+          "interfacesPlaceholder": "eth0"
+        },
+        "addressing": {
+          "range": "地址范围 {number, number}",
+          "family": {
+            "ipv4": "IPv4",
+            "ipv6": "IPv6"
+          },
+          "removeRange": "移除",
+          "address": "网关和子网",
+          "addressHint": "主机在此网络上的地址和子网大小，例如 192.168.100.1/24。",
+          "addressHint6": "主机在此网络上的地址和前缀，例如 fd00::1/64。",
+          "dhcp": "DHCP 服务器",
+          "dhcpHint": "自动为机器分配地址。",
+          "dhcpHintMany": "从此范围分配地址。每个地址族只能有一个范围运行 DHCP。",
+          "pools": "地址池",
+          "poolsHint": "DHCP 服务器分配给任意机器的地址。",
+          "noPools": "没有地址池：只有固定租约能获得地址。",
+          "start": "起始地址",
+          "end": "结束地址",
+          "addPool": "添加地址池",
+          "removePool": "移除地址池 {number, number}",
+          "reservations": "固定租约",
+          "reservationsHint": "始终为机器分配相同的地址，按 MAC 地址或主机名匹配。",
+          "reservationsHint6": "始终为机器分配相同的地址，按主机名匹配。",
+          "noReservations": "没有固定租约。",
+          "mac": "MAC 地址",
+          "hostname": "主机名",
+          "ip": "地址",
+          "optional": "可选",
+          "addReservation": "添加固定租约",
+          "removeReservation": "移除固定租约 {number, number}",
+          "add": {
+            "ipv4": "添加 IPv4 范围",
+            "ipv6": "添加 IPv6 范围"
+          }
+        },
+        "subnet": {
+          "label": "{hosts, number} 个主机地址，其中 {pool, number} 个由 DHCP 分配，{fixed, number} 个固定",
+          "pool": "DHCP 地址池 {range}",
+          "fixed": "{name} 的固定租约 {ip}",
+          "gateway": "主机地址 {ip}",
+          "legendGateway": "主机地址",
+          "legendPool": "DHCP 地址池",
+          "legendFixed": "固定租约",
+          "legendFree": "未分配"
+        },
+        "dns": {
+          "title": "DNS",
+          "hint": "网络自带的 DNS 服务器会应答机器的查询，并可为机器命名。",
+          "enabled": "DNS 服务器",
+          "enabledHint": "关闭后，名称查询由机器自身的设置处理。",
+          "domain": "域名",
+          "domainHint": "机器之间可以通过「名称.域名」相互访问。",
+          "localOnly": "仅在本地应答",
+          "localOnlyHint": "绝不将该域名的查询转发到网络之外。",
+          "forwarders": "上游服务器",
+          "forwardersHint": "其他查询的去向。留空则使用主机的解析器。",
+          "hosts": "主机记录",
+          "hostsHint": "DNS 服务器负责应答的名称，类似 hosts 文件。",
+          "noHosts": "没有主机记录。",
+          "ip": "地址",
+          "hostnames": "名称",
+          "addHost": "添加记录",
+          "removeHost": "移除记录 {number, number}",
+          "domainPlaceholder": "lab.internal",
+          "hostnamePlaceholder": "db"
+        },
+        "limits": {
+          "title": "带宽和端口组",
+          "hint": "限制整个网络的流量，或某个端口组中机器的流量。",
+          "inbound": "入站上限",
+          "outbound": "出站上限",
+          "rateHint": "平均和峰值以 KiB/s 为单位，突发以 KiB 为单位。平均留空则无限制。",
+          "average": "平均",
+          "peak": "峰值",
+          "burst": "突发",
+          "portGroups": "端口组",
+          "portGroupsHint": "每个端口组定义一个 VLAN 标签和单独的上限，可供虚拟机的网络接口使用。",
+          "noPortGroups": "没有端口组。",
+          "groupName": "名称",
+          "vlan": "VLAN",
+          "groupInbound": "入站",
+          "groupOutbound": "出站",
+          "default": "默认",
+          "unlimited": "无限制",
+          "addPortGroup": "添加端口组",
+          "removePortGroup": "移除端口组 {number, number}"
+        },
+        "errors": {
+          "invalid": "此值无效。",
+          "required": "请输入一个值。",
+          "duplicate": "此值已被使用。",
+          "outside": "此地址在子网之外。",
+          "not_allowed": "此网络类型不允许该设置。"
+        },
+        "save": {
+          "note": "地址池、固定租约、主机记录和端口组立即生效；其他更改在重启后生效。",
+          "failed": "无法保存网络",
+          "conflict": "网络在你打开后发生了更改。已重新加载其当前设置。",
+          "done": {
+            "applied": "{name} 已保存并更新",
+            "restart": "{name} 已保存。重启它以应用所有更改。",
+            "inactive": "{name} 已保存。更改会在网络启动时生效。"
+          }
+        },
+        "restart": {
+          "title": "重启以应用更改",
+          "description": "网络仍在使用之前的设置运行。部分更改仅在重启后生效。",
+          "action": "重启网络",
+          "restarting": "正在重启…",
+          "confirmTitle": "重启 {name}？",
+          "confirmDescription": "{count, plural, =0 {没有机器使用此网络。} other {# 台机器会短暂断开连接。}}机器可能需要续订地址。",
+          "confirmUnknown": "使用此网络的机器会短暂断开连接，并可能需要续订地址。"
+        },
+        "xmlOnly": {
+          "title": "此网络以 XML 编辑",
+          "description": "它使用了表单未涵盖的功能，例如主机设备池。请改为编辑其 XML。",
+          "action": "编辑 XML"
+        },
+        "xml": {
+          "title": "已存储的定义",
+          "hint": "编辑该网络的 libvirt XML。其名称和 UUID 无法更改。",
+          "runningTitle": "运行中的定义",
+          "runningHint": "当前运行的配置（只读）。待应用的更改在重启后生效。",
+          "show": "要显示的定义",
+          "stored": "已存储",
+          "running": "运行中",
+          "notWellFormed": "XML 格式不正确。",
+          "identity": "名称和 UUID 必须保持不变。要使用其他名称，请创建新网络。",
+          "invalid": "libvirt 拒绝了此 XML。",
+          "note": "libvirt 无法实时应用的更改会等到重启后生效。",
+          "failed": "无法保存 XML",
+          "conflict": "网络在你打开后发生了更改。已重新加载其当前 XML。",
+          "done": {
+            "applied": "{name} 已保存并更新",
+            "restart": "{name} 已保存。重启它以应用所有更改。",
+            "inactive": "{name} 已保存。更改会在网络启动时生效。"
+          }
+        },
+        "leases": {
+          "title": "DHCP 租约",
+          "count": "{count, plural, other {# 个租约}}",
+          "none": "还没有机器持有此网络的地址。",
+          "inactive": "网络已停止，因此不会分配地址。",
+          "unavailable": "无法读取租约",
+          "unavailableHint": "请刷新页面重试。",
+          "ip": "地址",
+          "machine": "机器",
+          "mac": "MAC 地址",
+          "hostname": "主机名",
+          "expires": "过期时间",
+          "never": "从不",
+          "actions": "操作",
+          "copyIp": "复制地址",
+          "unknownMachine": "不是已知的机器",
+          "fixed": "固定",
+          "pin": "设为固定",
+          "pinning": "正在保存…",
+          "pinned": "{ip} 现在是固定租约",
+          "pinFailed": "无法将租约设为固定"
+        }
+      }
+    },
+    "pools": {
+      "page": {
+        "description": "每台 libvirt 主机存放磁盘和镜像的位置。",
+        "loadFailureTitle": "无法加载存储",
+        "loadFailureDescription": "编排器没有响应。请重试。"
+      },
+      "grid": {
+        "label": "Libvirt 存储",
+        "searchPlaceholder": "按名称、主机或路径搜索",
+        "rowOpen": "打开 {name}",
+        "emptyTitle": "没有存储",
+        "emptyDescription": "没有主机报告存储。",
+        "filterTitle": "筛选存储",
+        "filters": {
+          "host": "主机",
+          "anyHost": "任意主机"
+        },
+        "columns": {
+          "name": "名称",
+          "host": "主机",
+          "type": "类型",
+          "path": "路径",
+          "state": "状态",
+          "autostart": "自动启动",
+          "capacity": "容量"
+        },
+        "type": {
+          "dir": "目录",
+          "fs": "文件系统",
+          "netfs": "网络文件系统",
+          "logical": "LVM",
+          "disk": "磁盘",
+          "iscsi": "iSCSI",
+          "iscsi-direct": "iSCSI 直连",
+          "scsi": "SCSI",
+          "mpath": "多路径",
+          "rbd": "RBD",
+          "gluster": "Gluster",
+          "zfs": "ZFS",
+          "vstorage": "Virtuozzo",
+          "other": "其他"
+        },
+        "state": {
+          "running": "运行中",
+          "building": "正在构建",
+          "degraded": "降级",
+          "inaccessible": "无法访问",
+          "inactive": "已停止"
+        },
+        "yes": "是",
+        "no": "否"
+      },
+      "actions": {
+        "activate": "启动",
+        "deactivate": "停止",
+        "autostartOn": "开启自动启动",
+        "autostartOff": "关闭自动启动",
+        "remove": "移除",
+        "bulk": {
+          "activate": "启动所选的 {count} 项",
+          "deactivate": "停止所选的 {count} 项",
+          "autostartOn": "为所选的 {count} 项开启自动启动",
+          "autostartOff": "为所选的 {count} 项关闭自动启动"
+        },
+        "toasts": {
+          "activate": "{count, plural, other {已启动 # 个存储}}",
+          "activateFailed": "{count, plural, other {有存储无法启动}}",
+          "deactivate": "{count, plural, other {已停止 # 个存储}}",
+          "deactivateFailed": "{count, plural, other {有存储无法停止}}",
+          "autostartOn": "{count, plural, other {已为 # 个存储开启自动启动}}",
+          "autostartOnFailed": "{count, plural, other {有存储无法开启自动启动}}",
+          "autostartOff": "{count, plural, other {已为 # 个存储关闭自动启动}}",
+          "autostartOffFailed": "{count, plural, other {有存储无法关闭自动启动}}"
+        }
+      },
+      "deactivate": {
+        "title": "{count, plural, =1 {停止 {name}？} other {停止 # 项？}}",
+        "description": "{count, plural, other {其中的卷在存储再次启动之前不可用。使用这些卷的机器可能无法启动。}}",
+        "confirm": "停止",
+        "pending": "正在停止…"
+      },
+      "remove": {
+        "title": "危险区域",
+        "action": "移除存储",
+        "settingDescription": "将 {name} 从 libvirt 中移除，并保留其在主机上的文件。",
+        "activeDescription": "移除前请先将其停止。",
+        "confirmTitle": "移除 {name}？",
+        "description": "将 {name} 从 {host} 的 libvirt 中移除，并保留其在主机上的文件。",
+        "confirm": "移除存储",
+        "pending": "正在移除…",
+        "removed": "已移除 {name}",
+        "failed": "无法移除存储。"
+      },
+      "add": {
+        "action": "添加存储",
+        "title": "添加存储",
+        "description": "将主机的一个目录作为存储添加到 libvirt。如果目录不存在，则会创建。",
+        "host": "主机",
+        "noHosts": "没有已连接的主机。请连接主机以便为其添加存储。",
+        "name": "名称",
+        "nameDescription": "字母、数字、点、下划线和连字符，最多 64 个字符。",
+        "type": "类型",
+        "typeDirectory": "目录",
+        "path": "目标路径",
+        "pathPlaceholder": "/var/lib/libvirt/images",
+        "pathDescription": "主机上的绝对路径。卷以文件形式存储在此目录中。",
+        "autostart": "自动启动",
+        "autostartDescription": "在主机启动时启动该存储。",
+        "start": "立即启动",
+        "startDescription": "添加后立即启动该存储。",
+        "submit": "添加存储",
+        "pending": "正在添加…",
+        "created": "已添加 {name}",
+        "errors": {
+          "nameRequired": "请输入名称。",
+          "nameInvalid": "请使用字母、数字、点、下划线和连字符，并以字母或数字开头。最多 64 个字符。",
+          "nameTaken": "此主机已有同名存储。",
+          "pathRequired": "请输入路径。",
+          "pathNotAbsolute": "路径必须以 / 开头。",
+          "pathInvalid": "路径不能包含“..”段或控制字符。"
+        }
+      }
+    },
+    "volumes": {
+      "poolTitle": "概览",
+      "page": {
+        "title": "卷",
+        "loadFailureTitle": "无法加载卷",
+        "loadFailureDescription": "编排器没有响应。请重试。",
+        "sections": "存储栏目",
+        "views": {
+          "overview": "概览",
+          "volumes": "卷"
+        },
+        "capacity": "容量",
+        "onHost": "主机 {host}",
+        "volumeCount": "{count, plural, other {# 个卷}}"
+      },
+      "grid": {
+        "label": "卷",
+        "searchPlaceholder": "按名称或格式搜索",
+        "emptyTitle": "没有卷",
+        "emptyDescription": "此存储没有卷。",
+        "unknownTitle": "卷未知",
+        "unknownDescription": "启动该存储以查看其中的卷。",
+        "columns": {
+          "name": "名称",
+          "format": "格式",
+          "capacity": "容量",
+          "allocation": "已分配"
+        },
+        "filterTitle": "筛选卷",
+        "filters": {
+          "format": "格式",
+          "anyFormat": "任意格式"
+        }
+      },
+      "uuid": "UUID",
+      "actions": {
+        "delete": "删除",
+        "copyPath": "复制路径",
+        "copied": "路径已复制",
+        "copyFailed": "无法复制路径",
+        "bulkDelete": "删除所选的 {count} 项",
+        "rowCopy": "复制 {name} 的路径",
+        "rowDelete": "删除 {name}",
+        "upload": "上传"
+      },
+      "delete": {
+        "title": "{count, plural, =1 {删除 {name}？} other {删除 # 个卷？}}",
+        "description": "{count, plural, other {从主机上的 {pool} 中删除所选卷及其保存的数据。此操作无法撤销。}}",
+        "confirm": "删除",
+        "pending": "正在删除…",
+        "inUseTitle": "{count, plural, other {有 # 个卷正被机器使用}}",
+        "inUseItem": "{volume} 正被 {machines} 使用。这些机器可能无法启动。",
+        "done": "{count, plural, other {已删除 # 个卷}}",
+        "failed": "{count, plural, other {有卷无法删除}}"
+      },
+      "upload": {
+        "title": "上传镜像",
+        "description": "将镜像文件作为新卷添加到 {pool}。",
+        "file": "镜像文件",
+        "fileDescription": "qcow2、raw、img 或 iso 文件，最大 {size}。",
+        "name": "卷名称",
+        "nameDescription": "以 .qcow2、.raw、.img 或 .iso 结尾。卷的格式由扩展名决定。",
+        "uploading": "上传中…",
+        "progress": "镜像上传进度",
+        "pending": "上传中…",
+        "submit": "上传",
+        "cancelUpload": "取消上传",
+        "done": "已上传 {name}",
+        "canceled": "上传已取消。不完整的卷已移除。",
+        "errors": {
+          "nameRequired": "请输入卷名称。",
+          "nameInvalid": "请使用字母、数字、点、下划线和连字符，并以字母或数字开头（最多 128 个字符）。",
+          "extensionInvalid": "名称必须以 .qcow2、.raw、.img 或 .iso 结尾。",
+          "tooLarge": "文件超出了允许上传的大小。",
+          "empty": "文件为空。"
+        },
+        "failures": {
+          "forbidden": "你无法上传镜像。请以平台管理员身份重新登录。",
+          "exists": "该存储中已有同名卷。",
+          "inactive": "该存储已停止。请启动它，然后重新上传。",
+          "noSpace": "该存储的剩余空间不足以容纳此镜像。",
+          "tooLarge": "文件超出了允许上传的大小。",
+          "invalid": "上传被拒绝。请检查名称和文件。",
+          "notFound": "该存储在主机上已不存在。",
+          "unavailable": "主机无法访问。请在其连接后重试。",
+          "failed": "无法上传镜像。不完整的卷已移除。"
+        }
+      }
+    }
+  },
+  "hosts": {
+    "title": "主机",
+    "description": "Rebroid 用来运行虚拟机的 libvirt 主机。",
+    "search": "搜索主机",
+    "gridLabel": "主机",
+    "add": "添加主机",
+    "emptyTitle": "没有主机",
+    "emptyDescription": "添加主机以在其上运行虚拟机。",
+    "columns": {
+      "name": "名称",
+      "kind": "类型",
+      "state": "状态",
+      "libvirt": "Libvirt",
+      "qemu": "QEMU",
+      "kvm": "KVM",
+      "machines": "机器",
+      "cpuUse": "CPU 占用",
+      "memoryUse": "内存占用"
+    },
+    "kind": {
+      "local": "本地",
+      "ssh": "SSH",
+      "agent": "代理"
+    },
+    "kvm": {
+      "yes": "是",
+      "no": "否"
+    },
+    "console": {
+      "open": "打开",
+      "idle": "空闲",
+      "failure": {
+        "console_forwarding_refused": "主机拒绝了控制台通道。"
+      }
+    },
+    "open": "打开 {name}",
+    "copy": "复制 {what}",
+    "accessKey": {
+      "intro": "Rebroid 使用 SSH 密钥认证。请将其公钥添加到主机用户的 ~{user}/.ssh/authorized_keys 文件。",
+      "command": "在主机上以 {user} 身份运行",
+      "commandDescription": "以正确的权限创建 ~/.ssh，如果 authorized_keys 中还没有该密钥，则将其添加进去。",
+      "manual": "手动添加该行",
+      "authorizedKey": "authorized_keys 行",
+      "authorizedKeyDescription": "将其作为一行添加到 ~{user}/.ssh/authorized_keys。它只允许该密钥启动 libvirt 辅助程序。",
+      "publicKey": "公钥",
+      "from": "按地址限制",
+      "fromDescription": "可选。允许使用该密钥的源地址，以逗号或空格分隔。会以 from= 的形式添加到该行。",
+      "restrict": "进一步限制此账户（可选）",
+      "sshd": "sshd_config 配置块",
+      "sshdDescription": "将其添加到主机的 /etc/ssh/sshd_config 并重新加载 sshd。它会限制 {user} 可以通过 SSH 打开的内容。",
+      "loadFailed": "无法加载密钥",
+      "pendingTitle": "有新密钥待启用",
+      "pending": "请将新密钥添加到 authorized_keys。在新密钥可用之前，Rebroid 会继续使用旧密钥，并在每次重新连接时检查（间隔不超过 30 秒）。在此之前，你可以保留旧条目。",
+      "fromInvalid": "请使用地址、主机模式或 CIDR 块，以逗号或空格分隔。",
+      "publicKeyDescription": "仅密钥本身。当工具要求提供公钥而不是 authorized_keys 行时使用。",
+      "securing": {
+        "title": "连接如何受到保护",
+        "intro": "此设置中各部分的作用。",
+        "restrict": {
+          "title": "密钥限制",
+          "body": "restrict 选项会禁用代理转发、X11 转发和 PTY 访问。端口转发单独启用，以便虚拟机控制台能够连接。"
+        },
+        "command": {
+          "title": "强制命令",
+          "body": "command= 只允许该密钥启动 libvirt 辅助程序。它不会为 {user} 打开 Shell。"
+        },
+        "from": {
+          "title": "源地址",
+          "body": "使用 from= 可仅允许来自指定地址的连接使用此密钥。请输入主机所看到的源地址；Rebroid 无法自动检测。"
+        },
+        "pin": {
+          "title": "主机身份",
+          "body": "Rebroid 会将主机的 SSH 指纹与已保存的指纹（来自设置过程或首次连接）进行核对。如果指纹发生变化，将拒绝连接。"
+        },
+        "sshd": {
+          "title": "sshd_config 配置块",
+          "body": "这项可选的 SSH 配置会限制 {user} 的访问。它禁用远程转发、X11 和 PTY 访问，但允许虚拟机控制台所需的本地转发。"
+        },
+        "rekey": {
+          "title": "更换密钥",
+          "body": "新密钥首次连接成功后，会取代旧密钥。之后请从 authorized_keys 中移除旧条目。私钥始终加密保存，绝不会显示。"
+        }
+      }
+    },
+    "overview": {
+      "title": "概览",
+      "since": "起始时间",
+      "hostname": "主机名",
+      "libvirt": "libvirt 版本",
+      "qemu": "QEMU 版本",
+      "kvm": "KVM",
+      "agentVersion": "代理版本",
+      "agentAddress": "代理地址",
+      "machines": "机器",
+      "console": "控制台通道",
+      "consoleFailure": "上次控制台故障",
+      "reason": "原因"
+    },
+    "keyChanged": {
+      "title": "主机密钥已更改",
+      "description": "主机出示的密钥与 Rebroid 固定的密钥不同。",
+      "missing": "主机尚未出示密钥。",
+      "accept": "接受新密钥",
+      "confirmTitle": "接受 {name} 的新密钥？",
+      "confirmDescription": "Rebroid 从现在起信任 {presented}，并重新连接。",
+      "confirmPending": "正在接受",
+      "pinned": "已固定",
+      "presented": "当前提供"
+    },
+    "keyUnavailable": {
+      "title": "无法打开主机的私钥",
+      "description": "请生成新密钥，并在主机上授权。",
+      "generate": "生成新密钥",
+      "pending": "正在生成"
+    },
+    "connection": {
+      "title": "连接",
+      "description": "主机的名称，以及 Rebroid 是否使用它。",
+      "sshDescription": "Rebroid 连接主机的地址和方式。",
+      "localTitle": "通用",
+      "localDescription": "此主机在部署配置中启用和禁用。",
+      "name": "名称",
+      "address": "地址",
+      "port": "端口",
+      "portInvalid": "请输入 1 到 65535 之间的端口。",
+      "username": "用户",
+      "enabled": "已启用",
+      "enabledDescription": "主机被禁用后，其代理的连接会被拒绝。",
+      "sshEnabledDescription": "Rebroid 不会连接已禁用的主机。",
+      "save": "保存",
+      "saving": "正在保存",
+      "usernameDescription": "Rebroid 登录时使用的 SSH 用户。",
+      "applies": "下次连接时生效"
+    },
+    "accessKeySection": {
+      "title": "访问密钥",
+      "rekey": "更换密钥",
+      "rekeyTitle": "更换 {name} 的密钥？",
+      "rekeyPending": "正在生成",
+      "summaryWaiting": "主机尚未使用此密钥连接。显示步骤，将其添加到 {user} 的 authorized_keys 文件中。",
+      "summaryAuthorized": "主机已使用其密钥连接。Rebroid 不会再次显示该密钥。「更换密钥」会生成新密钥。",
+      "summaryRekeyed": "新密钥显示在下方，直到你离开此页面。",
+      "show": "显示设置步骤",
+      "hide": "隐藏",
+      "rekeyedTitle": "仅在此页面显示",
+      "rekeyedDescription": "离开此页面前请复制新密钥。之后将无法再次查看。",
+      "rekeyDescription": "生成新密钥，在你离开此页面前可以复制。新密钥成功连接之前，旧密钥仍然有效。",
+      "rekeyDescriptionAuthorized": "生成新密钥，并在离开此页面前复制。它不会再次显示。新密钥可用之前，旧密钥仍然有效。"
+    },
+    "agent": {
+      "title": "代理",
+      "description": "代理从主机连接到 Rebroid。",
+      "command": "在主机上运行此命令",
+      "commandDescription": "只能使用一次，有效期至 <time></time>。",
+      "composeDescription": "保存为 compose.yaml，然后运行 docker compose up -d。",
+      "format": "格式",
+      "removeFirst": "请先移除主机上正在运行的代理：<command></command>",
+      "expired": "该命令已过期。",
+      "waiting": "正在等待代理连接。此处会自动更新。",
+      "connected": "{hostname} 已从 {address} 连接。",
+      "duplicate": "另一个使用此主机身份的代理已被拒绝。上次尝试：<time></time>，来自 {address}。",
+      "refused": {
+        "incompatible": "来自 {address} 的代理已被拒绝。它的版本与此版本的 Rebroid 不兼容。",
+        "not-ready": "来自 {address} 的代理已连接，但它无法连接到 libvirt。",
+        "other-host": "来自 {address} 的代理已被拒绝。它运行所在的机器不是这台 SSH 主机。"
+      },
+      "renew": "新建注册命令",
+      "renewTitle": "为 {name} 创建新命令？",
+      "renewDescription": "在主机上运行新的注册命令之前，现有代理仍然有效。",
+      "renewPending": "正在创建",
+      "renewFailed": "无法创建命令"
+    },
+    "ssh": {
+      "title": "此主机使用 SSH",
+      "description": "不推荐。速度较慢，且部分功能需要代理。",
+      "switch": "切换到代理",
+      "dialogTitle": "将 {name} 切换到代理",
+      "dialogDescription": "代理连接之前，SSH 仍然有效。机器的所有者、标签和备注都会保留。",
+      "create": "创建命令"
+    },
+    "resources": {
+      "title": "实时资源",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, other {# 个 CPU}} · 峰值 {peak}",
+      "memory": "内存",
+      "memoryDetail": "峰值 {peak} · 共 {total}",
+      "failed": "无法读取主机的实时资源。",
+      "sampling": "图表历史不会保存。"
+    },
+    "localSocket": "本地套接字",
+    "remove": {
+      "title": "移除主机",
+      "description": "移除 {name} 并关闭其连接。使用它的机器和应用将无法使用。",
+      "action": "移除主机",
+      "confirmTitle": "移除 {name}？",
+      "confirm": "移除",
+      "pending": "正在移除",
+      "section": "危险区域",
+      "dialogDescription": "移除 {name} 会关闭其连接。使用此主机的机器和应用将无法使用，且仅对管理员可见。宽限期过后，它们的记录会被删除。",
+      "impact": {
+        "title": "{count, plural, other {# 台机器将无法使用}}",
+        "none": "在此主机上未找到机器。",
+        "unknown": "主机无法访问时，无法列出其上的机器。使用它的机器和应用将无法使用。"
+      }
+    },
+    "toasts": {
+      "saved": "主机已保存",
+      "accepted": "已接受主机密钥",
+      "rekeyed": "已生成新密钥",
+      "removed": "主机已移除",
+      "saveFailed": "无法保存主机"
+    },
+    "addDialog": {
+      "title": "添加主机",
+      "description": "添加用于运行虚拟机的 libvirt 主机。",
+      "stepsLabel": "添加主机的步骤",
+      "stepOf": "第 {current} 步，共 {total} 步：{name}",
+      "steps": {
+        "details": "详情",
+        "authorize": "授权",
+        "connect": "连接",
+        "agent": "代理"
+      },
+      "connection": "连接",
+      "agentDescription": "主机上的一个容器会连接到 Rebroid。",
+      "sshDescription": "速度较慢，且部分功能需要代理。",
+      "notRecommended": "不推荐",
+      "commandPreview": "添加主机后会填入令牌。",
+      "name": "名称",
+      "address": "Rebroid 地址",
+      "port": "端口",
+      "portInvalid": "请输入 1 到 65535 之间的端口。",
+      "username": "用户",
+      "advanced": "高级",
+      "fingerprint": "预期的主机密钥指纹",
+      "fingerprintDescription": "可选。Rebroid 会拒绝出示其他密钥的主机。如果不填，首次连接时会固定主机出示的密钥。",
+      "addressDescription": "代理连接到此地址，与浏览器打开的地址相同。可以经过反向代理。",
+      "docker": "Docker",
+      "dockerDescription": "Rebroid 还会显示和控制此主机的容器、镜像、网络和卷。",
+      "sshAddress": "地址",
+      "submit": "添加主机",
+      "submitAndCopy": "添加主机并复制",
+      "toastCopied": "已复制到剪贴板。",
+      "pending": "正在添加",
+      "authorizeTitle": "在 {name} 上授权 Rebroid",
+      "authorizeDescription": "将 Rebroid 的 SSH 密钥添加到主机，以允许其连接。",
+      "keyAdded": "我已添加密钥",
+      "agentTitle": "在 {name} 上启动代理",
+      "finishLater": "关闭",
+      "back": "上一步",
+      "connectTitle": "连接到 {name}",
+      "connectDescription": "密钥被接受后，Rebroid 会立即连接。此处会自动更新。",
+      "connected": "已连接",
+      "connectedDescription": "主机 {name} 已连接。",
+      "done": "完成",
+      "toastCreated": "已添加主机 {name}"
+    },
+    "connect": {
+      "checklist": "连接进度",
+      "stage": {
+        "reach": "通过 SSH 访问主机",
+        "hostKey": "检查主机密钥",
+        "signIn": "使用 Rebroid 的密钥登录",
+        "libvirt": "打开 libvirt 连接"
+      },
+      "stageStatus": {
+        "done": "完成",
+        "active": "进行中",
+        "pending": "等待中",
+        "failed": "失败"
+      },
+      "failure": {
+        "connection-refused": "{address}:{port} 上没有服务接受连接。Rebroid 无法在该处访问 SSH 服务。",
+        "connect-timeout": "{address}:{port} 在 10 秒内没有响应。",
+        "connection-lost": "主机关闭了连接。{user} 缺少 libvirt 或 virt-ssh-helper 时也会出现这种情况。",
+        "authentication-failed": "主机未接受 Rebroid 用于 {user} 的密钥。该密钥尚未加入该用户的 authorized_keys，或其中的对应行无效。",
+        "key_unavailable": "Rebroid 无法打开用于此主机的私钥。",
+        "host-key-changed": "主机出示的密钥与 Rebroid 固定的密钥不同，因此 Rebroid 不会登录。",
+        "version-unsupported": "主机上的 libvirt 或 QEMU 版本低于 Rebroid 支持的版本。",
+        "protocol-error": "主机上的 libvirt 服务发送了 Rebroid 无法理解的响应。",
+        "unknown": "Rebroid 无法访问主机。"
+      },
+      "next": {
+        "connected": "已连接。无需其他操作。",
+        "connecting": "Rebroid 正在连接。",
+        "authorize": "将 Rebroid 的密钥添加到主机，然后选择「立即尝试」或等待。",
+        "retrying": "Rebroid 会持续尝试；选择「立即尝试」可立即连接。",
+        "hostKeyChanged": "在新的主机密钥被接受之前，Rebroid 不会连接。",
+        "keyUnavailable": "请生成新密钥，然后在主机上授权。",
+        "disabled": "主机已禁用，因此 Rebroid 不会连接。请在「连接」下打开「已启用」。"
+      },
+      "autoRetry": "Rebroid 也会自动重试，每隔几秒一次，间隔最长 30 秒，此视图会自动更新。",
+      "tryNow": "立即尝试",
+      "trying": "正在连接",
+      "tryNowFailed": "无法尝试连接"
+    },
+    "filters": {
+      "title": "筛选主机",
+      "kind": "类型",
+      "state": "状态",
+      "anyKind": "任意类型",
+      "anyState": "任意状态"
+    },
+    "actions": {
+      "enable": "启用",
+      "disable": "禁用",
+      "reconnect": "重新连接",
+      "tryNow": "立即尝试",
+      "enableRow": "启用 {name}",
+      "disableRow": "禁用 {name}",
+      "reconnectRow": "重新连接 {name}",
+      "tryNowRow": "立即尝试连接 {name}",
+      "enableSelected": "启用所选的 {count, number} 台",
+      "disableSelected": "禁用所选的 {count, number} 台",
+      "reconnectSelected": "重新连接所选的 {count, number} 台",
+      "blocked": {
+        "local": "本地主机由部署配置定义。",
+        "alreadyEnabled": "已经启用。",
+        "alreadyDisabled": "已经禁用。",
+        "disabled": "请先启用主机。"
+      }
+    },
+    "bulk": {
+      "enable": {
+        "done": "主机已启用",
+        "failed": "无法启用主机"
+      },
+      "disable": {
+        "done": "主机已禁用",
+        "failed": "无法禁用主机"
+      },
+      "reconnect": {
+        "done": "已尝试连接",
+        "failed": "无法访问主机"
+      }
+    },
+    "disableConfirm": {
+      "title": "禁用 {name}？",
+      "titleMany": "禁用 {count, number} 台主机？",
+      "description": "Rebroid 会关闭与主机的连接，并停止列出其机器，直到你再次启用它。主机上已在运行的机器会继续运行。",
+      "descriptionMany": "Rebroid 会关闭与这些主机的连接，并停止列出其机器，直到你再次启用它们。这些主机上已在运行的机器会继续运行。",
+      "confirm": "禁用",
+      "pending": "正在禁用…",
+      "listLabel": "要禁用的主机"
+    },
+    "inventory": {
+      "title": "此主机上",
+      "openList": "打开列表",
+      "unavailable": "无法读取。",
+      "ofTotal": "{count} / {total}",
+      "sizeOf": "{used} / {total}",
+      "machines": {
+        "title": "机器",
+        "runningVcpus": "运行中的 vCPU",
+        "runningMemory": "运行中的内存",
+        "state": {
+          "running": "{count} 台运行中",
+          "paused": "{count} 台已暂停",
+          "off": "{count} 台已关机",
+          "crashed": "{count} 台已崩溃",
+          "other": "{count} 台状态未知"
+        }
+      },
+      "networks": {
+        "title": "网络",
+        "active": "{count} 台运行中",
+        "inactive": "{count} 个已停止",
+        "autostart": "自动启动",
+        "forward": "转发模式"
+      },
+      "pools": {
+        "title": "存储",
+        "allocated": "已分配",
+        "free": "剩余",
+        "state": {
+          "running": "{count} 台运行中",
+          "degraded": "{count} 个降级",
+          "inactive": "{count} 个已停止"
+        }
+      },
+      "attention": {
+        "title": "需要处理",
+        "resource": "资源",
+        "kind": "类型",
+        "problem": "问题",
+        "more": "{count, plural, other {以上列表中还有 # 个问题}}。",
+        "kinds": {
+          "machine": "机器",
+          "network": "网络",
+          "pool": "存储"
+        },
+        "problems": {
+          "crashed": "已崩溃",
+          "warning": "无法读取部分详情",
+          "degraded": "降级",
+          "inaccessible": "无法访问",
+          "inactiveAutostart": "已停止，但自动启动已开启"
+        }
+      }
+    },
+    "views": {
+      "overview": "概览",
+      "settings": "设置"
+    },
+    "sections": "主机分区",
+    "problem": {
+      "unreachable": "Rebroid 无法访问 {name}",
+      "connecting": "正在连接到 {name}",
+      "since": "此状态开始于",
+      "not-enrolled": "{name} 正在等待其代理",
+      "unsupported": "{name} 不受支持",
+      "disabled": "{name} 已禁用"
+    },
+    "off": {
+      "description": "Rebroid 不会连接此主机，也不会列出其机器。主机上已在运行的机器会继续运行。",
+      "enabling": "启用中…",
+      "enableFailed": "无法启用主机"
+    }
+  },
+  "console": {
+    "label": "虚拟机控制台",
+    "toolbar": {
+      "viewOnly": "仅查看",
+      "sendKeys": "发送按键",
+      "clipboard": "剪贴板",
+      "keyboard": "键盘",
+      "fullscreen": "全屏",
+      "exitFullscreen": "退出全屏",
+      "openFullPage": "打开完整页面",
+      "pin": "在小播放器中显示",
+      "disconnect": "断开连接",
+      "more": "更多控件",
+      "streaming": "画面与连接",
+      "floating": "全屏控制台控件",
+      "controls": "控制",
+      "moveControls": "移动控件",
+      "showControls": "显示控件",
+      "hideControls": "隐藏控件",
+      "tools": "屏幕控件",
+      "backToTools": "返回控件",
+      "closePanel": "关闭"
+    },
+    "streaming": {
+      "preset": "画质",
+      "presets": {
+        "low-latency": "低延迟",
+        "balanced": "均衡",
+        "bandwidth-saver": "节省带宽"
+      },
+      "description": {
+        "low-latency": "机器绘制多少次就更新多少次，轻度压缩。",
+        "balanced": "每秒最多更新 20 次，压缩程度更高。",
+        "bandwidth-saver": "每秒最多更新 8 次，高度压缩。适合慢速连接。"
+      },
+      "connection": "连接",
+      "updates": "更新",
+      "updatesUnit": "/s",
+      "received": "接收速率",
+      "receivedUnit": "Mbit/s"
+    },
+    "scaling": {
+      "label": "屏幕显示大小",
+      "fit": "适应",
+      "native": "1:1",
+      "resize": "调整客户机分辨率",
+      "resizeUnavailable": "工作流正在使用控制台时，或没有控制权时，无法调整客户机分辨率。",
+      "description": {
+        "fit": "显示整个屏幕，并缩放到可用空间。",
+        "native": "按原始像素显示，带滚动条。",
+        "resize": "客户机会根据可用空间更改分辨率。"
+      }
+    },
+    "keys": {
+      "panel": "发送到机器的按键",
+      "shortcuts": "快捷键",
+      "keyboard": "任意按键",
+      "hint": "选择修饰键，然后在此处或键盘上按下一个键。",
+      "nextKey": "按下一个键",
+      "modifier": {
+        "ctrl": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+        "super": "Super"
+      },
+      "arrow": {
+        "up": "向上箭头",
+        "down": "向下箭头",
+        "left": "向左箭头",
+        "right": "向右箭头"
+      },
+      "keyBar": "发送到机器的按键"
+    },
+    "clipboard": {
+      "sync": "同步剪贴板",
+      "syncOn": "使用常用快捷键，在一侧复制，在另一侧粘贴。",
+      "syncOff": "只有在此处发送或复制时，文本才会传输。",
+      "sendLabel": "要发送到客户机的文本",
+      "send": "发送到客户机",
+      "needsControl": "发送需要键盘和指针的控制权。",
+      "receivedLabel": "上次从客户机收到的文本",
+      "receivedNone": "尚未收到任何内容。",
+      "block": {
+        "permission": "此账户无法使用虚拟机的剪贴板。",
+        "agent-disconnected": "客户机中没有已连接的剪贴板代理。",
+        "no-channel": "此虚拟机没有剪贴板通道。",
+        "spice-agent-channel": "此虚拟机的剪贴板使用 SPICE 代理。",
+        "host-too-old": "主机的 libvirt 版本低于 8.4，因此剪贴板不可用。",
+        "copypaste-off": "此机器的代理通道中已关闭剪贴板。控制台设置会将其开启。",
+        "unavailable": "此虚拟机的剪贴板不可用。"
+      }
+    },
+    "relativePointer": "此虚拟机只读取指针的相对移动，因此其指针可能会与浏览器中的指针逐渐偏离。",
+    "untyped": "未输入，因为键盘布局中没有对应的按键：{characters}",
+    "automation": {
+      "active": "工作流正在使用此虚拟机。",
+      "blocked": "工作流正在使用此虚拟机。在其运行结束之前，键盘和指针输入会暂停。",
+      "mini": "输入已被工作流暂停",
+      "viewRuns": "查看运行记录",
+      "stop": "停止工作流",
+      "stopFailed": "工作流未停止"
+    },
+    "state": {
+      "stopped": {
+        "title": "虚拟机已停止。"
+      },
+      "setup-required": {
+        "title": "控制台需要设置。"
+      },
+      "restart-required": {
+        "title": "控制台设置会在机器关机并重新启动后生效。"
+      },
+      "unreachable": {
+        "title": "控制台套接字位于已挂载目录之外。"
+      },
+      "forwarding-refused": {
+        "title": "主机拒绝了控制台通道。"
+      },
+      "session-limit": {
+        "title": "打开的控制台过多。"
+      },
+      "starting": {
+        "title": "正在启动虚拟机"
+      },
+      "waiting": {
+        "title": "正在等待第一帧画面"
+      },
+      "connecting": {
+        "title": "正在连接到控制台"
+      },
+      "reconnecting": {
+        "title": "正在重新连接到控制台"
+      },
+      "failed": {
+        "title": "无法打开控制台。"
+      },
+      "disconnected": {
+        "title": "控制台已断开连接。"
+      }
+    },
+    "setupReason": {
+      "no-vnc": "机器没有 VNC 图形设备。",
+      "tcp-listen": "VNC 服务器正在监听 TCP。",
+      "not-shared": "VNC 显示未设置为可由多个观看端共享。",
+      "outside-mounts": "VNC 套接字位于已挂载目录之外。"
+    },
+    "pinned": {
+      "title": "控制台位于小播放器中",
+      "action": "在此处显示"
+    },
+    "closed": {
+      "machine_stopped": "虚拟机已停止。",
+      "idle": "控制台因空闲而关闭。",
+      "expired": "控制台会话已达到时间上限。",
+      "closed": "控制台已关闭。",
+      "revoked": "对此控制台的访问权限已被撤销。",
+      "denied": "Rebroid 拒绝了此控制台连接。",
+      "upstream_failed": "无法访问虚拟机的控制台。",
+      "console_auth_unsupported": "虚拟机的控制台使用了 Rebroid 不支持的身份验证方式。",
+      "protocol_error": "控制台连接因协议错误而结束。",
+      "limit": "打开的控制台过多。",
+      "slow_client": "浏览器跟不上屏幕更新，控制台已关闭。",
+      "unverified": "Rebroid 无法核实对此控制台的访问权限。",
+      "lost": "控制台连接已丢失。",
+      "workflow": "工作流正在使用此虚拟机，连接已关闭。",
+      "sign_in_refused": "客户机未接受用户名或密码。",
+      "sign_in_not_allowed": "客户机不允许此账户使用远程桌面。",
+      "guest_ended": "客户机结束了会话。",
+      "identity_changed": "客户机出示的证书与 Rebroid 记住的证书不同。",
+      "remote_target_not_allowed": "Rebroid 不会连接到此地址。",
+      "remote_target_unreachable": "此地址没有响应。"
+    },
+    "remote": {
+      "choose": "屏幕",
+      "chooseFrom": "屏幕：{name}。选择其他屏幕",
+      "console": "控制台",
+      "rdp": "RDP",
+      "openConsole": "打开控制台",
+      "clipboardFailed": "剪贴板未发送",
+      "toolbar": {
+        "ctrlAltDel": "Ctrl+Alt+Del",
+        "windowsKey": "Windows 键",
+        "sendClipboard": "将剪贴板发送到客户机",
+        "sound": "声音",
+        "scaling": "缩放",
+        "leave": "将键盘焦点移到这些控件",
+        "keyboard": "键盘",
+        "clipboard": "剪贴板",
+        "text": "文本",
+        "textOnClick": "此浏览器仅在你要求时才发送其剪贴板。",
+        "textFollows": "在此处或该计算机上复制的文本会同时进入两边的剪贴板。"
+      },
+      "signIn": {
+        "ask": "连接时 Rebroid 会询问。可在那时保存登录信息，也可在账户设置中保存。",
+        "saved": "连接时使用。如果计算机拒绝，Rebroid 会再次询问。",
+        "failed": "登录信息未更改"
+      },
+      "workflow": {
+        "waiting": "工作流正在使用此虚拟机。",
+        "open": "连接",
+        "title": "在工作流运行时连接？",
+        "description": "工作流正在使用此虚拟机自身的屏幕。在 Windows 中，RDP 登录会锁定该屏幕，可能导致工作流失败。",
+        "sharedDescription": "工作流正在使用此虚拟机。通过此连接进行的更改可能导致工作流失败。",
+        "connect": "连接"
+      },
+      "address": {
+        "missing": "客户机的地址未知。",
+        "missingDetail": "主机未报告此虚拟机的 IP 地址。",
+        "open": "输入地址",
+        "title": "客户机地址",
+        "description": "RDP 会连接到此 IP 地址，而不是主机找到的地址。",
+        "label": "IP 地址",
+        "useFound": "使用主机找到的地址",
+        "save": "保存",
+        "stored": "{address}，由管理员输入。",
+        "found": "{address}，由主机找到。",
+        "none": "主机未报告地址。",
+        "change": "更改"
+      },
+      "sectionDescription": "Rebroid 如何连接到此虚拟机的 RDP 服务器。"
+    },
+    "connections": {
+      "title": "连接",
+      "description": "查看客户机的更多方式。它们是屏幕上方的标签页，位于控制台旁边。",
+      "add": "添加",
+      "edit": "编辑",
+      "editNamed": "编辑 {name}",
+      "delete": "删除",
+      "deleting": "正在删除…",
+      "deleteTitle": "删除 {name}？",
+      "deleteDescription": "其已打开的屏幕会关闭。虚拟机不会改变。",
+      "foundAddress": "由主机找到",
+      "readFailed": "无法读取连接",
+      "emptyTitle": "没有连接",
+      "emptyDescription": "添加一个连接，通过 SSH、VNC 或 RDP 使用客户机。",
+      "columns": {
+        "name": "名称",
+        "protocol": "协议",
+        "address": "地址",
+        "port": "端口"
+      },
+      "form": {
+        "addTitle": "添加连接",
+        "addDescription": "通过 SSH、VNC 或 RDP 显示客户机，位于其自身的控制台旁边。所有可以控制此控制台并使用其剪贴板的人都可以使用该连接，但需使用各自的登录信息。",
+        "editTitle": "编辑连接",
+        "editDescription": "更改协议、地址或端口会关闭已打开的屏幕，并清除已记住的证书或主机密钥。",
+        "protocol": "协议",
+        "port": "端口",
+        "portInvalid": "请输入 1 到 65535 之间的端口。",
+        "address": "地址",
+        "addressOptional": "地址（可选）",
+        "addressInvalid": "请输入主机名或 IP 地址，不含端口。",
+        "addressFound": "留空则使用主机找到的地址。",
+        "addressAgentOutdated": "此主机的代理版本较旧，无法连接到它找到的地址，因此需要填写地址。",
+        "addressSshHost": "对于通过 SSH 连接的主机，始终需要填写地址。",
+        "addressNotFound": "Rebroid 无法连接到此主机找到的地址。",
+        "addressNoRelay": "无法填写地址，因为 stream-relay 服务不可用。",
+        "addressNoPermission": "填写地址需要「添加远程桌面」权限。",
+        "name": "名称",
+        "nameTooShort": "请至少输入 {min} 个字符。",
+        "ownRdp": "屏幕上方已有一个标签页，可通过主机找到的地址和端口 3389 使用 RDP。",
+        "addFailed": "连接未添加",
+        "changeFailed": "连接未保存",
+        "save": "保存",
+        "saving": "正在保存…"
+      }
+    },
+    "actions": {
+      "start": "启动",
+      "setUp": "设置控制台",
+      "host": "打开主机",
+      "retry": "重试",
+      "reconnect": "重新连接",
+      "reconnectNow": "立即重新连接",
+      "connect": "连接",
+      "showScreen": "显示屏幕",
+      "cancel": "取消"
+    },
+    "page": {
+      "title": "{name} 控制台"
+    }
+  },
+  "machine": {
+    "header": {
+      "host": "主机 {name}"
+    },
+    "layout": {
+      "sections": "机器分区",
+      "console": "控制台",
+      "openConsole": "打开控制台",
+      "backTo": "返回{view}",
+      "machine": "机器"
+    },
+    "views": {
+      "overview": "概览",
+      "files": "文件",
+      "console": "控制台",
+      "xml": "XML",
+      "hardware": "硬件",
+      "activity": "活动",
+      "recovery": "恢复",
+      "health": "健康状况",
+      "snapshots": "快照",
+      "workflows": "工作流"
+    },
+    "recovery": {
+      "definition": "域定义",
+      "definitionHint": "保存一份虚拟机配置副本，用于恢复。",
+      "export": "导出配置",
+      "exportHint": "包含虚拟机定义，不包含客户机磁盘内容。",
+      "download": "下载 XML",
+      "unavailable": "配置不可用",
+      "snapshots": {
+        "title": "快照",
+        "description": "虚拟机的还原点，包含其磁盘；如果正在运行，还包含其内存。",
+        "empty": "还没有快照。在进行可能想要撤销的更改之前，请先创建一个。",
+        "unavailable": "无法读取快照",
+        "current": "当前",
+        "createdUnknown": "未记录时间",
+        "disks": "磁盘：{disks}",
+        "branchedFrom": "在恢复到 {name} 之后创建",
+        "kinds": {
+          "live": "运行中，包含内存",
+          "off": "已关机",
+          "disks": "仅磁盘"
+        },
+        "create": {
+          "action": "创建快照",
+          "title": "创建快照",
+          "descriptionRunning": "虚拟机正在运行，因此快照包含内存。写入快照期间，虚拟机会暂停。",
+          "descriptionOff": "虚拟机已关机。快照中仅包含其磁盘。",
+          "name": "名称",
+          "nameDescription": "字母、数字、点、短横线和下划线。",
+          "description": "描述",
+          "descriptionPlaceholder": "机器此时的状态",
+          "requirements": "快照需要 qcow2 磁盘。部分主机也不支持 UEFI 机器的快照。",
+          "submit": "创建快照",
+          "pending": "正在创建快照…",
+          "failed": "无法创建快照。",
+          "created": "已创建快照 {name}",
+          "problems": {
+            "required": "请输入名称。",
+            "invalid": "请使用字母、数字、点、连字符和下划线，并以字母或数字开头。",
+            "taken": "此机器已有同名快照。"
+          }
+        },
+        "revert": {
+          "action": "恢复到快照",
+          "title": "恢复到 {name}？",
+          "description": {
+            "live": "机器会回到此时间点，并从那里继续运行。此后的磁盘和内存内容将丢失。",
+            "off": "机器会被关闭，其磁盘会回到此时间点。此后写入的内容将丢失。",
+            "disks": "机器的磁盘会回到此时间点。此后写入的内容将丢失。"
+          },
+          "confirm": "恢复",
+          "pending": "正在恢复…",
+          "done": "已恢复到 {name}"
+        },
+        "delete": {
+          "action": "删除快照",
+          "title": "删除 {name}？",
+          "description": "快照会从磁盘镜像中移除。在它之后创建的快照会保留。",
+          "descriptionCurrent": "这是当前快照。删除它不会改变虚拟机，但会移除此还原点。之后的快照会保留。",
+          "confirm": "删除",
+          "pending": "正在删除…",
+          "done": "已删除快照 {name}"
+        }
+      }
+    },
+    "noConsole": {
+      "title": "无控制台访问权限",
+      "description": "你的账户无法打开此机器的控制台。"
+    },
+    "consoleClosed": {
+      "title": "控制台已关闭",
+      "description": "此机器属于其他人或没有所有者。打开控制台会开始一个会话，并记录在机器的活动中。"
+    },
+    "shutdownStuck": {
+      "title": "关机尚未完成",
+      "description": "客户机未在两分钟内停止。机器仍在运行。"
+    },
+    "loadFailureTitle": "无法加载机器",
+    "loadFailureDescription": "编排器没有响应。请重试。",
+    "backToMachines": "返回机器列表",
+    "overview": {
+      "resources": "资源",
+      "disks": "磁盘",
+      "networkInterfaces": "网络接口",
+      "technicalDetails": "技术详情",
+      "technicalHint": "机器标识和平台配置",
+      "title": "概览",
+      "edit": "编辑",
+      "changeOwner": "更改所有者",
+      "unowned": "无所有者",
+      "adopt": "接管"
+    },
+    "details": {
+      "title": "编辑机器",
+      "description": "名称、图标、颜色、标签和备注存储在 Rebroid 中。机器的 libvirt 定义不会更改。",
+      "name": "名称",
+      "nameDescription": "留空则显示 libvirt 名称 {name}。",
+      "nameTooLong": "名称最多 {max} 个字符。",
+      "icon": "图标",
+      "tags": "标签",
+      "tagsDescription": "最多 {count} 个标签，每个最多 {length} 个字符。按 Enter 或逗号添加。",
+      "tagsPlaceholder": "添加标签",
+      "tagsMore": "再添加一个",
+      "removeTag": "移除标签 {tag}",
+      "tagProblem": {
+        "tooLong": "标签最多 32 个字符。",
+        "tooMany": "一台机器最多 20 个标签。"
+      },
+      "note": "备注",
+      "noteTooLong": "备注最多 {max} 个字符。",
+      "noteCount": "{count} / {max}",
+      "submit": "保存",
+      "pending": "正在保存",
+      "failed": "详情未保存"
+    },
+    "console": {
+      "setupSaved": "控制台设置已保存",
+      "setupAppliesAtNextStart": "机器关机并重新启动后生效。",
+      "settingUp": "正在设置",
+      "keyboardLayoutTitle": "键盘",
+      "keyboardLayoutDescription": "控制台向客户机输入时使用的键盘布局。",
+      "keyboardLayout": "键盘布局",
+      "keyboardLayoutHint": "适用于在控制台中输入的按键。",
+      "layouts": {
+        "us": "英语（美国）",
+        "gb": "英语（英国）",
+        "de": "德语",
+        "fr": "法语",
+        "es": "西班牙语",
+        "it": "意大利语",
+        "pl": "波兰语",
+        "se": "瑞典语",
+        "ch-de": "瑞士德语"
+      }
+    },
+    "devices": {
+      "loadFailed": "无法加载定义",
+      "transient": {
+        "title": "此机器无法编辑",
+        "description": "它是临时机器，没有已存储的定义。"
+      },
+      "list": {
+        "resources": "CPU 和内存",
+        "add": "添加设备",
+        "modified": "已修改",
+        "removed": "已移除",
+        "undo": "撤销",
+        "invalid": "需要处理",
+        "newDevice": "新设备",
+        "added": "新",
+        "copy": "复制 {name}",
+        "open": "打开 {name}",
+        "openAction": "打开",
+        "pending": "下次启动时生效",
+        "unsupported": "此主机不支持"
+      },
+      "kinds": {
+        "disk": "磁盘",
+        "interface": "网络接口",
+        "graphics": "图形",
+        "controller": "控制器",
+        "filesystem": "共享文件系统",
+        "input": "输入设备",
+        "sound": "声卡",
+        "serial": "串口",
+        "parallel": "并口",
+        "console": "控制台",
+        "channel": "通道",
+        "hostdev": "主机设备",
+        "video": "显卡",
+        "watchdog": "看门狗",
+        "smartcard": "智能卡",
+        "redirdev": "USB 重定向",
+        "tpm": "可信平台模块",
+        "rng": "随机数生成器",
+        "panic": "内核崩溃通知器",
+        "vsock": "VirtIO VSOCK",
+        "audio": "音频后端",
+        "hub": "USB 集线器",
+        "redirfilter": "USB 重定向过滤器",
+        "shmem": "共享内存",
+        "memory": "内存模块",
+        "crypto": "VirtIO 加密设备",
+        "memballoon": "内存气球",
+        "nvram": "NVRAM 设备",
+        "iommu": "IOMMU",
+        "pstore": "持久化崩溃日志",
+        "lease": "存储租约",
+        "pci": "PCI 主机设备",
+        "mdev": "中介主机设备",
+        "usb": "USB 主机设备"
+      },
+      "addDialog": {
+        "title": "添加设备",
+        "description": "设备会添加到你的草稿中。应用更改后才会保存。"
+      },
+      "xmlFields": {
+        "other": "其他",
+        "customValue": "{field} 的自定义值",
+        "address": "设备地址",
+        "generalHint": "选择建议的值或输入自己的值。支持的值取决于主机。使用 XML 添加或移除属性和元素。",
+        "hostReported": "此主机报告支持。",
+        "hostNone": "此主机未报告支持的值。你仍可输入自定义值。",
+        "chooseOrType": "选择或输入一个值",
+        "useCustom": "使用自定义值",
+        "videoModel": "显卡型号",
+        "videoRam": "主 BAR 内存",
+        "videoVram": "显存",
+        "videoVgamem": "VGA 帧缓冲内存",
+        "videoVram64": "64 位显存",
+        "videoHeads": "显示输出数量",
+        "videoPrimary": "主显卡",
+        "memoryHint": "选择建议的大小，或输入以 KiB 为单位的值。",
+        "memoryOption": "{size} MiB",
+        "type": "类型",
+        "bus": "总线",
+        "addressType": "地址类型",
+        "addressDomain": "域名",
+        "addressBus": "总线",
+        "addressSlot": "插槽",
+        "addressFunction": "功能"
+      },
+      "detail": {
+        "settings": "设置",
+        "xml": "XML",
+        "tabs": "设备视图",
+        "revert": "恢复",
+        "remove": "移除",
+        "removedTitle": "应用更改时会移除此设备",
+        "removedDescription": "撤销即可保留。",
+        "xmlManaged": "已作为 XML 编辑。更改设置会放弃 XML 编辑。",
+        "xmlReplacesFields": "编辑 XML 会放弃此设备待应用的设置更改。",
+        "xmlLabel": "设备 XML",
+        "xmlHint": "仅编辑此设备。其类型和标识无法更改。",
+        "identityLocked": "添加设备后无法更改。",
+        "macAuto": "留空则自动生成",
+        "portAuto": "留空则自动分配",
+        "advanced": "设置适用于此主机的值。使用 XML 添加或移除属性和元素。",
+        "noFields": "此设备没有设置项。高级选项请使用 XML。",
+        "passthrough": "分配物理设备可能会使主机无法使用它。应用前请检查标识符。",
+        "general": "通用",
+        "storageSource": "存储来源",
+        "connection": "连接",
+        "browseStorage": "浏览存储",
+        "browseStorageHint": "选择一个受管理的卷来替换此文件。",
+        "diskCapacity": "镜像容量",
+        "diskAllocated": "存储上已分配",
+        "addressDefault": "留空则使用主机的默认监听地址。",
+        "manualBridge": "手动输入网桥",
+        "selectNetwork": "选择网络",
+        "selectStorage": "选择存储",
+        "newDisk": "新建磁盘",
+        "newDiskHint": "立即在此存储中创建一个卷。保存更改后，它才会连接到机器。",
+        "diskNameExample": "disk.qcow2",
+        "diskName": "磁盘名称",
+        "diskNameInvalid": "使用不带重音符号的字母（a-z）、数字、下划线、连字符和单个点。以字母或数字开头，以 .qcow2 或 .raw 结尾，结尾之前最多 {max} 个字符。",
+        "diskSize": "磁盘大小",
+        "diskSizeInvalid": "请输入 1 到 {max} 之间的整数。",
+        "createDisk": "创建磁盘",
+        "cancelCreate": "取消",
+        "createFailed": "无法创建磁盘。",
+        "chooseHostDevice": "选择主机设备",
+        "discoveryFailed": "无法列出设备。请手动输入标识符。",
+        "noDevices": "未找到匹配的设备。",
+        "discovering": "正在读取主机设备…",
+        "limits": "I/O 上限",
+        "limitsHint": "此磁盘的吞吐量和每秒操作数上限。可设置总上限，或分别设置读取和写入上限。留空表示无限制。下次启动时生效。",
+        "limitsReadOnly": "此磁盘的吞吐量和每秒操作数上限。由管理员设置。",
+        "connectionReadOnly": "此设备的连接目标由管理员设置。",
+        "noLimit": "无限制",
+        "unitMebibytes": "MiB/s",
+        "unitOperations": "IOPS"
+      },
+      "resources": {
+        "title": "CPU 和内存",
+        "description": "机器的虚拟 CPU 数量和内存。",
+        "vcpus": "虚拟 CPU",
+        "vcpusHint": "1 到 512。",
+        "memoryMiB": "内存"
+      },
+      "fields": {
+        "disk": {
+          "device": "类型",
+          "target": "目标",
+          "bus": "总线",
+          "format": "镜像格式",
+          "sourceType": "来源",
+          "file": "文件路径",
+          "pool": "存储",
+          "volume": "卷",
+          "readOnly": "只读",
+          "totalBytesSec": "总吞吐量",
+          "readBytesSec": "读取吞吐量",
+          "writeBytesSec": "写入吞吐量",
+          "totalIopsSec": "总操作数",
+          "readIopsSec": "读取操作数",
+          "writeIopsSec": "写入操作数"
+        },
+        "interface": {
+          "mac": "MAC 地址",
+          "sourceType": "连接到",
+          "network": "网络",
+          "bridge": "网桥",
+          "model": "型号"
+        },
+        "graphics": {
+          "type": "类型",
+          "listen": "监听方式",
+          "address": "地址",
+          "port": "端口"
+        }
+      },
+      "options": {
+        "device": {
+          "disk": "磁盘",
+          "cdrom": "CD-ROM"
+        },
+        "bus": {
+          "virtio": "VirtIO",
+          "sata": "SATA",
+          "scsi": "SCSI",
+          "ide": "IDE",
+          "usb": "USB"
+        },
+        "format": {
+          "qcow2": "qcow2",
+          "raw": "raw"
+        },
+        "sourceType": {
+          "file": "文件",
+          "volume": "卷",
+          "none": "无",
+          "network": "网络",
+          "bridge": "网桥",
+          "other": "其他，只读"
+        },
+        "model": {
+          "virtio": "VirtIO",
+          "e1000e": "e1000e",
+          "e1000": "e1000",
+          "rtl8139": "rtl8139"
+        },
+        "type": {
+          "vnc": "VNC",
+          "spice": "SPICE"
+        },
+        "listen": {
+          "address": "地址",
+          "socket": "套接字",
+          "none": "不监听",
+          "other": "其他，只读"
+        }
+      },
+      "errors": {
+        "required": "必填。",
+        "invalid": "值无效。",
+        "duplicate": "已被其他设备使用。",
+        "immutable": "无法更改。",
+        "unsupported": "不支持。",
+        "not_found": "该设备已不存在。",
+        "limit": "更改过大或过多。",
+        "too_long": "过长。",
+        "xml_too_large": "XML 过大。",
+        "xml_invalid": "XML 无效。",
+        "kind_changed": "设备的类型无法更改。",
+        "id_changed": "设备的标识无法更改。",
+        "rejected": "主机拒绝了此定义。",
+        "limit_conflict": "请设置总上限，或分别设置读取和写入上限，不能同时设置。"
+      },
+      "failed": {
+        "title": "无法应用更改"
+      },
+      "conflict": {
+        "title": "定义已更改",
+        "description": "自你打开此设备以来，它已发生更改。重新加载可查看最新配置，并放弃你未保存的编辑。",
+        "reload": "重新加载"
+      },
+      "appliedNextStart": {
+        "title": "硬件已保存",
+        "description": "机器正在运行，更改将在下次启动时生效。"
+      },
+      "note": "下次启动时生效",
+      "groups": {
+        "resources": "资源",
+        "disk": "磁盘",
+        "interface": "网络接口",
+        "graphics": "图形"
+      },
+      "empty": "没有设备。",
+      "review": {
+        "view": "审阅视图",
+        "settings": "可视化",
+        "changeCount": "{count, plural, other {# 项更改}}",
+        "filter": "筛选更改",
+        "noMatches": "没有匹配的更改。",
+        "description": "保存前请检查原值和新值。",
+        "before": "更改前",
+        "after": "更改后",
+        "add": "已添加",
+        "remove": "已移除",
+        "update": "已修改",
+        "emptyValue": "—",
+        "yes": "是",
+        "no": "否",
+        "xmlOnly": "未检测到字段更改。请查看 XML 对比，了解结构或格式上的更改。",
+        "loading": "正在准备 XML 对比…",
+        "previewUnavailable": "无法准备 XML 对比。",
+        "previewPartial": "完整对比不可用。当前显示本次 XML 会话中的编辑。",
+        "diffUnavailable": "无法加载对比编辑器。可在下方查看原始 XML 和拟议的 XML。",
+        "back": "返回编辑",
+        "nextStart": "下次启动时",
+        "definition": "硬件",
+        "now": "立即生效",
+        "tuning": "调优"
+      },
+      "editor": {
+        "cpu": "处理器",
+        "ram": "内存",
+        "boot": "启动选项",
+        "review": "审阅更改",
+        "apply": "保存更改",
+        "browse": "所有设置",
+        "model": "CPU 型号",
+        "sockets": "插槽数",
+        "threads": "每核心线程数",
+        "cpuset": "允许使用的主机 CPU",
+        "shares": "CPU 份额",
+        "menu": "启动菜单",
+        "pages": "大页",
+        "advanced": "高级选项",
+        "now": "当前分配",
+        "host": "主机容量",
+        "free": "可用内存",
+        "invalid": "保存前请检查拓扑和设置。",
+        "manual": "各设备的启动顺序在设备 XML 中配置。",
+        "allocation": "已分配",
+        "grid": "快速选择",
+        "startup": "启动",
+        "menuHint": "机器启动时显示固件启动菜单。",
+        "pagesHint": "启动机器前，主机必须有足够的可用大页。",
+        "allocated": "已分配 {count}",
+        "available": "还可添加 {count}",
+        "openRelated": "打开相关资源",
+        "memoryRange": "最多 {max} GiB。",
+        "bootOrderHint": "启用启动设备，并按优先级排列。",
+        "moveUp": "上移",
+        "moveDown": "下移",
+        "xmlShort": "XML",
+        "openStorage": "打开存储卷",
+        "openNetwork": "打开虚拟网络",
+        "hardwareMode": "硬件",
+        "domainXml": "域 XML",
+        "domainXmlHint": "应用前请审阅对完整域 XML 的更改。机器名称和 UUID 必须保持不变。",
+        "gridHint": "选择一个方格以设置虚拟 CPU 总数。",
+        "modelHint": "控制客户机可以使用哪些处理器特性。",
+        "topology": "拓扑",
+        "topologyHint": "vCPU 数量必须能被“插槽数 × 每核心线程数”整除。",
+        "sharesHint": "客户机争用 CPU 时间时的相对权重。留空则使用默认值。",
+        "affinity": "留空则使用默认分配。已有的单个 vCPU 绑定优先。",
+        "memory": "内存后备",
+        "bootOrder": "首选启动设备",
+        "remove": "移除",
+        "add": "添加",
+        "tuningApplied": "调优已应用",
+        "invalidElsewhere": "以下位置存在无效值：{places}"
+      },
+      "pending": {
+        "title": "{count, plural, other {# 项更改等待下次启动时生效}}",
+        "description": "硬件更改在完全关机并重新启动后生效。仅在虚拟机内部重启是不够的。",
+        "show": "{count, plural, other {显示更改}}",
+        "platform": "机器平台",
+        "listDescription": "当前硬件与下次启动所用配置的对比。",
+        "running": "运行中",
+        "next": "下次启动",
+        "close": "关闭",
+        "xmlOnly": "更改位于编辑器未列出的 XML 部分。",
+        "discard": "放弃更改",
+        "discarding": "正在放弃…",
+        "discardTitle": "{count, plural, other {放弃 # 项待生效的更改？}}",
+        "discardDescription": "放弃待生效的硬件更改，下次启动时保留虚拟机当前的硬件配置。",
+        "discardEdits": "你未保存的编辑也会丢失。",
+        "discardFailed": "待生效的更改未被放弃",
+        "discarded": "已放弃待生效的更改"
+      },
+      "host": {
+        "title": "主机支持情况",
+        "description": "此主机针对所选模拟器和机器类型支持的硬件和选项。支持并不保证能成功启动。",
+        "loadFailed": "无法读取主机支持情况",
+        "notReported": "未报告",
+        "status": {
+          "supported": "支持",
+          "unsupported": "不支持",
+          "unknown": "未知"
+        },
+        "unsupportedTitle": "{count, plural, other {此主机不支持 # 个值}}",
+        "unsupportedDescription": "机器可能无法在此启动。请选择受支持的值，或将机器移动到提供该值的主机。",
+        "target": "目标",
+        "targetHint": "向主机查询的组合。",
+        "emulator": "模拟器",
+        "arch": "架构",
+        "machine": "机器类型",
+        "virtType": "虚拟化",
+        "maxVcpus": "虚拟 CPU 数量上限",
+        "cpuModes": "CPU 模式",
+        "resolvesTo": "在此主机上：{model}",
+        "firmware": "固件",
+        "firmwareAuto": "自动选择固件",
+        "secureBoot": "安全启动",
+        "features": "功能",
+        "featuresHint": "可选的平台特性，例如内存加密。",
+        "launchSecurity": "启动安全",
+        "checks": "机器的值",
+        "checksHint": "主机报告了支持情况的每个机器设置值，不支持的排在最前。",
+        "noChecks": "主机没有报告此机器的可检查项。"
+      }
+    },
+    "capabilities": {
+      "title": "能力",
+      "description": "控制台目前可以对此机器执行的操作。",
+      "names": {
+        "vnc": "VNC",
+        "keyboard": "键盘",
+        "pointer": "指针",
+        "clipboard": "剪贴板",
+        "automation": "工作流",
+        "viewerInput": "观看端输入"
+      },
+      "about": {
+        "vnc": "显示屏幕，并将按键和点击发送到客户机。",
+        "keyboard": "在控制台中输入的按键按此布局发送。",
+        "pointer": "平板指针精确跟随光标；相对指针按偏移量移动。",
+        "clipboard": "通过客户机代理在浏览器和客户机之间复制文本。",
+        "automation": "工作流是否正在使用控制台。",
+        "viewerInput": "用户能否在控制台中输入和点击。使用控制台的工作流会暂停用户的输入。"
+      }
+    },
+    "performance": {
+      "title": "性能",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, other {# 个虚拟 CPU}} · 峰值 {peak}",
+      "memory": "内存",
+      "memoryDetail": "峰值 {peak} · 机器可见 {total}",
+      "memoryDetailNoTotal": "峰值 {peak}",
+      "disk": "磁盘 I/O",
+      "read": "读取",
+      "write": "写入",
+      "receive": "接收",
+      "send": "发送",
+      "diskDetail": "峰值读取 {read} · 写入 {write}",
+      "network": "网络 I/O",
+      "networkDetail": "峰值接收 {received} · 发送 {sent}",
+      "failed": "无法读取机器的实时性能。",
+      "empty": {
+        "unreachable": "主机无法访问，因此实时性能不可用。",
+        "noStats": "主机没有返回此机器的统计数据。"
+      },
+      "sampling": "有内存气球驱动时，内存用量在虚拟机内部测量；否则显示在主机上占用的内存。图表历史不会保存。"
+    },
+    "health": {
+      "title": "健康状况",
+      "description": "主机报告的健康检查，每 30 秒更新一次。",
+      "loadFailed": "无法读取健康状况",
+      "findings": {
+        "stopped": {
+          "title": "已停止",
+          "description": "启动虚拟机以检查其磁盘、内存和客户机系统。"
+        },
+        "healthy": {
+          "title": "没有需要处理的问题",
+          "description": "没有磁盘错误、内存压力或虚拟机监控程序警告。"
+        },
+        "ioPaused": {
+          "title": "因磁盘错误而暂停",
+          "description": "磁盘读取或写入失败时，虚拟机监控程序暂停了机器。请释放空间或修复存储，然后恢复机器。"
+        },
+        "crashed": {
+          "title": "客户机已崩溃",
+          "description": "客户机因崩溃或内核恐慌而停止。再次启动前请检查其日志。"
+        },
+        "watchdog": {
+          "title": "已被看门狗暂停",
+          "description": "客户机停止响应其看门狗设备。恢复前请检查客户机。"
+        },
+        "diskError": {
+          "title": "磁盘 {disk} 报告了 I/O 错误",
+          "description": "自机器启动以来，对此磁盘的读取或写入曾失败。请检查镜像及其存储。"
+        },
+        "diskFull": {
+          "title": "磁盘 {disk} 空间不足",
+          "description": "存放此磁盘的存储已满。请在主机上释放空间，然后恢复机器。"
+        },
+        "memoryLow": {
+          "title": "客户机内存不足",
+          "description": "客户机还可使用其内存的 {percent}%。请为其分配更多内存或降低负载。"
+        },
+        "pending": {
+          "title": "{count, plural, other {# 项硬件更改等待下次启动时生效}}",
+          "description": "将机器关机后重新启动以应用这些更改。"
+        },
+        "tainted": {
+          "title": "虚拟机监控程序已将此机器标记为受污染",
+          "description": "机器使用了虚拟机监控程序不支持的设置，例如自定义参数。出现的问题可能无法重现。"
+        },
+        "deprecated": {
+          "title": "{count, plural, other {# 项已弃用的设置}}",
+          "description": "未来版本的虚拟机监控程序可能会拒绝这些设置。下方消息列出了它们。"
+        }
+      },
+      "disks": {
+        "title": "磁盘",
+        "description": "每个磁盘在客户机中的大小，以及其镜像在主机上占用的空间。",
+        "empty": "没有磁盘。",
+        "unknown": "未报告大小",
+        "meter": "{disk} 在主机上分配的空间",
+        "noSpace": "空间不足",
+        "ioError": "I/O 错误",
+        "capacity": "{capacity} 磁盘",
+        "allocated": "已分配 {allocated}",
+        "onHost": "主机上占用 {size}",
+        "overgrown": "超过磁盘大小，来自快照或镜像元数据"
+      },
+      "memory": {
+        "title": "内存",
+        "description": "由客户机内存气球驱动报告。",
+        "stopped": "仅在机器运行时可知。",
+        "notReported": "客户机没有报告内存数据。可能缺少内存气球驱动。",
+        "inUse": "客户机正在使用",
+        "ofTotal": "{used} / {total}",
+        "actual": "已分配",
+        "available": "客户机可见",
+        "usable": "可使用",
+        "unused": "未使用",
+        "diskCaches": "磁盘缓存",
+        "resident": "主机上占用",
+        "swapIn": "换入",
+        "swapOut": "换出",
+        "majorFaults": "主要缺页错误"
+      },
+      "messages": {
+        "title": "虚拟机监控程序消息",
+        "description": "虚拟机监控程序为此机器记录的警告。",
+        "kind": {
+          "tainting": "受污染",
+          "deprecation": "已弃用",
+          "io-error": "I/O 错误"
+        }
+      },
+      "guest": {
+        "title": "客户机代理",
+        "description": "QEMU 客户机代理从客户机内部报告的信息。",
+        "hint": "客户机代理可能响应缓慢或无响应，因此其详情仅在请求时加载。",
+        "stopped": "启动机器以查询其客户机代理。",
+        "ask": "查询客户机",
+        "asking": "正在查询",
+        "refresh": "再次查询",
+        "connected": "代理已连接",
+        "loadFailed": "无法查询客户机",
+        "unavailable": {
+          "title": "客户机代理没有响应",
+          "description": "请在客户机中安装并启动 qemu-guest-agent，并为机器配置客户机代理通道。来自 DHCP 租约和主机的地址仍会显示。"
+        },
+        "hostname": "主机名",
+        "os": "操作系统",
+        "kernel": "内核",
+        "arch": "架构",
+        "timezone": "时区",
+        "readAt": "查询时间",
+        "filesystems": "文件系统",
+        "used": "{used} / {total}",
+        "meter": "{mountpoint} 的已用空间",
+        "addresses": "网络地址",
+        "source": {
+          "agent": "客户机代理",
+          "lease": "DHCP 租约",
+          "arp": "主机邻居表"
+        },
+        "sourceUnavailable": "不可用",
+        "noAddresses": "没有地址"
+      }
+    },
+    "tuning": {
+      "unavailable": "无法读取调优设置。",
+      "failed": "调优未应用",
+      "refused": "部分更改被拒绝",
+      "outOfRange": "请输入 {min, number} 到 {max, number} 之间的整数。",
+      "noNodes": "请至少选择一个节点。",
+      "refusals": {
+        "value_out_of_range": "某个值无效或超出范围。",
+        "cpus_out_of_range": "主机没有所选的某个 CPU 或节点。",
+        "unknown_device": "机器已不再有此设备。"
+      },
+      "noLimit": "无限制",
+      "notSet": "未设置",
+      "sections": {
+        "scheduling": "CPU 时间",
+        "schedulingHint": "主机繁忙时，机器可获得多少主机 CPU 时间。",
+        "memory": "内存",
+        "memoryHint": "客户机当前拥有的内存，以及主机可为其提供的内存上限。",
+        "shaping": "网络流量整形",
+        "shapingHint": "每个网络接口的速率上限。平均值留空表示无限制。",
+        "events": "客户机事件",
+        "eventsHint": "客户机关机、重启或崩溃时执行的操作。",
+        "pinning": "CPU 绑定"
+      },
+      "pinning": {
+        "label": "CPU 绑定",
+        "thread": "线程",
+        "allowed": "已允许",
+        "cell": "{row} 在主机 CPU {cpu, number} 上",
+        "runningOn": "{row} 上次在 CPU {cpu, number} 上运行",
+        "any": "任意 CPU",
+        "vcpu": "vCPU {number, number}",
+        "emulator": "模拟器",
+        "iothread": "I/O 线程 {number, number}",
+        "hint": "选择每个 vCPU 或 QEMU 线程可以使用的主机 CPU。某行留空表示允许使用任意主机 CPU。点击或拖动以选择单元格。",
+        "hintLive": "选择每个 vCPU 或 QEMU 线程可以使用的主机 CPU。某行留空表示允许使用任意主机 CPU。点击或拖动以选择单元格。",
+        "spread": "各绑定一个 CPU",
+        "release": "全部取消绑定",
+        "host": "{cpus, plural, other {# 个主机 CPU}}，{online, number} 个在线",
+        "emulatorHint": "QEMU 自身的线程，负责模拟设备和处理机器的内部事务。",
+        "iothreadHint": "为分配给它的磁盘处理磁盘 I/O 的线程。",
+        "legend": {
+          "label": "图例",
+          "pinned": "可在此 CPU 上运行",
+          "any": "未绑定：可在任意 CPU 上运行",
+          "running": "vCPU 上次运行的位置",
+          "offline": "主机 CPU 离线"
+        }
+      },
+      "fields": {
+        "iothreads": "I/O 线程",
+        "iothreadsHint": "用于磁盘 I/O 的独立线程，可在上方绑定。",
+        "removeIothread": "移除 I/O 线程 {number, number}",
+        "addIothread": "添加线程",
+        "cpuShares": "CPU 权重",
+        "cpuSharesHint": "相对于其他机器；通常默认为 1024。",
+        "cpuCap": "每个 vCPU 的 CPU 上限",
+        "cpuCapHint": "每个 vCPU 最多可使用单个主机 CPU 的多少。",
+        "balloon": "当前内存",
+        "balloonHint": "客户机当前通过内存气球驱动看到的内存，不超过其最大值。",
+        "statsPeriod": "内存统计",
+        "statsPeriodHint": "客户机报告内存用量的频率。0 表示关闭。",
+        "limits": {
+          "hardLimitKib": "硬上限",
+          "hardLimitKibHint": "主机最多提供给机器的内存，包括 QEMU 自身。",
+          "softLimitKib": "软上限",
+          "softLimitKibHint": "主机内存紧张时的首选内存上限。",
+          "swapHardLimitKib": "内存和交换空间上限",
+          "swapHardLimitKibHint": "机器最多可使用的内存与交换空间之和。"
+        },
+        "numaMode": "NUMA 分配",
+        "numaNodes": "NUMA 节点",
+        "numaNodesHint": "用于分配虚拟机内存的主机 NUMA 节点。",
+        "numaNode": "节点 {number, number}",
+        "numaFree": "{free} 可用",
+        "weightUnit": "权重",
+        "vcpus": "虚拟 CPU"
+      },
+      "numaModeLabels": {
+        "strict": "严格",
+        "preferred": "首选",
+        "interleave": "交错",
+        "restrictive": "限制性"
+      },
+      "numaModes": {
+        "strict": "内存仅来自所选节点。",
+        "preferred": "内存优先来自所选节点，其次来自任意其他节点。",
+        "interleave": "内存分散在所选节点上。",
+        "restrictive": "与严格模式类似，但主机可以在所选节点之间移动内存。"
+      },
+      "shaping": {
+        "inbound": "入站",
+        "outbound": "出站",
+        "average": "平均",
+        "peak": "峰值",
+        "burst": "突发",
+        "unlimited": "无限制",
+        "limited": "已限制",
+        "notFound": "正在运行的机器还没有使用此地址的接口。"
+      },
+      "events": {
+        "poweroff": "关机时",
+        "reboot": "重启时",
+        "crash": "崩溃时"
+      },
+      "actions": {
+        "destroy": "停止机器",
+        "restart": "重启机器",
+        "rename-restart": "保留机器并启动重命名的副本",
+        "preserve": "保留机器以供检查",
+        "coredump-destroy": "保存内存转储，然后停止",
+        "coredump-restart": "保存内存转储，然后重启"
+      },
+      "appliesNow": "立即生效",
+      "off": "关闭",
+      "appliesNextStart": "下次启动时"
+    },
+    "storage": {
+      "speedInvalid": "请输入 0 到 {max, number} 之间的整数。",
+      "disks": {
+        "title": "存储",
+        "description": "磁盘的大小、读取时经过的文件，以及正在其上运行的任务。",
+        "unavailable": "无法读取磁盘的存储。",
+        "guestSize": "大小",
+        "guestSizeHint": "客户机看到的大小",
+        "fileSize": "主机上",
+        "fileSizeHint": "其文件当前占用的空间",
+        "layers": "镜像",
+        "layersHint": "{count, plural, other {读取时经过 # 个后备镜像}}",
+        "layersSingle": "单个独立文件",
+        "chain": "镜像链",
+        "writable": "活动镜像",
+        "backing": "后备镜像 {number, number}",
+        "unknownSource": "未知来源",
+        "stoppedHint": "启动机器以扩容磁盘或在其上运行任务。",
+        "resize": "扩容",
+        "startJob": "磁盘任务"
+      },
+      "jobs": {
+        "kinds": {
+          "pull": "正在扁平化",
+          "copy": "正在复制",
+          "commit": "正在提交",
+          "active-commit": "正在提交活动镜像",
+          "backup": "正在备份",
+          "unknown": "磁盘任务"
+        },
+        "ready": "就绪",
+        "starting": "正在启动…",
+        "progress": "{done} / {total}",
+        "readyHint": "镜像已同步。请切换到新镜像或保留原镜像。",
+        "speed": "速度上限",
+        "unlimited": "无限制",
+        "setSpeed": "设置",
+        "pivot": "切换",
+        "keepOriginal": "保留原镜像",
+        "cancel": "取消",
+        "pivoted": "{disk} 现在使用新镜像",
+        "ended": "{disk} 上的任务已结束",
+        "speedSet": "已更改 {disk} 上任务的速度"
+      },
+      "resize": {
+        "title": "调整 {disk} 的大小",
+        "description": "在机器运行时扩容磁盘。之后客户机需要扩展其分区和文件系统。",
+        "submit": "调整大小",
+        "pending": "正在调整大小…",
+        "failed": "磁盘大小未调整。",
+        "size": "新大小",
+        "current": "当前为 {size}。磁盘只能扩容。",
+        "problems": {
+          "invalid": "请输入大小（GiB）。",
+          "notLarger": "请输入大于当前值的大小。"
+        },
+        "done": "{disk} 现在为 {size}"
+      },
+      "job": {
+        "title": "{disk} 上的磁盘任务",
+        "submit": "启动",
+        "pending": "正在启动…",
+        "failed": "任务未启动。",
+        "done": "已在 {disk} 上启动任务",
+        "kind": "任务",
+        "backing": "后备镜像 {index, number}",
+        "kinds": {
+          "flatten": {
+            "label": "扁平化",
+            "description": "将后备镜像中的数据复制到活动镜像，使磁盘依赖更少的文件。"
+          },
+          "commit": {
+            "label": "提交",
+            "description": "将镜像向下合并到其下方的后备镜像。提交活动镜像时会等待切换。"
+          },
+          "copy": {
+            "label": "复制",
+            "description": "将磁盘同步复制到新文件。同步完成后，可切换到副本或保留原磁盘。"
+          }
+        },
+        "keepBelow": "从此镜像起保留",
+        "keepBelowHint": "扁平化到此镜像为止，保留它及其下方的镜像。",
+        "wholeChain": "扁平化整个链",
+        "from": "合并来源",
+        "fromActiveHint": "合并期间客户机会继续写入；就绪后再切换。",
+        "fromBackingHint": "合并后备镜像，活动镜像保持不变。",
+        "activeImage": "活动镜像",
+        "into": "合并到",
+        "nextBelow": "紧邻下方的镜像：{image}",
+        "chooseBase": "请选择要合并到的镜像。",
+        "noBase": "下方没有可合并到的镜像。",
+        "destination": "目标文件",
+        "destinationHint": "机器所在主机上的绝对路径。",
+        "destinationInvalid": "请输入文件的绝对路径，不能包含“..”或控制字符。",
+        "format": "格式",
+        "shallow": "仅复制顶层镜像",
+        "reuse": "写入现有文件",
+        "speed": "速度上限",
+        "speedHint": "留空则以主机允许的最快速度运行。",
+        "unlimited": "无限制",
+        "destinationPlaceholder": "/var/lib/libvirt/images/copy.qcow2"
+      },
+      "checkpoints": {
+        "title": "备份点",
+        "description": "检查点会跟踪已更改的磁盘块，用于增量备份。它们不是快照。",
+        "empty": "还没有备份点。",
+        "createdUnknown": "时间未知",
+        "create": {
+          "action": "添加备份点",
+          "title": "添加备份点",
+          "description": "开始跟踪所选磁盘上哪些块发生更改，供以后的增量备份使用。",
+          "submit": "创建",
+          "pending": "正在创建…",
+          "failed": "备份点未添加。",
+          "done": "已添加备份点 {name}",
+          "name": "名称",
+          "problems": {
+            "required": "请输入名称。",
+            "invalid": "请使用字母、数字、点、连字符和下划线，并以字母或数字开头。",
+            "taken": "已存在同名的备份点。"
+          },
+          "notes": "备注",
+          "disks": "磁盘",
+          "noDisks": "请至少选择一个磁盘。",
+          "quiesce": "创建时冻结客户机的文件系统",
+          "quiesceHint": "需要客户机代理。"
+        },
+        "delete": {
+          "action": "删除",
+          "title": "删除 {name}？",
+          "description": "现有磁盘数据会保留，但今后的增量备份无法从此检查点开始。",
+          "confirm": "删除",
+          "pending": "正在删除…",
+          "done": "已删除备份点 {name}",
+          "childrenQuestion": "后续备份点依赖于它。",
+          "children": {
+            "none": "仅此备份点",
+            "children": "连同后续备份点",
+            "children-only": "仅后续备份点"
+          }
+        },
+        "latest": "最新"
+      },
+      "backup": {
+        "title": "备份",
+        "description": "在虚拟机运行时创建完整或增量磁盘备份。备份文件存储在其主机上。",
+        "cancelled": "备份已取消",
+        "incremental": "自 {name} 以来的增量备份",
+        "full": "完整备份",
+        "modes": {
+          "push": "写入主机",
+          "pull": "由客户端拉取",
+          "unknown": "未知"
+        },
+        "cancel": "取消",
+        "starting": "正在启动…",
+        "progress": "{done} / {total}",
+        "create": {
+          "action": "备份",
+          "title": "备份磁盘",
+          "description": "每个磁盘写入为单独的文件，例如 vda.qcow2，期间机器继续运行。",
+          "submit": "开始备份",
+          "pending": "正在启动…",
+          "failed": "备份未启动。",
+          "started": "备份已开始",
+          "directory": "目录",
+          "directoryHint": "机器所在主机上的现有目录。",
+          "directoryInvalid": "请输入 / 下的绝对路径，不能包含“..”或控制字符。",
+          "disks": "磁盘",
+          "noDisks": "请至少选择一个磁盘。",
+          "kind": "复制",
+          "fullHint": "复制每个磁盘的所有块。",
+          "incrementalHint": "仅复制自 {name} 以来更改的内容。",
+          "full": "全部内容",
+          "since": "自 {name} 以来的更改",
+          "mark": "同时添加备份点",
+          "markHint": "保存名为 {name} 的检查点，供下次增量备份使用。",
+          "directoryPlaceholder": "/var/backups/machines"
+        },
+        "descriptionStopped": "将正在运行的机器的磁盘复制到其主机上的目录。启动机器以进行备份。",
+        "unavailable": "无法读取备份。",
+        "running": "正在备份",
+        "fullOnly": "此主机只能进行完整备份：它不跟踪已更改的块。",
+        "emptyTitle": "还没有备份",
+        "emptyDescription": "立即备份，或先添加备份点，使以后的备份仅复制更改的内容。",
+        "emptyStopped": "启动机器以进行备份。",
+        "addPoint": "添加备份点"
+      },
+      "guest": {
+        "title": "客户机文件系统",
+        "hint": "冻结会暂停虚拟机内的磁盘写入，使外部备份保持一致。复制完成后请立即解冻文件系统。",
+        "freeze": "冻结",
+        "thaw": "解冻",
+        "frozen": "{count, plural, other {已冻结 # 个文件系统}}",
+        "thawed": "{count, plural, other {已解冻 # 个文件系统}}",
+        "confirm": {
+          "title": "冻结客户机的文件系统？",
+          "description": "写入磁盘的应用将一直等待，直到你解冻文件系统。",
+          "pending": "正在冻结…"
+        }
+      }
+    },
+    "workflows": {
+      "run": "运行工作流",
+      "description": "在此机器上运行你的一个虚拟机工作流。",
+      "workflow": "工作流",
+      "search": "搜索工作流",
+      "loading": "正在加载工作流…",
+      "loadFailed": "无法加载工作流。",
+      "retry": "重试",
+      "empty": "你没有适用于虚拟机的工作流。",
+      "unavailable": "请求的工作流不可用。请选择其他工作流。",
+      "queuing": "正在排队…",
+      "failed": "无法运行工作流",
+      "failedFallback": "再次启动工作流前请检查运行历史。",
+      "noOwner": {
+        "title": "此机器没有所有者",
+        "description": "工作流只能在属于工作流所有者的机器上运行。"
+      },
+      "otherOwner": {
+        "title": "此机器属于其他账户",
+        "description": "工作流只能在属于工作流所有者的机器上运行。"
+      }
+    },
+    "files": {
+      "source": "文件来源",
+      "home": "主文件夹",
+      "shared": "共享文件夹",
+      "empty": {
+        "title": "没有 SSH 连接",
+        "description": "Rebroid 通过 SSH 浏览此机器中的文件。请在其中安装 SSH 服务器，例如 Ubuntu 上的 openssh-server，然后添加连接。",
+        "askOwner": "Rebroid 通过 SSH 浏览此机器中的文件。有权设置其控制台的用户可以添加连接。",
+        "add": "添加 SSH 连接"
+      }
+    }
+  },
+  "provisioning": {
+    "title": "新建虚拟机",
+    "description": "选择系统和大小。其他设置均以该系统的需求为起点。",
+    "host": "主机",
+    "hostDescription": "机器运行的位置。",
+    "loadFailed": "无法读取主机的存储和网络。",
+    "noPools": "主机没有正在运行的存储可存放机器的磁盘。",
+    "system": {
+      "title": "系统",
+      "description": "决定推荐的硬件和机器的图标。",
+      "families": {
+        "linux": "Linux",
+        "windows": "Windows",
+        "bsd": "BSD",
+        "other": "其他"
+      }
+    },
+    "presets": {
+      "ubuntu": "Ubuntu",
+      "debian": "Debian",
+      "fedora": "Fedora",
+      "rhel": "Red Hat Enterprise Linux",
+      "arch": "Arch Linux",
+      "opensuse": "openSUSE",
+      "linux": "其他 Linux",
+      "windows-11": "Windows 11",
+      "windows-10": "Windows 10",
+      "windows-server": "Windows Server",
+      "freebsd": "FreeBSD",
+      "other": "其他系统"
+    },
+    "name": {
+      "title": "名称",
+      "label": "名称",
+      "placeholder": "Web 服务器",
+      "hostName": "主机上的名称",
+      "hostNameInvalid": "最多 64 个字母、数字、点、下划线和连字符，并以字母或数字开头。"
+    },
+    "size": {
+      "title": "大小",
+      "description": "处理器和内存。以后可以在「硬件」中更改。",
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "custom": "自定义",
+      "customDetail": "自定义 CPU 和内存",
+      "spec": "{vcpus, plural, other {# 个 vCPU}} · {memory}",
+      "recommended": "推荐",
+      "vcpus": "虚拟 CPU",
+      "vcpusDescription": "主机有 {count, plural, other {# 个 CPU}}。",
+      "memory": "内存",
+      "memoryDescription": "主机有 {memory}。"
+    },
+    "disk": {
+      "title": "磁盘",
+      "description": "机器系统所在的位置。",
+      "source": {
+        "new": "新建磁盘",
+        "clone": "镜像的副本",
+        "existing": "现有磁盘",
+        "none": "无磁盘"
+      },
+      "size": "大小",
+      "pool": "存储",
+      "poolSpace": "{name} · {free} 可用",
+      "image": "磁盘镜像",
+      "imagePlaceholder": "选择磁盘镜像",
+      "imagesEmpty": "主机正在运行的存储中没有磁盘镜像。",
+      "volume": "磁盘",
+      "mode": {
+        "linked": "链接",
+        "linkedDescription": "立即可用，仅更改部分占用空间。只要机器存在，镜像就必须保留且不得更改。",
+        "copy": "完整副本",
+        "copyDescription": "独立的磁盘。镜像越大，复制时间越长。"
+      },
+      "grow": "扩容到",
+      "growDescription": "关闭时保持镜像的大小。",
+      "none": "机器从安装镜像启动，在你添加磁盘之前没有可安装的位置。"
+    },
+    "install": {
+      "title": "安装镜像",
+      "description": "机器首先从它启动。",
+      "label": "镜像",
+      "none": "无",
+      "empty": "主机正在运行的存储中没有 ISO 镜像。请在「存储」中上传。"
+    },
+    "network": {
+      "title": "网络",
+      "none": "无网络",
+      "bridge": "主机网桥",
+      "bridgeName": "网桥名称",
+      "change": "更改",
+      "changeLabel": "更改网络",
+      "add": "新建网络",
+      "manage": "管理网络",
+      "states": {
+        "active": "活动",
+        "inactive": "已停止"
+      },
+      "forward": {
+        "isolated": "隔离",
+        "nat": "NAT",
+        "route": "路由",
+        "open": "开放",
+        "bridge": "桥接",
+        "private": "私有",
+        "vepa": "VEPA",
+        "passthrough": "直通",
+        "hostdev": "主机设备",
+        "other": "其他"
+      },
+      "dhcp": "DHCP {span}",
+      "noFacts": "此主机上的 libvirt 网络。",
+      "inactiveDescription": "已停止。如果 libvirt 能够启动它，它会随机器一起启动。",
+      "noneDescription": "机器启动时没有网卡。",
+      "bridgeDescription": "直接连接到主机网桥 {name}。",
+      "fixedIp": "固定 IP 地址",
+      "fixedIpDescription": "网络始终为此机器分配相同的地址。",
+      "fixedIpUnavailable": "此网络不分配地址。",
+      "address": "地址",
+      "mac": "MAC 地址",
+      "macPlaceholder": "自动生成",
+      "dialog": {
+        "title": "选择网络",
+        "description": "{host} 上的网络，以及主机自身的网桥。",
+        "autostart": "{mode} · 随主机启动",
+        "subnet": "子网",
+        "dhcp": "分配的地址",
+        "noDhcp": "无",
+        "device": "网桥设备",
+        "bridgeDetail": "直接连接到主机上的网桥，不经过 libvirt 的网络。",
+        "bridgeNameInvalid": "最多 15 个字母、数字、点、连字符或下划线。",
+        "submit": "使用此网络"
+      }
+    },
+    "advanced": {
+      "title": "高级",
+      "description": "固件、设备和其他硬件详情。",
+      "firmware": "固件",
+      "firmwareOptions": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefi-secure": "UEFI + 安全启动"
+      },
+      "tpm": "TPM 2.0",
+      "tpmDescription": "模拟的安全芯片。",
+      "cpuMode": "CPU 型号",
+      "cpuModes": {
+        "host-passthrough": "主机直通",
+        "host-model": "主机型号"
+      },
+      "diskBus": "磁盘总线",
+      "nicModel": "网卡",
+      "video": "图形",
+      "clock": "时钟",
+      "clocks": {
+        "utc": "UTC",
+        "localtime": "本地时间"
+      },
+      "hyperv": "Hyper-V Enlightenments",
+      "hypervDescription": "Windows 客户机使用的半虚拟化特性。",
+      "guestAgent": "客户机代理通道",
+      "guestAgentDescription": "代理可用时，允许 Rebroid 读取客户机 IP 地址并冻结客户机文件系统。",
+      "sound": "声卡",
+      "autostart": "随主机启动"
+    },
+    "summary": {
+      "title": "摘要",
+      "untitled": "新机器",
+      "system": "系统",
+      "hardware": "硬件",
+      "disk": "磁盘",
+      "image": "启动来源",
+      "network": "网络",
+      "diskNew": "{size} 的新磁盘",
+      "diskClone": "{name} 的副本",
+      "diskLinked": "链接到 {name}",
+      "diskExisting": "{name}",
+      "diskNone": "无",
+      "imageNone": "自身的磁盘",
+      "start": "创建后启动",
+      "create": "创建机器",
+      "creating": "正在创建…",
+      "reviewXml": "审阅 XML",
+      "saveTemplate": "保存为模板",
+      "createShort": "创建",
+      "fixFields": "修正标记的字段"
+    },
+    "problems": {
+      "diskImageMissing": "请选择磁盘镜像。",
+      "diskOrImageMissing": "机器需要磁盘或安装镜像。",
+      "poolMissing": "请选择存储。",
+      "diskTooSmall": "磁盘至少需要 1 GiB。",
+      "memoryTooLow": "{system} 至少需要 {memory}。",
+      "tooManyCpus": "主机允许每台机器最多使用 {count} 个 vCPU。",
+      "tooMuchMemory": "主机有 {memory} 内存。",
+      "templateExistingDisk": "模板不能分发同一个现有磁盘。请改用其副本。",
+      "fixedIpInvalid": "请输入 IPv4 地址，例如 192.168.122.50。",
+      "fixedIpOutside": "请使用网络范围内的地址，且不能是网络自身的地址。",
+      "macInvalid": "请输入单播 MAC 地址，例如 52:54:00:12:34:56。"
+    },
+    "xml": {
+      "title": "审阅 XML",
+      "description": "创建虚拟机前审阅或编辑 libvirt XML。编辑后，XML 将取代表单设置。",
+      "label": "域 XML",
+      "edited": "已编辑",
+      "reset": "重新使用表单",
+      "loading": "正在生成 XML…",
+      "create": "从 XML 创建",
+      "empty": "XML 为空。",
+      "tooLong": "XML 超过 {max, number} 个字符。"
+    },
+    "created": "{name} 已创建。",
+    "createdStarting": "{name} 已创建，正在启动。",
+    "autostartFailed": "无法开启自动启动。",
+    "shortcuts": {
+      "newPool": "新建存储",
+      "upload": "上传到 {pool}"
+    }
+  },
+  "templates": {
+    "title": "模板",
+    "description": "用户可以自行创建的预配置虚拟机。",
+    "browseDescription": "可从模板启动的虚拟机。",
+    "new": "新建模板",
+    "edit": "编辑模板",
+    "empty": "还没有模板",
+    "emptyDescription": "创建模板，让有权限的用户使用预定义的硬件创建虚拟机。",
+    "columns": {
+      "name": "名称",
+      "system": "系统",
+      "hardware": "硬件",
+      "limit": "每人上限",
+      "state": "状态",
+      "host": "主机",
+      "yours": "你的机器"
+    },
+    "enabled": "可用",
+    "disabled": "已隐藏",
+    "unlimited": "无限制",
+    "limit": "{count, plural, other {# 台机器}}",
+    "editAction": "编辑",
+    "deleteAction": "删除",
+    "delete": {
+      "title": "删除 {name}？",
+      "description": "已用它创建的机器会保留。",
+      "confirm": "删除模板",
+      "pending": "正在删除…",
+      "done": "{name} 已删除。"
+    },
+    "form": {
+      "details": "模板",
+      "name": "名称",
+      "namePlaceholder": "Ubuntu 工作站",
+      "descriptionLabel": "描述",
+      "descriptionPlaceholder": "机器的用途",
+      "limit": "每人上限",
+      "limitNone": "无限制",
+      "limitSet": "最多",
+      "enabled": "对用户可用",
+      "enabledDescription": "已禁用的模板仅对管理员可见。",
+      "save": "保存模板",
+      "saving": "正在保存…",
+      "saved": "{name} 已保存。",
+      "nameMissing": "请输入名称。"
+    },
+    "summary": {
+      "disk": {
+        "new": "{size} 的新磁盘",
+        "clone": "镜像的副本",
+        "existing": "现有磁盘",
+        "none": "无磁盘"
+      }
+    },
+    "ownedUnlimited": "已创建 {used} 台",
+    "owned": "{used} / {limit}",
+    "limitReached": "已达上限",
+    "hiddenReason": "该模板已隐藏。",
+    "searchPlaceholder": "搜索模板",
+    "editTemplate": "编辑 {name}",
+    "createFrom": "从 {name} 创建机器",
+    "createMachine": "创建机器",
+    "browseEmpty": "没有可用的模板",
+    "browseEmptyDescription": "管理员可以添加供你创建机器的模板。"
+  },
+  "newMachine": {
+    "templatesDescription": "每个模板决定机器的系统和硬件。",
+    "scratch": "从头创建",
+    "scratchDescription": "自行选择系统、大小、磁盘和网络。",
+    "manageTemplates": "管理模板",
+    "empty": "没有可用的模板",
+    "emptyDescription": "管理员负责提供用于创建机器的模板。",
+    "used": "已使用 {used} / {limit}",
+    "limitReached": "已达上限",
+    "hidden": "已隐藏",
+    "dialog": {
+      "title": "从 {name} 创建",
+      "description": "机器归你所有。以后可以重命名。",
+      "name": "名称",
+      "start": "创建后启动",
+      "create": "创建机器",
+      "creating": "正在创建…"
+    }
+  },
+  "delete": {
+    "action": "删除",
+    "title": "删除 {name}？",
+    "description": "机器的定义、快照和已保存的状态将从主机中移除。此操作无法撤销。",
+    "loading": "正在读取机器的磁盘…",
+    "disks": "磁盘",
+    "disksDescription": "所选磁盘将随虚拟机一起删除。未选择的磁盘会保留在其存储中。",
+    "noDisks": "机器没有磁盘。",
+    "sharedWith": "也被 {names} 使用",
+    "notDeletable": "你无权删除",
+    "noVolume": "不在 libvirt 存储中",
+    "cdrom": "安装镜像",
+    "running": "机器正在运行。",
+    "forceOff": "先强制关机",
+    "forceOffDescription": "相当于直接断电：客户机中未保存的工作会丢失。",
+    "forceOffPending": "正在关闭…",
+    "confirm": "删除机器",
+    "pending": "正在删除…",
+    "done": "{name} 已删除。",
+    "partial": "{name} 已删除，但{count, plural, other {有 # 个磁盘}}无法删除：{names}。"
+  }
+}

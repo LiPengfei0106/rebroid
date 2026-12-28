@@ -1,4 +1,5 @@
 {
+  "skipReason": "{reason, select, androidOff {Android 已关闭。} virtualMachinesOff {虚拟机功能已关闭。} virtualMachineLost {虚拟机已被删除，或不再归你所有。} hostRemoved {虚拟机所在的主机已从 Rebroid 中移除。} hostAway {虚拟机所在的主机未连接。} virtualMachineBusy {该虚拟机上有另一个运行正在进行。} deviceLost {设备已被移除，或不再归你所有。} deviceBusy {该设备上有另一个运行正在进行。} dockerOff {Docker 已关闭或不可用。} containerEngineAway {容器引擎没有响应。} containerLost {没有使用此名称的容器。} containerProtected {该容器属于 Rebroid。} containersUnidentified {Rebroid 无法判断哪些容器是它自己的。} containerBusy {该容器上有另一个运行正在进行。} containerNotAllowed {你的账户无法在容器上运行此工作流。只有管理员可以。} accountNotAllowed {你的账户无法在该机器上运行此工作流。} other {该工作流适用于其他类型的机器。}}",
   "options": {
     "workflowSummary": "{count, plural, other {# 个步骤}} · {id}",
     "verifiedConnection": "已验证连接",
@@ -10,7 +11,7 @@
     "untitledName": "新建工作流计划",
     "cannotCreate": "无法创建计划",
     "missingWorkflow": "在安排计划之前选择一个可用的工作流。",
-    "missingDevice": "在为此工作流安排计划之前，添加一个属于你的目标设备。",
+    "missingMachine": "没有可以为其计划工作流的机器。",
     "updated": "计划已更新",
     "created": "计划已创建",
     "saveFailed": "无法保存计划"
@@ -37,12 +38,11 @@
   "form": {
     "editTitle": "编辑计划",
     "newTitle": "新建计划",
-    "descriptionForWorkflow": "在设备上按设定时间运行 {workflow}。",
-    "description": "选择工作流、目标设备和计划。",
-    "deviceLegend": "设备",
+    "descriptionForWorkflow": "按设定时间运行 {workflow}。",
+    "description": "选择工作流、机器和计划。",
     "descriptionAndTags": "描述和标签",
     "detailsLegend": "计划详情",
-    "workflowLegend": "工作流和目标",
+    "workflowLegend": "工作流和机器",
     "workflowLabel": "工作流",
     "workflowHint": "按名称、描述、ID 或标签搜索。",
     "workflowMissing": "此工作流已不可用。请选择其他工作流。",
@@ -56,10 +56,8 @@
   "fields": {
     "enabled": "已启用",
     "enabledDescription": "按此计划自动运行。",
-    "target": "目标设备",
-    "targetHint": "按名称、包名、镜像或 ID 搜索。",
-    "targetMissing": "此设备已不可用。请选择其他设备。",
-    "searchDevices": "搜索设备",
+    "containerByName": "计划运行时会使用当时具有此名称的容器。",
+    "containerMissing": "目前没有使用此名称的可用容器。",
     "externalNote": "计划运行时该设备需要一个已验证的连接，除非你允许由工作流连接它。",
     "startIfNeeded": "如需要则启动应用",
     "startIfNeededOn": "每次计划运行都可以在应用已停止时启动它。",
@@ -82,11 +80,12 @@
     "title": "暂无计划",
     "newWorkflow": "新建工作流",
     "createDevice": "创建虚拟设备",
-    "viewDevices": "查看设备",
-    "description": "选择工作流、设备和运行时间。",
-    "missingBoth": "计划需要一个工作流和一个目标设备。",
+    "viewDevices": "查看机器",
+    "viewContainers": "查看容器",
+    "description": "选择工作流、机器和运行时间。",
+    "missingBoth": "计划需要一个工作流和一台机器。",
     "missingWorkflow": "在添加计划之前先创建工作流。",
-    "missingDevice": "选择一个属于你的目标，以按计划运行工作流。"
+    "missingMachine": "没有可以为其计划工作流的机器。"
   },
   "table": {
     "enableNamed": "启用 {name}",
@@ -100,6 +99,7 @@
       "enabled": "已启用"
     },
     "verifiedAttachmentRequired": "需要已验证的关联",
+    "container": "Docker 容器",
     "profile": "{name} / {mode, select, persistent {持久} temporary {临时} other {{mode}}}",
     "noRunScheduled": "无计划运行",
     "queueing": "排队中…",
@@ -110,11 +110,13 @@
     "deleteSelected": "删除所选 ({count, number})",
     "edit": "编辑",
     "runNow": "立即运行",
+    "enable": "启用",
+    "disable": "禁用",
+    "openWorkflow": "打开工作流",
     "delete": "删除"
   },
   "toolbar": {
     "searchPlaceholder": "搜索计划",
-    "searchScope": "计划",
     "searchDetail": "计划",
     "anyState": "任何状态",
     "enabling": "启用中…",
@@ -128,9 +130,7 @@
   },
   "page": {
     "itemPlural": "个计划",
-    "section": "自动化",
-    "title": "计划",
-    "description": "在目标设备上自动运行工作流。",
+    "description": "在机器上自动运行工作流。",
     "newSchedule": "新建计划",
     "deleteTitle": "删除 {name}？",
     "deleteTitleFallback": "删除计划？",

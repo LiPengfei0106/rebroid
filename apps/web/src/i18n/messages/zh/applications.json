@@ -1,5 +1,6 @@
 {
   "apks": {
+    "description": "用于启动设备的应用包。",
     "audience": {
       "account": "仅自己",
       "shared": "所有 APK 库用户"
@@ -40,10 +41,9 @@
     },
     "refreshFailed": "无法刷新 APK",
     "library": {
-      "section": "管理",
       "title": "APK 审核",
       "loadFailed": "无法加载已上传的 APK。",
-      "backToDevices": "前往设备",
+      "backToDevices": "前往机器",
       "refreshFailed": "无法刷新 APK 审核。",
       "actionFailed": "APK 操作失败。",
       "skippedEntry": "{name} · {reason}",
@@ -59,8 +59,8 @@
       "refresh": "刷新 APK 审核",
       "selectionLimit": "每次操作最多选择 {max, number} 个 APK。",
       "review": "审核 {name}",
-      "emptyTitle": "没有待审核的 APK",
-      "emptyDescription": "有人上传 Android 包后，其检查结果会显示在这里。",
+      "emptyTitle": "还没有 APK",
+      "emptyDescription": "上传的 Android 包及其检查结果会显示在这里。",
       "columns": {
         "apk": "APK",
         "shared": "共享",
@@ -79,6 +79,12 @@
         "none": "没有可用的操作",
         "clearSelection": "清除选择",
         "done": "完成"
+      },
+      "rowMenu": {
+        "details": "查看详情",
+        "blockSelected": "屏蔽所选（{count, number}）",
+        "unblockSelected": "取消屏蔽所选（{count, number}）",
+        "deleteSelected": "删除所选（{count, number}）"
       },
       "actionDialog": {
         "title": "{action}？",
@@ -144,7 +150,7 @@
     "catalog": {
       "title": "APK 库",
       "loadFailed": "无法加载你可用的 APK。",
-      "backToDevices": "前往设备",
+      "backToDevices": "前往机器",
       "allApks": "所有 APK",
       "refreshFailed": "无法刷新 APK 库。",
       "empty": {
@@ -162,6 +168,7 @@
       "staleDescription": "显示的是你上次加载的包。",
       "unavailable": "该 APK 在你的库中不可用。",
       "view": "查看 {name}",
+      "viewDetails": "查看详情",
       "retry": "重试",
       "details": {
         "sharedDescription": "所有拥有 APK 库访问权限的用户都可以使用此文件。",
@@ -265,9 +272,12 @@
       "back": "查看虚拟设备"
     },
     "lifecycle": {
+      "keepRunning": "保持运行",
+      "keepRunningDescription": "设备会一直运行，直到有人将其停止。",
       "inactivityTimeout": "无活动超时",
-      "inactivityTimeoutDescription": "空闲秒数。使用 -1 可保持运行。",
-      "secondsSuffix": "秒",
+      "inactivityTimeoutDescription": "设备在这段时间内无人使用后会停止。",
+      "inactivityTimeoutKeepRunning": "关闭「保持运行」以设置超时。",
+      "minutes": "分钟",
       "ramLimit": "内存上限",
       "resetRamLimit": "将内存上限重置为默认值",
       "ramLimitDescription": "单位为 MB。留空使用默认值。",
@@ -280,10 +290,7 @@
       "defaultPlaceholder": "默认"
     },
     "containerRuntime": {
-      "image": "镜像",
-      "imageDescription": "用于启动此受管应用运行时的容器镜像。",
-      "arguments": "容器参数",
-      "argumentsDescription": "可选的 Docker Cmd 覆盖。对于否则会立即退出的镜像，请使用长时间运行的命令，例如 sleep infinity。"
+      "arguments": "容器参数"
     },
     "deviceForm": {
       "defaultTag": "默认",
@@ -313,7 +320,7 @@
         "useApkIcon": "使用 APK 图标",
         "iconFallback": "应用",
         "label": "名称",
-        "description": "显示在设备列表和观看器中。至少 2 个字符。",
+        "description": "显示在设备列表和观看端中。至少 2 个字符。",
         "placeholder": "例如：收银测试",
         "iconInput": "应用图标",
         "preparingIcon": "正在准备…",
@@ -349,51 +356,17 @@
     "networkPolicy": {
       "title": "网络访问",
       "description": "选择此设备可以连接的位置。Rebroid 服务始终可访问。",
-      "needsInternet": "需要联网权限。",
-      "outboundAccess": "出站访问",
-      "mode": {
-        "approved": "仅允许的目标",
-        "internet": "仅互联网",
-        "unrestricted": "不受限制"
-      },
-      "modeDescription": {
-        "approved": "Rebroid 服务以及你在下方列出的目标。",
-        "internet": "互联网，但不包括你的本地网络或其它私有网络。",
-        "unrestricted": "任何目标，包括你的本地网络。"
-      },
-      "modeDescriptionNoInternet": "{description}「仅互联网」和「不受限制」需要联网权限。",
-      "allowedLocal": "允许的本地目标",
-      "allowed": "允许的目标",
-      "count": "{count, plural, other {# 个目标}}",
-      "editAsText": "以文本编辑",
-      "addLabel": "添加 IPv4 目标",
+      "approvedDescription": "Rebroid 服务以及你在下方列出的目标。",
       "entryDescription": {
         "approved": "一个地址或 CIDR 范围。可一次粘贴多个，用逗号或空格分隔。",
         "internet": "此设备仍可访问的本地地址，例如打印机或服务器。可一次粘贴多个，用逗号或空格分隔。"
       },
-      "add": "添加",
       "rebroidServices": "Rebroid 服务",
-      "rebroidServicesDescription": "API、显示服务和平台默认值",
-      "editLocalTitle": "编辑允许的本地目标",
-      "editTitle": "编辑允许的目标",
-      "editDescription": "保存会替换整个列表。保存页面后生效。",
-      "useList": "使用列表"
+      "rebroidServicesDescription": "API、显示服务和平台默认值"
     },
     "egressRoute": {
       "title": "互联网路由",
-      "description": "此设备如何访问互联网。ADB、显示服务以及其它 Rebroid 服务始终直连，此服务器所连接网络上的本地地址也同样直连。",
-      "direct": "直连",
-      "summary": "{name} · {state}",
-      "loadFailed": "无法加载出口网关。",
-      "headingSeparator": "：",
-      "noPermission": "你需要出口网关权限才能更改互联网路由。",
-      "gateway": "网关",
-      "gatewayDescription": "同一网关上的设备共享其出口 IP。",
-      "mode": {
-        "gateway": "经出口网关",
-        "directDescription": "经服务器自身的互联网连接。",
-        "gatewayDescription": "经 VPN 容器。如果网关不可用，设备将无法访问互联网。"
-      },
+      "description": "选择此设备访问互联网的方式。Rebroid 服务以及主机本地网络上的地址始终直连。",
       "noTraffic": {
         "title": "网关未承载任何流量",
         "description": "此设备可能只能访问允许的本地地址，而这些地址始终直连。要让流量使用网关，请在网络访问下选择「仅互联网」或「不受限制」，或批准一个互联网目标。"
@@ -407,52 +380,6 @@
         "description": "{state}。{detail} {nextStep}",
         "nextStepChange": "在此期间如需使用服务器自身的连接，请将互联网路由设为「直连」并保存。",
         "nextStepAdmin": "平台管理员可以在「网络」中检查该网关。"
-      },
-      "added": {
-        "title": "已添加 {name}",
-        "description": "Rebroid 正在连接该容器。隧道建立后会显示为「已连接」。"
-      },
-      "card": {
-        "add": "添加网关",
-        "loadFailed": "无法加载出口网关",
-        "retry": "重试",
-        "emptyTitle": "还没有出口网关",
-        "emptyManage": "在你运行的 VPN 容器上添加一个，然后在此选择。",
-        "emptyAdmin": "平台管理员可以在「网络」中添加一个。",
-        "change": "更改",
-        "choose": "选择",
-        "changeLabel": "更改网关",
-        "chooseLabel": "选择网关",
-        "manage": "管理出口网关",
-        "noneChosenTitle": "未选择网关",
-        "noneChosenDescription": "选择此设备访问互联网所用的网关。",
-        "previous": "原为 {name}"
-      },
-      "state": {
-        "connected": {
-          "label": "已连接",
-          "description": "VPN 容器正在运行，此网关上的设备通过它访问互联网。"
-        },
-        "reconnecting": {
-          "label": "正在重新连接",
-          "description": "Rebroid 正在连接 VPN 容器。连接成功之前，此网关上的设备无法访问互联网。"
-        },
-        "container-stopped": {
-          "label": "容器已停止",
-          "description": "VPN 容器未运行。容器运行之前，此网关上的设备无法访问互联网。"
-        },
-        "tunnel-down": {
-          "label": "隧道中断",
-          "description": "VPN 容器正在运行，但其隧道已中断。隧道恢复之前，此网关上的设备无法访问互联网。"
-        },
-        "setup-required": {
-          "label": "需要设置",
-          "description": "在你修改 VPN 容器之前，Rebroid 无法将其挂载。在此之前，此网关上的设备无法访问互联网。"
-        },
-        "failed": {
-          "label": "失败",
-          "description": "Rebroid 无法设置该网关，正在不断重试。连接成功之前，此网关上的设备无法访问互联网。"
-        }
       }
     }
   },
@@ -466,15 +393,13 @@
     "form": {
       "title": "创建虚拟设备",
       "description": "一个独立的 Android 环境。现在添加 APK，或稍后再安装应用。",
-      "devicesSection": "设备",
       "displayKind": {
         "phone": "手机",
         "tablet": "平板",
         "custom": "自定义显示"
       },
       "networkSummary": {
-        "restricted": "仅允许的目标",
-        "unrestricted": "不受限制的互联网访问"
+        "restricted": "仅允许的目标"
       },
       "chooseGateway": "选择一个网关，或让设备保持直连。",
       "reviewFields": "请检查标出的字段后重试。",
@@ -504,7 +429,7 @@
       "opening": "正在打开…",
       "creating": "正在创建…",
       "replaceTitle": "替换你已输入的内容？",
-      "replaceDescription": "表单已根据 {file} 重新填写。你在此处输入或更改的值，以及所选的 APK 和图标，都会被替换。",
+      "replaceDescription": "导入 {file} 会替换当前表单中的值，包括所选的 APK 和图标。",
       "replaceFileFallback": "该文件",
       "replaceConfirm": "替换",
       "replaceCancel": "保留我的值"
@@ -552,8 +477,6 @@
       "notes": "{count, plural, =0 {就绪} other {# 条备注}}",
       "creatingDevice": "正在创建设备…",
       "label": "新设备摘要",
-      "discard": "放弃",
-      "showDetails": "显示将要创建的内容",
       "newDevice": "新设备",
       "display": "显示",
       "displaySize": "{width, number, ::group-off} × {height, number, ::group-off}",
@@ -563,7 +486,7 @@
     },
     "environment": {
       "title": "Android 环境",
-      "description": "已设置为平台默认值。只更改此设备需要的内容。",
+      "description": "这些设置使用平台默认值。如果此设备需要不同的设置，请覆盖它们。",
       "image": "Android 镜像",
       "display": "显示",
       "defaultDisplay": "使用默认显示。",
@@ -591,7 +514,7 @@
       "title": "运行时参数",
       "effective": "生效的参数",
       "copyEffective": "复制生效的参数",
-      "effectiveHint": "包含你的覆盖值。GPU 渲染在「管理 → Android 默认值」中设置，并在启动时生效。",
+      "effectiveHint": "包含你的覆盖值。GPU 渲染在「管理 → Android → 默认值」中设置，并在启动时生效。",
       "redroidLabel": "额外的 ReDroid 参数",
       "containerLabel": "容器参数",
       "redroidHint": "覆盖匹配的 androidboot 或 property 值，例如 FPS 或代理设置。受管 ADB 使用 TCP 端口 5555。",
@@ -648,7 +571,7 @@
       "title": "已根据 {file} 填写",
       "applied": "该文件设置了{settings}。其它所有项保持默认值。",
       "nothingApplied": "该文件中没有此表单可用的值，因此所有字段都保持默认值。",
-      "reviewHint": "请检查运行时参数和网络设置，然后创建设备。在创建之前不会发生任何更改。",
+      "reviewHint": "创建设备之前，请检查运行时参数和网络设置。",
       "missingApk": "<strong>未找到 APK。</strong> 该文件要求 {apk}，但你的 APK 库中没有它。请在「应用」部分上传或选择它，或不使用它直接创建设备。",
       "apkWithPackage": "{file}（{package}）",
       "apkByHash": "SHA-256 为 {hash}… 的 APK",
@@ -719,10 +642,6 @@
     }
   },
   "detail": {
-    "breadcrumbs": {
-      "devices": "设备",
-      "appFallback": "应用"
-    },
     "views": {
       "overview": "概览",
       "configuration": "配置",
@@ -748,8 +667,8 @@
       "androidDevice": "Android 设备"
     },
     "placement": {
-      "moveTop": "将观看器移到顶部",
-      "moveRight": "将观看器移到右侧"
+      "moveTop": "将观看端移到顶部",
+      "moveRight": "将观看端移到右侧"
     },
     "streamIssue": {
       "title": "最近一次串流问题",
@@ -765,7 +684,7 @@
     },
     "streaming": {
       "title": "串流设置",
-      "description": "观看器画质、传输方式和音频。码率在你暂停编辑时生效。",
+      "description": "观看端画质、传输方式和音频。码率在你暂停编辑时生效。",
       "metricsDisplay": "指标显示",
       "staleSample": "过期的采样，时间",
       "sampleTaken": "采样时间"
@@ -773,12 +692,12 @@
     "workspace": {
       "privateTitle": "运行时工具仅限私有",
       "privateCopyDescription": "使用「复制到我的应用」即可用此应用的独立副本使用运行时工具。",
-      "privateOwnerDescription": "只有应用所有者可以使用这些运行时工具。"
+      "privateOwnerDescription": "只有设备所有者可以使用这些工具。"
     },
     "viewerPane": {
       "privateTitle": "实时显示仅限私有",
       "privateCopyDescription": "使用「复制到我的应用」创建一个拥有独立实时显示的应用副本。",
-      "privateOwnerDescription": "只有应用所有者可以打开此实时显示。"
+      "privateOwnerDescription": "只有设备所有者可以打开其实时显示。"
     },
     "network": {
       "unavailableTitle": "网络访问设置不可用",
@@ -819,8 +738,6 @@
       "adminViewTitle": "管理员视图",
       "adminViewDescription": "归 {owner} 所有。运行时交互受到限制。",
       "anotherUser": "其他用户",
-      "activityUnavailableTitle": "活动不可用",
-      "activityUnavailableDescription": "审计活动仅对平台管理员可用。",
       "logsTitle": "应用日志",
       "logsDescription": "查看启动输出和 Android 日志。",
       "diagnosticsUnavailableTitle": "诊断不可用",
@@ -852,150 +769,6 @@
       "start": "启动"
     }
   },
-  "devices": {
-    "title": "设备",
-    "allDevices": "所有设备",
-    "results": "设备结果",
-    "loading": "正在加载设备",
-    "refresh": "刷新设备",
-    "retry": "重试",
-    "retrying": "正在重试…",
-    "count": "{count, plural, other {# 台设备}}",
-    "countAvailable": "{count, plural, other {可用结果中有 # 台设备}}",
-    "source": {
-      "managed": "虚拟设备",
-      "external": "外部"
-    },
-    "packageMatch": {
-      "apk": "APK · {value}",
-      "package": "包 · {value}"
-    },
-    "action": {
-      "details": "查看详情",
-      "openLiveScreen": "打开实时屏幕",
-      "start": "启动",
-      "verify": "验证设备",
-      "reconnect": "重新连接"
-    },
-    "add": {
-      "any": "添加设备",
-      "managed": "创建虚拟设备",
-      "external": "连接现有设备"
-    },
-    "addTile": {
-      "managed": "新建虚拟设备",
-      "external": "连接手机"
-    },
-    "sections": {
-      "managed": "虚拟设备",
-      "external": "外部设备"
-    },
-    "selection": {
-      "done": "完成",
-      "select": "选择",
-      "selectManaged": "选择虚拟设备"
-    },
-    "search": {
-      "placeholder": "搜索设备",
-      "label": "按设备名称、APK 或包搜索"
-    },
-    "filters": {
-      "button": "筛选与排序",
-      "title": "筛选与排序设备",
-      "description": "更改立即生效。",
-      "source": {
-        "label": "管理方式",
-        "all": "所有来源",
-        "managed": "虚拟设备",
-        "external": "外部"
-      },
-      "status": {
-        "label": "状态",
-        "all": "所有状态",
-        "running": "运行中",
-        "stopped": "已停止",
-        "working": "进行中",
-        "error": "需要处理",
-        "ready": "已验证并连接",
-        "disconnected": "已断开",
-        "verification": "需要验证"
-      },
-      "owner": {
-        "label": "所有权",
-        "all": "所有所有者",
-        "mine": "归我所有",
-        "others": "归他人所有"
-      },
-      "sort": {
-        "label": "排序方式",
-        "smart": "智能",
-        "name": "名称 A–Z",
-        "descending": "名称 Z–A",
-        "running": "运行中优先",
-        "recent": "最近打开"
-      },
-      "view": {
-        "label": "视图",
-        "gallery": "画廊",
-        "list": "列表"
-      }
-    },
-    "pagination": {
-      "label": "{section} 分页",
-      "previous": "上一页",
-      "next": "下一页",
-      "page": "第 {page, number} 页，共 {total, number} 页"
-    },
-    "unavailable": {
-      "external": "无法加载外部设备",
-      "managed": "无法加载虚拟设备",
-      "all": "设备列表不可用",
-      "refreshFailed": "无法刷新设备列表",
-      "partialDescription": "正在显示可用设备。状态可能已过时。",
-      "description": "请重试以加载设备列表。"
-    },
-    "empty": {
-      "title": "还没有设备",
-      "description": "你有权访问的设备会显示在这里。",
-      "descriptionAny": "创建一个虚拟 Android 设备，或连接你已有的手机或虚拟机。",
-      "descriptionManaged": "为你的工作创建一个虚拟 Android 设备。你可以选择一个 APK 进行安装。",
-      "descriptionExternal": "连接你已有的 Android 手机或虚拟机。"
-    },
-    "noResults": {
-      "title": "没有匹配的设备",
-      "titleAvailable": "可用设备中没有匹配项",
-      "description": "请尝试其他设备名称、APK 或包，或清除当前筛选条件。",
-      "clear": "清除搜索和筛选条件"
-    },
-    "row": {
-      "select": "选择 {name}（{id}）",
-      "actionsFor": "{name} 的操作",
-      "configuration": "配置",
-      "exportDefinition": "导出定义",
-      "copyToMine": "复制到我的设备",
-      "stop": "停止…",
-      "delete": "删除…",
-      "cancelAndDelete": "取消并删除…"
-    },
-    "tile": {
-      "screenOf": "{name} 的屏幕",
-      "open": "打开 {name}",
-      "openWithId": "打开 {name}（{id}）",
-      "quickAction": "{action} — {name}"
-    },
-    "chooser": {
-      "title": "添加设备",
-      "options": "设备设置选项",
-      "managed": {
-        "title": "创建虚拟设备",
-        "description": "启动由 Rebroid 管理的新 Android 环境。你可以选择一个 APK 进行安装。"
-      },
-      "external": {
-        "title": "连接现有设备",
-        "description": "注册你已有的 Android 手机或虚拟机，然后验证其连接。"
-      }
-    }
-  },
   "externalDevices": {
     "serviceFallback": "请在设备服务可用时重试。",
     "availability": {
@@ -1005,13 +778,12 @@
       },
       "feature_disabled": {
         "title": "外部设备已关闭",
-        "detail": "在功能管理中启用「外部设备」以允许注册和连接。"
+        "detail": "在「系统 → 功能」中启用「外部设备」以允许注册和连接。"
       },
       "broker_unavailable": {
         "title": "ADB 代理不可用",
         "detail": "Rebroid 无法确认该代理可访问且接受其配置。请检查代理服务和共享密钥。"
       },
-      "featureManagement": "功能管理",
       "checking": "正在检查…",
       "checkAgain": "再次检查代理",
       "contactAdministrator": "请联系你的 Rebroid 管理员以恢复外部设备访问。"
@@ -1067,12 +839,12 @@
         "second": "支持第二显示，但尚未提供"
       },
       "foundByBroker": {
-        "dex": "设备代理发现了 DeX，但此控制台未保存该信息。请更新编排器，然后断开并重新连接设备。",
-        "second": "设备代理发现了第二显示，但此控制台未保存该信息。请更新编排器，然后断开并重新连接设备。"
+        "dex": "已检测到 DeX，但它在此控制台中不可用。请更新编排器，然后重新连接设备。",
+        "second": "已检测到第二显示，但它在此控制台中不可用。请更新编排器，然后重新连接设备。"
       },
       "verifiedBefore": {
         "dex": "此连接在检查 DeX 之前已完成验证。请断开并重新连接设备，以便在实时屏幕上提供该选项。",
-        "second": "此连接在检查第二显示之前已完成验证。请断开并重新连接设备，以便在实时屏幕上提供该选项。"
+        "second": "尚未检查第二显示。请重新连接设备，以便在观看端中使用它。"
       }
     },
     "desktopMode": {
@@ -1105,7 +877,7 @@
     },
     "remember": {
       "title": "记住 {name}？",
-      "description": "下次连接时，Rebroid 会检查保存在 {name} 上的密钥，而不再要求输入验证码。",
+      "description": "下次，Rebroid 会使用存储在设备上的密钥自动验证 {name}。",
       "warning": "只记住你自己控制的设备。任何拥有 {name} shell 访问权限的人都能读取该密钥。",
       "failedTitle": "未能记住设备",
       "cancel": "暂不",
@@ -1154,8 +926,8 @@
         "rememberedUntil": "{verified} 已记住：在 {until, date, medium} 之前，连接时会跳过验证。"
       },
       "needsEnroll": "请拥有「登记外部设备」权限的管理员验证此连接。",
-      "needsUse": "需要「使用外部设备」权限才能连接并打开观看器。",
-      "ownerOnly": "设备所有者可以连接并打开观看器。"
+      "needsUse": "需要「使用外部设备」权限才能连接并打开观看端。",
+      "ownerOnly": "设备所有者可以连接并打开观看端。"
     },
     "connection": {
       "codeMismatch": "验证未完成。请核对 Shell 通知中的六位数字后重试。",
@@ -1170,16 +942,16 @@
       "checkConnection": "检查连接",
       "cancelConnection": "取消连接",
       "disconnect": "断开连接",
-      "rememberDevice": "记住设备…",
+      "rememberDevice": "记住设备",
       "stopRemembering": "停止记住",
-      "forgetDevice": "忘记设备…",
+      "forgetDevice": "忘记设备",
       "connectFailedTitle": "无法连接到设备",
       "actionFailedTitle": "设备操作失败",
       "openLiveScreen": "打开实时屏幕",
       "unavailableTitle": "外部设备连接不可用",
       "unavailable": "外部设备连接不可用。",
       "notRememberedTitle": "未能记住设备",
-      "notRememberedDescription": "Rebroid 无法将其密钥保存到设备上。下次你需要再次验证。",
+      "notRememberedDescription": "无法记住该设备。下次你需要再次验证。",
       "codeLabel": "验证码",
       "codeDescription": "输入或粘贴全部六位数字以自动验证。",
       "tryAgain": "重试",
@@ -1239,7 +1011,6 @@
       "openConnection": "打开连接",
       "connectionRequired": "连接并验证此设备后才能使用此工具。",
       "noWorkflows": "请先创建一个已保存的工作流，以便在此设备上运行。",
-      "viewUnavailable": "此视图不适用于此设备。正在显示概览。",
       "checkingConnection": "正在检查连接…"
     }
   },
@@ -1255,7 +1026,7 @@
     "connecting": "正在连接…",
     "connect": "连接",
     "connectionDetails": "连接详情",
-    "reconnectViewer": "重新连接观看器",
+    "reconnectViewer": "重新连接观看端",
     "chooseDisplay": {
       "title": "选择显示",
       "description": "此手机可以在单独的桌面上运行 Samsung DeX。只会串流你选择的显示。"
@@ -1271,7 +1042,7 @@
       "description": "切换会重启串流。"
     },
     "displayGroup": "设备显示",
-    "unavailableTitle": "观看器不可用",
+    "unavailableTitle": "观看端不可用",
     "grantFailed": "请检查设备连接后重试。",
     "actionFailed": {
       "title": "设备操作失败",
@@ -1310,62 +1081,36 @@
     "bulkResult": {
       "start": {
         "failedTitle": "部分应用未能启动",
-        "failedDescription": "{count, plural, other {# 个启动请求失败。}}",
         "requested": "已请求启动所选应用"
       },
       "stop": {
         "failedTitle": "部分应用未能停止",
-        "failedDescription": "{count, plural, other {# 个停止请求失败。}}",
         "requested": "已请求停止所选应用"
       },
       "delete": {
         "failedTitle": "部分应用未能删除",
-        "failedDescription": "{count, plural, other {# 个删除请求失败。}}",
         "requested": "已请求移除所选应用"
       }
     },
     "dialog": {
-      "stopBulkTitle": "{count, plural, other {停止所选的 # 个应用？}}",
-      "deleteBulkTitle": "{count, plural, other {删除所选的 # 个应用？}}",
       "stopTitle": "停止 {name}？",
       "deleteTitle": "删除 {name}？",
       "selectedApp": "所选应用",
-      "selectedApps": "所选应用",
       "stop": "停止应用",
       "delete": "删除应用",
-      "stopBulk": "停止应用",
-      "deleteBulk": "删除应用",
       "deleteWithData": "永久删除该应用及已保存的配置数据。",
       "deleteKeepData": "从 Rebroid 中永久移除该应用。已保存的配置数据会尽可能保留。",
-      "deleteBulkWithData": "永久删除所选应用及已保存的配置数据。",
-      "deleteBulkKeepData": "从 Rebroid 中永久移除所选应用。已保存的配置数据会尽可能保留。",
-      "sendingStop": "正在发送停止请求…",
-      "sendingDelete": "正在发送删除请求…",
+      "deleteBulkWithData": "Android 设备会连同其已保存的配置数据一起删除。",
+      "deleteBulkKeepData": "Android 设备会从 Rebroid 中移除。其已保存的配置数据会尽可能保留。",
       "stopping": "正在停止…",
-      "deleting": "正在删除…",
-      "progress": "{accepted, number} 已接受 · {pending, number} 待处理 · {failed, number} 失败"
-    },
-    "selection": {
-      "actions": "操作",
-      "menuLabel": "受管设备操作",
-      "start": "{count, plural, other {启动 # 项}}",
-      "stop": "{count, plural, other {停止 # 项}}",
-      "delete": "{count, plural, other {删除 # 项}}",
-      "selectAll": "全选",
-      "clearSelection": "清除选择"
+      "deleting": "正在删除…"
     },
     "item": {
       "unknownOwner": "未知所有者",
       "startNamed": "启动 {name}",
       "stopNamed": "停止 {name}",
       "start": "启动",
-      "stop": "停止",
-      "openLiveScreen": "打开实时屏幕",
-      "stopDevice": "停止设备…",
-      "startDevice": "启动设备",
-      "exportDefinition": "导出定义",
-      "cancelAndDelete": "取消并删除…",
-      "deleteDevice": "删除设备…"
+      "stop": "停止"
     }
   },
   "manage": {
@@ -1412,7 +1157,7 @@
       "trafficApproved": "{count, plural, =0 {仅允许的目标。} other {仅允许的目标，另加 # 个额外目标。}}",
       "network": "网络",
       "runtimeArguments": "运行时参数",
-      "argsRedroid": "在「管理 → Android 默认值」中设置 Android GPU 渲染。",
+      "argsRedroid": "在「管理 → Android → 默认值」中设置 Android GPU 渲染。",
       "argsGeneric": "可选的 Docker 命令覆盖。如果镜像否则会退出，请使用长时间运行的命令。"
     },
     "network": {
@@ -1500,7 +1245,7 @@
         "container_exited": "容器已退出",
         "container_oom_killed": "内存不足",
         "container_missing": "容器不存在",
-        "startup_command_finished": "命令立即结束",
+        "startup_command_finished": "在 Android 完成启动之前退出",
         "container_engine_unavailable": "容器引擎不可用",
         "operation_timed_out": "超时",
         "lifecycle_interrupted": "被重启中断",
@@ -1516,8 +1261,8 @@
       },
       "startupFinished": {
         "title": "应用启动后立即停止",
-        "withCommand": "容器命令立即结束。受管应用需要长时间运行的主进程。请更改运行时参数，然后重新启动应用。",
-        "withoutCommand": "运行时镜像的默认命令立即结束。像 ubuntu 这样的普通镜像需要「sleep infinity」这类长时间运行的命令。请添加运行时参数，然后重新启动应用。"
+        "withCommand": "容器在 Android 完成启动之前结束，且没有错误代码。当某个启动步骤失败时，例如被容器安全配置档阻止，Android 的 init 也会以这种方式结束。请检查容器安全配置档和运行时参数，然后重新启动应用。",
+        "withoutCommand": "容器在 Android 完成启动之前结束，且没有错误代码。当某个启动步骤失败时，例如被容器安全配置档阻止，Android 的 init 也会以这种方式结束。像 ubuntu 这样的普通镜像需要「sleep infinity」这类长时间运行的命令。请添加运行时参数，然后重新启动应用。"
       },
       "containerMissing": {
         "title": "应用容器不存在",
@@ -1525,7 +1270,7 @@
       },
       "exitedRunning": {
         "title": "应用意外停止",
-        "description": "应用运行期间容器退出了。请重新启动；如果反复停止，请检查日志。"
+        "description": "设备意外停止。请重新启动；如果反复停止，请检查日志。"
       },
       "exitedStarting": {
         "title": "应用在启动过程中停止",
@@ -1557,7 +1302,7 @@
           "recreate": "未能在时限内重建运行时",
           "runtime": "未能在时限内保持应用运行"
         },
-        "description": "操作未在其截止时间之前完成。{startAgain} 如果持续超时，请检查主机负载和日志。"
+        "description": "操作超时。{startAgain} 如果问题仍然存在，请检查主机负载和日志。"
       },
       "interrupted": {
         "title": {
@@ -1617,7 +1362,7 @@
   "registerDevice": {
     "dialog": {
       "title": "连接现有设备",
-      "pairedDescription": "给已配对的设备起个名字并注册它。接下来连接并验证它，以打开观看器。",
+      "pairedDescription": "给已配对的设备起个名字并注册它。接下来连接并验证它，以打开观看端。",
       "connectDescription": "通过 Wi-Fi 配对 Android 手机，或注册现有的 ADB 连接。",
       "registerOnlyDescription": "你现在可以注册此设备。要连接它，请向管理员申请「使用外部设备」权限。",
       "editAddress": "编辑地址",
